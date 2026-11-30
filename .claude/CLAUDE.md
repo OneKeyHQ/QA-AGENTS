@@ -4,7 +4,15 @@
 Three-layer multi-agent UI automation testing system for OneKey wallet.
 Connected via CDP (`http://127.0.0.1:9222`) using Playwright `connectOverCDP`.
 
+## 手动用例先查模板，Review 必查（所有 AI 必须读取）
+
+生成、补充、修改手动用例（含 PR 回归和只在对话交付）前，执行 `docs/qa/qa-rules.md` §7.2.1，实际打开仓库的同类模板与相关已有用例。复用已有场景和共同步骤，在原用例更新差异，补齐未覆盖的验证点，按 §7.7 精简。所有 HW 转账及 DApp 签名用例在各行预期中直接列设备校验字段并加粗关键字段，参考 OK-34728 与共享 HW 模板。Review 手动用例按同一规范复查实际模板、场景重复、表述和断言完整性，发现问题修正后再通过；指定既有用例时，工作区干净也要复查。
+
+Codex 加载 `.agents/skills/onekey-test-designer/SKILL.md` 或 `.agents/skills/onekey-qa-review/SKILL.md`。Claude 和 Cursor 使用 `.claude/skills/`、`.cursor/rules/` 的同名入口。其他 AI 从本文件进入同一共享规范。
+
 ## 手动用例交付与 Jira 同步（所有 AI 必须读取）
+
+用例中主动加粗的关键内容，在 Jira 正文及明确要求的本地可复制版中统一使用草绿色 `#36B37E` 并保留加粗。源 Markdown 仍用 `**文本**`；生成、Review 与回读按 `docs/qa/qa-rules.md` §7.3 和 Jira 同步规则核验该样式。
 
 新建、补充、修改手动用例时，先读 `docs/qa/qa-rules.md` §7.3 和 `docs/qa/rules/jira-test-sync-rules.md`。默认只交付 Markdown 源文件，不生成或维护可复制 HTML；仅用户明确要求时才生成本地可复制版。Jira 同步直接从 Markdown 构造富文本，保留表格与真实换行，不生成独立复制页面。Markdown 源文件、规则和 Jira 映射提交仓库；可复制 HTML 仅保存在本地 `docs/qa/testcases/copyable/`，不提交 Git 或 PR，也不使用强制添加绕过忽略。已经跟踪的可复制版应取消 Git 跟踪并保留本地文件。完成本地验证后，主动询问是否同步 Jira；用户同意本批同步后，按 `docs/qa/jira-test-mapping.json` 已核实的 Test 编号直接更新。无映射时询问用户提供已有 Test 编号或确认创建，用户拒绝则不写 Jira。此询问是交付流程的一部分，不受下文「不要再问」影响；当前会话已明确授权同一批目标时不重复询问。完整步骤、字段范围、回读验证与映射维护以同步规则为准。
 
@@ -789,7 +797,7 @@ NODE
 
 **角色**：Test Designer — 生成或维护手动用例；明确要求自动化时再进入脚本流程。
 
-1. 读取需求、执行知识、通用规范及模块规则，对齐 app-monorepo 源码；已知 Bug 按修复后的预期写
+1. 读取需求、执行知识、通用规范及模块规则，对齐 app-monorepo 源码。先按 `docs/qa/qa-rules.md` §7.2.1 对照同类模板和已有场景，再起草。已知 Bug 按修复后的预期写
 2. 手动用例使用「优先级 / 场景 / 操作步骤 / 预期结果」四列，不分配 Test ID；仅自动化脚本使用 `FEATURE-NNN`
 3. 分析前置条件，去重并检查平台范围，保存到 `docs/qa/testcases/cases/<模块目录>/`
 4. 默认只交付 Markdown，不生成或维护可复制 HTML；仅用户明确要求时生成本地可复制版并验证内容、表格与真实换行
