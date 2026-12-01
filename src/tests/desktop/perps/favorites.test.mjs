@@ -1,3 +1,6 @@
+const connectCDP = () => connectPlatform('desktop');
+import {connectPlatform} from '../../helpers/platform-session.mjs';
+import {mustStopAfterResult,summarizeCaseResults} from '../../helpers/execution-policy.mjs';
 // Perps Favorites Tests (Desktop) — PERPS-001 ~ PERPS-005
 // Thin wrapper: test logic lives in src/tests/shared/perps/favorites.mjs
 // Connects via CDP port 9222 (OneKey Electron app).
@@ -5,7 +8,7 @@
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
-  connectCDP, sleep, screenshot, RESULTS_DIR,
+  screenshot, RESULTS_DIR,
   dismissOverlays, unlockWalletIfNeeded,
 } from '../../helpers/index.mjs';
 import { PerpsPage } from '../../helpers/pages/index.mjs';
@@ -31,6 +34,7 @@ async function goToPerps(page) {
 
 // ── Test Cases (from shared module) ──────────────────────────
 
+export const platform = 'desktop';
 export const displayName = '收藏';
 
 const { testCases, setup } = createFavoritesTests({
@@ -69,44 +73,45 @@ export async function run() {
       const result = await test.fn(page);
       const duration = Date.now() - startTime;
       const r = {
-        testId: test.id, status: result.status, duration,
+        ...result, testId: test.id, status: result.status, duration,
         steps: result.steps, errors: result.errors,
         timestamp: new Date().toISOString(),
       };
       console.log(`>> ${test.id}: ${r.status.toUpperCase()} (${(duration / 1000).toFixed(1)}s)`);
       writeFileSync(resolve(RESULTS_DIR, `${test.id}.json`), JSON.stringify(r, null, 2));
       results.push(r);
+      if(mustStopAfterResult(r)) { console.error('恢复失败，停止后续用例；剩余条目未执行'); break; }
     } catch (error) {
       const duration = Date.now() - startTime;
       const r = {
         testId: test.id, status: 'failed', duration,
-        error: error.message, timestamp: new Date().toISOString(),
+        error: error.message, fatalRestore: Boolean(error.fatalRestore), timestamp: new Date().toISOString(),
       };
       console.error(`>> ${test.id}: FAILED (${(duration / 1000).toFixed(1)}s) — ${error.message}`);
       await screenshot(page, SCREENSHOT_DIR, `${test.id}-error`);
       writeFileSync(resolve(RESULTS_DIR, `${test.id}.json`), JSON.stringify(r, null, 2));
       results.push(r);
+      if(mustStopAfterResult(r)) { console.error('恢复失败，停止后续用例；剩余条目未执行'); break; }
     }
 
     try { await dismissOverlays(page); } catch {}
-    await sleep(1000);
   }
 
-  const passed = results.filter(r => r.status === 'passed').length;
-  const failed = results.filter(r => r.status !== 'passed').length;
+  const aggregate = summarizeCaseResults(results, toRun.length);
+  const {passed,failed,skipped,notRun} = aggregate;
 
   console.log(`\n${'='.repeat(60)}`);
-  console.log(`SUMMARY: ${passed} passed, ${failed} failed, ${results.length} total`);
+  console.log(`SUMMARY: ${passed} passed, ${failed} failed, ${skipped} skipped, ${notRun} not run, ${results.length} executed`);
   console.log('='.repeat(60));
   results.forEach(r => {
-    const icon = r.status === 'passed' ? 'PASS' : 'FAIL';
+    const icon = r.status === 'passed' ? 'PASS' : r.status === 'skipped' ? 'SKIP' : 'FAIL';
     console.log(`  [${icon}] ${r.testId} (${(r.duration / 1000).toFixed(1)}s)${r.error ? ' — ' + r.error : ''}`);
   });
 
-  const summary = { timestamp: new Date().toISOString(), total: results.length, passed, failed, results };
+  const summary = { ...aggregate, timestamp: new Date().toISOString(), results };
   writeFileSync(resolve(RESULTS_DIR, 'perps-favorites-summary.json'), JSON.stringify(summary, null, 2));
 
-  return { status: failed === 0 ? 'passed' : 'failed', passed, failed, total: results.length };
+  return aggregate;
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

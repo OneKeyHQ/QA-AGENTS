@@ -4,6 +4,16 @@ import { pathToFileURL } from 'node:url';
 
 const TESTS_DIR = join(import.meta.dirname, '..', 'tests');
 
+interface ExecutionContext {
+  testId: string;
+  platform: string;
+  startedAt: string;
+  endedAt: string;
+  version?: string;
+  build?: string;
+  userAgent?: string;
+}
+
 type EventType = 'queue' | 'start' | 'pass' | 'fail' | 'skip' | 'stopped' | 'done' | 'step' | 'log' | 'reset';
 
 export interface RunEvent {
@@ -26,6 +36,7 @@ export interface RunEvent {
   // result summary (sent with pass/fail)
   steps?: { name: string; status: string; detail: string }[];
   summary?: { passed: number; failed: number; skipped: number; total: number };
+  context?: ExecutionContext;
 }
 
 type EventCallback = (event: RunEvent) => void;
@@ -37,9 +48,13 @@ interface QueueItem {
   status: 'pending' | 'running' | 'passed' | 'failed' | 'skipped';
   duration?: number;
   error?: string;
+  fatalRestore?: boolean;
+  rowResults?: { ids: string[]; status: string; detail: string; complete: boolean; missing: string }[];
+  partial?: boolean;
   // Step-level results — accumulated during execution for SSE and state recovery
   steps?: { name: string; status: string; detail: string; time?: string }[];
   summary?: { passed: number; failed: number; skipped: number; total: number };
+  context?: ExecutionContext;
 }
 
 interface TestGroup {
@@ -143,6 +158,7 @@ export function restartRun() {
     item.error = undefined;
     item.steps = undefined;
     item.summary = undefined;
+    item.context = undefined;
   }
   currentIndex = 0;
   running = true;
@@ -162,6 +178,10 @@ function isMobileFile(filePath: string): boolean {
   // Registry passes paths relative to src/tests/ (e.g. "mobile/modules/wallet/x.test.mjs"),
   // so we match on the "mobile/" segment without requiring a leading slash.
   return /(^|[\\/])mobile[\\/]/.test(filePath);
+}
+
+function isApiFile(filePath: string): boolean {
+  return /(^|[\\/])api[\\/]/.test(filePath);
 }
 
 let noEvalModulePromise: Promise<any> | null = null;
@@ -187,28 +207,34 @@ async function ensureNoEvalSafeEvaluate(page: any) {
 
 async function executeQueue() {
   // Lazy session handles — only the platforms actually used get initialized.
-  let desktopPage: any = null;
+  const browserPages = new Map<string, any>();
+  let platformSessions: any = null;
   let mobileDriver: any = null;
   let appiumModule: any = null;
 
   // Pre-decide which platforms appear in this run so connection failures fail
   // only the cases that need them, not the whole queue.
-  const hasDesktop = queue.some(q => !isMobileFile(q.file));
+  const hasDesktop = queue.some(q => !isMobileFile(q.file) && !isApiFile(q.file));
   const hasMobile = queue.some(q => isMobileFile(q.file));
+  const hasApi = queue.some(q => isApiFile(q.file));
 
   if (hasDesktop) {
-    try {
-      const helpers = await import(`${pathToFileURL(join(TESTS_DIR, 'helpers', 'index.mjs')).href}?t=${Date.now()}`);
-      const cdp = await helpers.connectCDP();
-      desktopPage = cdp.page;
-      await ensureNoEvalSafeEvaluate(desktopPage);
-      await helpers.unlockWalletIfNeeded(desktopPage);
-    } catch (e: any) {
-      for (const item of queue) {
-        if (!isMobileFile(item.file) && item.status === 'pending') {
-          item.status = 'failed';
-          item.error = 'CDP connection failed: ' + e.message;
-          emit({ event: 'fail', id: item.id, error: item.error, timestamp: new Date().toISOString() });
+    platformSessions = await import(`${pathToFileURL(join(TESTS_DIR, 'helpers', 'platform-session.mjs')).href}?t=${Date.now()}`);
+    const helpers = await import(`${pathToFileURL(join(TESTS_DIR, 'helpers', 'index.mjs')).href}?t=${Date.now()}`);
+    const platforms = [...new Set(queue.filter(q => !isMobileFile(q.file) && !isApiFile(q.file)).map(q => platformSessions.platformFromFile(q.file)))];
+    for (const platform of platforms) {
+      try {
+        const cdp = await platformSessions.connectPlatform(platform);
+        await ensureNoEvalSafeEvaluate(cdp.page);
+        await helpers.unlockWalletIfNeeded(cdp.page);
+        browserPages.set(platform, cdp.page);
+      } catch (e: any) {
+        for (const item of queue) {
+          if (!isMobileFile(item.file) && platformSessions.platformFromFile(item.file) === platform && item.status === 'pending') {
+            item.status = 'failed';
+            item.error = `${platform} CDP connection failed: ${e.message}`;
+            emit({ event: 'fail', id: item.id, error: item.error, timestamp: new Date().toISOString() });
+          }
         }
       }
     }
@@ -231,7 +257,7 @@ async function executeQueue() {
     }
   }
 
-  if (!desktopPage && !mobileDriver) {
+  if (!browserPages.size && !mobileDriver && !hasApi) {
     running = false;
     emit({ event: 'done', ...getSummary(), timestamp: new Date().toISOString() });
     return;
@@ -250,10 +276,15 @@ async function executeQueue() {
     }
 
     const item = queue[currentIndex];
+    if (item.status !== 'pending') { currentIndex++; continue; }
     item.status = 'running';
     item.error = undefined;
+    item.fatalRestore = false;
+    item.rowResults = undefined;
+    item.partial = false;
     item.steps = [];
     item.summary = undefined;
+    item.context = undefined;
     emit({ event: 'start', id: item.id, name: item.name, timestamp: new Date().toISOString() });
 
     const startTime = Date.now();
@@ -269,7 +300,10 @@ async function executeQueue() {
       // Strategy 1: testCases has fn property (e.g. perps)
       const tc = mod.testCases?.find((c: any) => c.id === item.id);
 
-      const sessionHandle = isMobileFile(item.file) ? mobileDriver : desktopPage;
+      const apiCase = isApiFile(item.file);
+      const platform = isMobileFile(item.file) ? 'mobile' : apiCase ? 'api' : platformSessions.platformFromFile(item.file);
+      const sessionHandle = isMobileFile(item.file) ? mobileDriver : apiCase ? null : browserPages.get(platform);
+      if (!apiCase && mod.platform && mod.platform !== platform) throw new Error(`Registered platform mismatch: ${mod.platform} vs ${platform}`);
       if (isMobileFile(item.file) && !mobileDriver) {
         item.status = 'failed';
         item.error = 'Mobile driver not available';
@@ -278,9 +312,9 @@ async function executeQueue() {
         currentIndex++;
         continue;
       }
-      if (!isMobileFile(item.file) && !desktopPage) {
+      if (!apiCase && !isMobileFile(item.file) && !sessionHandle) {
         item.status = 'failed';
-        item.error = 'Desktop page not available';
+        item.error = `${platform} page not available`;
         item.duration = Date.now() - startTime;
         emit({ event: 'fail', id: item.id, error: item.error, timestamp: new Date().toISOString() });
         currentIndex++;
@@ -288,8 +322,9 @@ async function executeQueue() {
       }
 
       if (tc?.fn) {
+        if (!apiCase && !isMobileFile(item.file)) platformSessions.assertTargetPage(sessionHandle, platform);
         // If file changed, run setup (navigate to correct page)
-        if (item.file !== lastFile && mod.setup) {
+        if (!apiCase && item.file !== lastFile && mod.setup) {
           if (!isMobileFile(item.file)) await ensureNoEvalSafeEvaluate(sessionHandle);
           await mod.setup(sessionHandle);
         }
@@ -337,17 +372,20 @@ async function executeQueue() {
           });
           let result: any;
           try {
-            if (!isMobileFile(item.file)) await ensureNoEvalSafeEvaluate(sessionHandle);
-            result = await Promise.race([tc.fn(sessionHandle), stopChecker]);
+            if (!apiCase && !isMobileFile(item.file)) await ensureNoEvalSafeEvaluate(sessionHandle);
+            result = await Promise.race([apiCase ? tc.fn() : tc.fn(sessionHandle), stopChecker]);
           } finally {
             clearStopChecker?.();
           }
           item.duration = Date.now() - startTime;
+          const policy = await import(`${pathToFileURL(join(TESTS_DIR, 'helpers', 'execution-policy.mjs')).href}`);
+          item.fatalRestore = policy.mustStopAfterResult(result);
           if (result?.status === 'failed') {
             item.status = 'failed';
             item.error = result.error || result.errors?.join('; ') || 'Test returned failed';
           } else if (result?.status === 'skipped') {
             item.status = 'skipped';
+            item.error = result.error || result.reason || undefined;
           } else {
             item.status = 'passed';
           }
@@ -355,6 +393,9 @@ async function executeQueue() {
           // Persist step details and summary into queue item
           if (result?.steps) item.steps = result.steps;
           if (result?.summary) item.summary = result.summary;
+          if (result?.context) item.context = result.context;
+          if (result?.rowResults) item.rowResults = result.rowResults;
+          item.partial = Boolean(result?.partial);
         } finally {
           console.log = origLog;
         }
@@ -362,8 +403,12 @@ async function executeQueue() {
         // Strategy 2: call run() — file-level execution
         const result = await mod.run();
         item.duration = Date.now() - startTime;
-        item.status = result?.status === 'passed' ? 'passed' : 'failed';
+        item.status = result?.status === 'passed' ? 'passed' : result?.status === 'skipped' ? 'skipped' : 'failed';
+        if (result?.rowResults) item.rowResults = result.rowResults;
+        item.partial = Boolean(result?.partial);
         if (result?.error) item.error = result.error;
+        const policy = await import(`${pathToFileURL(join(TESTS_DIR, 'helpers', 'execution-policy.mjs')).href}`);
+        item.fatalRestore = policy.mustStopAfterResult(result);
       } else {
         item.status = 'failed';
         item.error = 'No executable function found';
@@ -386,6 +431,7 @@ async function executeQueue() {
       }
       item.status = 'failed';
       item.error = e.message;
+      item.fatalRestore = Boolean(e.fatalRestore);
     }
 
     emit({
@@ -396,10 +442,25 @@ async function executeQueue() {
       error: item.error,
       steps: item.steps,
       summary: item.summary,
+      context: item.context,
       timestamp: new Date().toISOString(),
     });
 
     currentIndex++;
+    if (item.fatalRestore) {
+      for (let i = currentIndex; i < queue.length; i++) {
+        queue[i].status = 'skipped';
+        queue[i].error = `前序用例 ${item.id} 恢复失败，状态基线不可信，未执行`;
+        emit({ event: 'skip', id: queue[i].id, error: queue[i].error, timestamp: new Date().toISOString() });
+      }
+      currentIndex = queue.length;
+      if (mobileDriver && appiumModule) {
+        try { await appiumModule.disconnectDriver(mobileDriver); } catch {}
+      }
+      running = false;
+      emit({ event: 'stopped', ...getSummary(), timestamp: new Date().toISOString() });
+      return;
+    }
   }
 
   // Tear down mobile session (desktop CDP belongs to the user — leave open).

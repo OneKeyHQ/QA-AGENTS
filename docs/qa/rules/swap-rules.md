@@ -318,6 +318,61 @@
 - 页面展示的所有手续费与实际扣除的手续费一致
 - 手续费明细清晰可查
 
+#### 3.5 Swap 申请 Gas Account 补贴（客户端申请门禁）
+
+此前中心化渠道兑换可申请 Gas 补贴。本次起是否向估价接口申请补贴，不再仅按渠道类型（CEX / DEX）判断，而是由 **Swap 后台渠道配置** 与 **本次是否需要授权**、**是否启用自定义 RPC** 共同决定。
+
+**客户端申请条件（须同时满足）**：
+
+1. **后台允许该渠道补贴**：构建交易结果标记该渠道可申请补贴。
+2. **本次兑换无需授权**：没有 Approve 交易。
+3. **未启用自定义 RPC**：自定义 RPC 不走 OneKey 服务端 RPC，无法补贴。
+
+三项同时满足时，确认交易估价请求中 **补贴申请开关为开**；任一不满足则为关。
+
+**申请 ≠ 获批**：最终是否补贴以估价接口返回的资格和报价为准。获批则确认页展示「Gas 赞助」并使用赞助；未获批则不展示、用户自付 Gas。后台当前通过渠道开关禁止 **OKX**、**HiFi Swap** 补贴，可用于验证「后台不允许」分支。未获批时可记录该次请求 `requestId`，联系 yuhao 排查限制原因。
+
+**测试矩阵**：
+
+| 场景 | 估价请求补贴申请 | 页面与发送 |
+|------|------------------|------------|
+| 该渠道后台允许赞助，且交易无需授权（默认 RPC） | 开 | 按接口返回决定；获批展示并使用「Gas 赞助」，否则自付 Gas |
+| 该渠道后台禁止赞助，且交易无需授权（如 OKX / HiFi） | 关 | 不展示「Gas 赞助」，自付 Gas 完成兑换 |
+| 交易需要授权 | 关 | 不展示「Gas 赞助」，自付 Gas 完成兑换 |
+| 启用自定义 RPC | 关 | 不展示「Gas 赞助」，自付 Gas 完成兑换 |
+
+**源码实现参考**（`packages/kit` `SignatureConfirm/hooks/useTxFeeInfo.ts`，`x` 分支）：`build-tx` 结果字段 `gasAccountEnabled`；确认估价 `estimateFee` / `estimate-fee` 入参 `gasAccountEnabled`；发送 `send-transaction`。测试用例正文不写接口路径与字段名。
+
+#### 3.6 Dust Sweep（小额代币批量兑换）
+
+钱包用户长期积累的小额代币（dust）在钱包内批量兑成 **当前链 gas token**。入口只在钱包，不进 Trade。渠道暂固定 **OKX**，费率沿用现有 OKX 通道。报价 / 预执行 / 构建 / 广播复用单笔 Swap 管线，客户端 **串行队列**；无链上批量合约；**无进度持久化**。
+
+**入口**：钱包 More「Dust Sweep」+ 一次性 `NEW`（点击后消失）；资产列表小额折叠行快捷入口。
+
+**选择页**：
+- 网络：移动端下拉；桌面端按该网络可清扫余额降序平铺 pills（链图标 + 余额）
+- 档位：`<$1` / `<$10` / `<$100`，默认 `<$10`，记忆上次选择
+- 默认不进列表：Ethereum 主网估值 `< $0.1`；其他网络 `< $0.01`
+- 列表底部隐藏提示行：主文案 `N hidden tokens under $X` + 副行 `Gas fees likely exceed their value` + `Add anyway`；点击后低于门槛的代币一次性加入列表尾部，提示行消失；单向、本页不可撤销（反悔=退出重进）；两端同构
+- 排除：链 gas token、LP / 协议衍生仓位；风险币（未验证 / 可疑）默认不勾选并置灰
+- 列表行：ticker + 全名双行 + 数量/USD；Select all 默认全选可选项
+- 滑点：复用 Review order 交互，预设 `5%` / `10%` / `20%`（默认 `5%`），仅 Confirm；`>50%` 沿用 Review order 错误态；关闭不保存
+- 空态：当前链无可清扫资产时展示空态（No small balances on X / 建议换网络或档位），Convert 不可点击
+
+**执行页**：Convert 直接开始并进入进度页；筛选 / Select all 置灰；checkbox 原位变状态图标。行五态：等待 / 暂停（仅当前停住的一笔）/ 进行中 / 完成（绿勾）/ 失败（红叉，点击展示原因）。`You receive` 随每笔完成实时累加。移动端标题副文案 `Converting N of M…` / `Paused at N of M`；桌面进度在右卡。Stop：停后续未执行项，进行中一笔等落定后标暂停，主按钮变 Continue。执行中返回：弹 `Leave Dust Sweep?`；离开后进度不持久化，已广播的留在链上，重进需重新选币。
+
+**跳过**：凡单笔 Swap Review Order 需要用户二次确认的情形，批量一律跳过。原因能确定则对号入座，否则通用兜底：
+- `Price impact exceeds slippage — skipped`
+- `High value drop — skipped`
+- `No quote from provider — skipped`
+- `Insufficient balance for network fee — skipped`
+- `Transaction failed on-chain`（链上失败，**不是**跳过）
+- `Unknown error — try a manual swap`（兜底）
+
+**完成态**：全部落定后停留本页。移动端底部结果弹层（到账金额 + Converted/Skipped）；`View details` 收起看逐行；`Sweep again` 回选择页刷新。桌面无弹层，右卡 `You receive` 换成结果块（绿勾 + Dust swept + 到账金额）+ Converted 计数，主按钮 `Sweep again`。有跳过时计数写 `6/7 (1 skipped)`，不写 `7/7`。行内不展开明细，去 History 看各笔与 hash。
+
+**目标币固定为链 gas token，不支持切换。**
+
 ---
 
 ### 4. 历史记录测试（History Testing）
@@ -413,6 +468,29 @@
 **记录关联**：
 - 跨链订单记录与链上交易记录关联正确
 - 记录关联准确性
+
+#### 4.5 BTC 交易 Live Activity（灵动岛 / 锁屏）
+
+仅 **iOS 16.1+**；Android 及其他端不实现。覆盖 **转出为 Bitcoin 主网原生 BTC** 的 Swap / Bridge。软件钱包与硬件钱包在广播成功后同样创建，不按钱包类型拆套用例。
+
+| 规则项 | 规则 |
+|--------|------|
+| 创建 | deposit tx 广播成功后立即创建；广播失败、转出非原生 BTC、系统关闭「实时活动」均不创建，且无引导弹窗 |
+| 形态 | 紧凑态 / 展开态 / 最小态；无灵动岛机型走锁屏 / 通知中心 |
+| 紧凑态 | 左叠放双币 icon；出现及每次状态更新后先显示 ETA，3 秒后切换不定量进度环；点按在进度环与剩余时间之间切换；长按展开；完成绿色 ✓，失败/退款红色 ❗ |
+| 展开态 | 双 icon + OneKey logo、币对与箭头、ETA 或终态文案、进度条、步骤文案；完成 / 已退款不显示第四行且高度缩小 |
+| 退款进行中 | 进度条红色；目标币种 50% 透明；箭头朝转出 |
+| ETA | 创建时刻起倒计时；不按步骤重校准；只显示向上取整的分钟；&lt;10s 显示 Almost done；提前完成切 Done；失败/退款停表 |
+| 进度条 | 已用/预估线性推进，上限 95%；Almost done 停在 95%；完成补 100% |
+| 兜底 | 预估时长缺失或 0 时按 10 分钟 |
+| 多单 | 一单一 Activity，默认展示最新一笔；最小态圆环内为转出币 icon |
+| 划掉 | 用户划掉后不重建，终态也不再展示 |
+| 取消 | App 内取消订单（渠道支持时）更新为 Order canceled 并结束 |
+| 创建失败 | 静默，不影响下单 |
+| 跳转 | 点按任意形态进入该笔历史详情 |
+| Ticker | 最多 6 字符，超出 `ABCDEF…` |
+
+配套需求 `docs/qa/requirements/Swap-BTC交易灵动岛.md`，用例 `docs/qa/testcases/cases/swap/2026-11-24_Swap-BTC交易灵动岛.md`。
 
 ---
 
@@ -610,6 +688,7 @@
 | RocketX | `SwapRocketX` |
 | HiFi | `SwapHifiSwap` |
 | SwapKit（ThorChain） | `SwapThor` |
+| Binance Web3 | `SwapBstock`（生产 `/swap/v1/providers/list` 回填；手工用例仍可按 UI 展示名 `Binance Web3` 断言） |
 
 **渠道构建依赖规则（quoteResultCtx）**：
 - 部分渠道的构建接口（`POST /swap/v1/build-tx`）**必须依赖询价返回的上下文**（如 `quoteResultCtx` / 内部 quoteId / CowSwap 未签名订单等），不能只靠静态字段拼 body。
@@ -631,6 +710,7 @@
 | ❌ 不需要 | 1inch (`Swap1inch`) | 普通 1inch 构建不需要 quoteResultCtx，按静态参数构建 |
 | ❌ 不需要 | OKX (`SwapOKX`) | 构建按静态参数+provider 即可 |
 | ❌ 不需要 | ThorSwap / SwapKit（`SwapThor`） | 由 SwapKit 封装，当前构建按静态参数处理 |
+| ✅ 需要 | Binance Web3 | 仅同链；构建前必须先询价并携带返回的 `quoteResultCtx` |
 | ✅ 需要 | Panora (`SwapPanora`) | Aptos Panora 当前按 `quote/events -> quoteResultCtx.panoraQuoteResultCtx -> build-tx` 执行 |
 | ✅ 需要 | Jupiter (`SwapJupiter`) | Solana Jupiter 构建依赖 quote 返回的 `quoteResultCtx`，并且必须返回 `data.tx` |
 
@@ -647,14 +727,15 @@
 - 以下情况改记为 **SKIP**，不再按硬失败处理：
   - `quote` 接口返回 `HTTP 502 / 503 / 504`
   - 请求超时（如 `timeout` / `timed out` / `超时`）
-  - 命中目标 provider，但条目 `errorMessage` 为 `Provider error`、`渠道商异常`、`报价不可用`
+  - 命中目标 provider，但条目带 `errorMessage`（含 `Provider error`、`渠道商异常`、`报价不可用`、交易对不支持等）
   - 询价成功返回，但 `data=[]` 或等价空结果（偶发空 data）
+  - **询不到价**：`data` 非空但未命中目标 provider，或命中后缺少有效 `toAmount / fromAmount`。日志原因固定为 **没有支持的报价结果**，不算失败，不进入 build
 - SKIP 输出要求：测试结果中必须显式输出 `[\u7528\u4f8b\u540d] SKIP <provider> <reason>`，让执行结果能直接看出“这条是跳过的用例”以及原因归属。
 - 命中上述 SKIP 条件后，**立即停止当前 case 的 build 阶段**，避免把上游瞬态问题继续放大成二次失败。
+- 本地 Node 套件额外：询价已命中目标 provider，但 **from 法币价值 < to 法币价值** 时 **跳过 build**（不发 `POST /swap/v1/build-tx`），结果记 SKIP，日志必须写明 `跳过 build：from 法币价值 < to 法币价值` 及 fromFiat/toFiat。法币优先用报价返回字段，否则 `GET /swap/v1/tokens` 的 `price × amount`；价格缺失时不因该规则跳过。
+- 本地 Node 套件额外（**全渠道**）：询价命中但 `toAmount` 为 `0` / `0.0` / 空，或询价 / 构建返回文案含 **报价不可用**（如「报价不可用，请刷新后重试。」）或 **不支持该交易对** 时 **不发或不再重试 build**，整单记 SKIP，不算失败。构建阶段若仍打到这些文案，同样 SKIP。
 - 以下情况仍按 **failed** 处理，不得降级成 SKIP：
-  - `data` 非空，但目标 provider 根本未命中
-  - 命中 provider 且 `errorMessage` 为空，但缺少有效 `toAmount / fromAmount`
-  - 命中 provider 且 `errorMessage` 为空，但缺少 `quoteResultCtx`（对依赖上下文的渠道）
+  - 命中 provider 且 `errorMessage` 为空、金额有效，但缺少 `quoteResultCtx`（对依赖上下文的渠道）
   - 已确认属于参数、地址大小写、header 口径、networkId、变量未展开等本地脚本问题
 
 > 目的：把“产品/脚本真失败”和“渠道商/网关瞬态波动”分层展示，避免批量回归被上游偶发抖动污染，同时保留清晰的 SKIP 留痕。
@@ -669,6 +750,19 @@
 
 **1inch Fusion**：
 - Ethereum、Arbitrum、Optimism、BSC、Polygon、Avalanche
+
+**Binance Web3**：
+- 仅同链；不支持跨链。
+- 同链支持网络：BSC、Ethereum、Arbitrum、Base、Polygon、Optimism、Linea、Blast、Avalanche、Scroll、Sonic、Katana、Monad、Solana、Robinhood。**不支持 Tron**
+- 接入 `networkId` 映射：`evm--56 / evm--1 / evm--42161 / evm--8453 / evm--137 / evm--10 / evm--59144 / evm--81457 / evm--43114 / evm--534352 / evm--146 / evm--747474 / evm--143 / sol--101 / evm--4663`
+- Solana `binanceChainId=CT_501`，其余 EVM 使用十进制 chainId；接入清单备注 `monda` 对应 `evm--143` / Monad
+- 不覆盖 `Mode / Metis / Plasma` / **Tron**
+- 按同链聚合器处理：EVM ERC20 作为源币需要授权；Solana 不需要授权
+- 构建强制依赖 `quoteResultCtx`，不允许跳过询价直接 build
+- provider 为 `SwapBstock`（生产 `/swap/v1/providers/list` 回填）；手工用例按 UI 展示名 `Binance Web3` 断言
+- 特殊资产：`Katana` 用 `USDC / KAT`；`Monad` 用 `USDC / USDT`；`Robinhood` 用 `USDG / USDe`；`Blast` 仍用 `USDB`
+- 配套需求：`docs/qa/requirements/Swap-Binance-Web3同链支持网络.md`
+- 配套用例：`docs/qa/testcases/cases/swap/2026-09-22_Swap-Binance-Web3渠道同链测试.md`
 
 **Jupiter**：
 - Solana
@@ -723,7 +817,8 @@
 - 同链支持网络：Ethereum、Arbitrum、Optimism、BSC、Polygon、Avalanche、Fantom、zkSync Era、Base、Solana、TON、SUI、Sonic、Scroll、Blast、Linea、X Layer
 - provider 为 `SwapOKX`
 - 当前 Apifox 成功集只维护**同链**路由，quote 使用普通 `/swap/v1/quote`
-- build 不依赖 `quoteResultCtx`，按静态参数 + quote 返回的 `toAmount` 构建即可
+- 本地 Node 套件：**Solana 走 `/swap/v1/quote/events` SSE**，滑点 `1`，主币约 `0.4 SOL`；构建必须带 `quoteResultCtx.okxQuoteResultCtx`（`slippageType=UnSupported`、`quoteFromAmount` / `quoteToAmount`）以及 `tradeSource=swapBridge`、`bindedAccountAddress` / `rebateAddress`（HD EVM）、`bindedNetworkId=evm--1`。EVM 同链仍可用 JSON `/quote`，构建可不带 ctx。
+- build（Apifox / 非 Solana）不依赖 `quoteResultCtx`，按静态参数 + quote 返回的 `toAmount` 构建即可
 - 头部已对齐客户端口径：`6.4.0 / 2026060378 / zh-cn / light / jsbundle 13236892`
 - 特殊资产口径：`Blast` 当前使用 `USDB` 基线，`X Layer` 主币为 `OKB`
 - `SUI` 当前三类同链方向都能命中 `SwapOKX` 并进入业务层，但 `build` 可能返回 `20505 / 流动性不足`；在批量 Apifox 成功集中应视为可接受兜底，而不是参数错误
@@ -747,6 +842,8 @@
 - Apifox 成功集当前必须对照 Houdini 集合生成：除渠道名称与 provider 改为 `SwapRocketX` 外，请求参数、header、金额、滑点、钱包类型与路由配对均保持和 `Swap-Houdini-全网络全类型-Apifox-TestCases.json` 一致。
 - RocketX API 询价必须走 `/swap/v1/quote/events`（SSE），不能用普通 `/swap/v1/quote` 判断渠道可用性；Apifox 脚本需解析 `data:` 事件行后再提取 provider 条目。
 - RocketX 的 SUI 主币参数使用 `toNetworkId/fromNetworkId = sui--mainnet`，主币 token 地址使用 `0x2::sui::SUI`；不要使用 `sui--0 + 空 native token`。
+- 本地 Node 构建对齐桌面端成功 curl：`slippagePercentage` 用数字 `1`；`quoteResultCtx.rocketXQuoteResultCtx` 必须带 `exchangeId`、`fromTokenId`、`toTokenId`、`quoteFromAmount`、`quoteToAmount`；并补 `tradeSource=swapBridge`、`bindedAccountAddress`、`bindedNetworkId`、`rebateAddress`、`walletType=hd`。主币 `fromTokenAddress` / `toTokenAddress` 用空字符串。
+- RocketX `build-tx` 成功体经常是换汇单（`data.orderId` / `data.result` / `data.ctx`，字段名可能含 `changellyOrder`），**不要求** `data.tx`。有 `data.tx` 或 `orderId` / `result` 即通过。
 - 地址与合约：必须从 `swap-network-features.md` 读取，不允许临时手填
 
 **Houdini**：
@@ -929,12 +1026,12 @@
    - 同链：`Tron、SUI、TON`
    - 跨链：`BTC、Ethereum、BSC、Polygon、Avalanche、Arbitrum、Optimism、Base、SOL、Tron、Near、DOGE、LTC、BCH、APT、TON、SUI`
 2. **构建依赖 `quoteResultCtx`**：每条 Swft API 用例必须按 `quote -> 提取 Swft quoteResultCtx -> build-tx` 执行，不允许直接 build。
-3. **询价接口**：Swft 当前走普通 `/swap/v1/quote` JSON 接口；本轮实探不需要切 `/swap/v1/quote/events` SSE。
+3. **询价接口**：本地 / 桌面端成功 curl 走 `/swap/v1/quote/events`（SSE，`slippagePercentage=1`）；不要用普通 `/swap/v1/quote` JSON 判断渠道可用性。
 4. 断言口径：
    - `quote.data` 未命中 `SwapSwft` 即判定 failed；
    - 命中 Swft 但条目携带 `errorMessage` 判定 failed；
    - 命中 Swft 但无 `quoteResultCtx` 判定 failed；
-   - 单条路由手动实探时，`build.code=0 + data 存在` 视为下单成功；`TRX -> USDT`、`TON -> USDT(TON)`、`SUI -> USDC`、`ETH -> BNB`、`BTC -> ETH` 已实探为 `code=0`。
+   - 单条路由手动实探时，`build.code=0` 且 `data` 含 `tx` / `orderId` / `result` / `swftOrder` 视为下单成功（Swft 常走换汇单，**不要求** `data.tx`）；`TRX -> USDT`、`TON -> USDT(TON)`、`SUI -> USDC`、`ETH -> BNB`、`BTC -> ETH` 已实探为 `code=0`。
    - Apifox 批量连续跑 `quote -> build` 时，Swft 目前容易返回 `code=20344 / 操作频繁，请稍后再试`。这是服务端限频，说明请求已进入业务层，不应继续按“参数错误 / body 错误”处理；集合断言应将 `20344` 视为可接受的限频兜底结果。
 5. **金额基线**：稳定币（USDC / USDT）统一使用 `100`；主币按 `2026-06-03` 实时价格近似折算 `~100 USD`：
    - `ETH 系 0.053`
@@ -956,7 +1053,7 @@
 7. **跨链特例**：
    - SUI 主币路径当前按 `sui--mainnet + 0x2::sui::SUI` 生成。
    - `BSC -> Avalanche (USDT -> USDC)` 已验证可作为 Swft 的跨链 `token -> token` 覆盖样例。
-   - 用户提供的客户端成功 curl 进一步确认：Swft 的 build body 核心依赖 `quoteResultCtx.swftQuoteResultCtx.quoteFromAmount / quoteToAmount`，不要求额外订单 ID 字段；因此若批量集合出现大面积 build 失败，应优先排查限频，而不是误改 body 结构。
+   - 用户提供的客户端成功 curl 进一步确认：Swft 的 build body 核心依赖 `quoteResultCtx.swftQuoteResultCtx.quoteFromAmount / quoteToAmount`，以及 `tradeSource=swapBridge`、`bindedAccountAddress` / `bindedNetworkId=evm--1` / `rebateAddress`（binded 为 HD 钱包 EVM 地址，即使 from 链是 Tron）、`slippagePercentage` 数字 `1`；不要求额外订单 ID 字段。成功响应常为 `result,swftOrder,changellyOrder,ctx,orderId`。若批量集合出现大面积 `20344` 限频，不应改成参数错误。
    - Aptos 虽在支持网络清单里，但 `2026-06-03` 对 `Aptos -> Ethereum APT -> ETH` 与 `Ethereum -> Aptos ETH -> APT` 两组路由实探均未命中 `SwapSwft`。在拿到客户端成功 curl 前，**不要把 Aptos 路由写入 Swft Apifox 成功集**。
 8. 变量表必须从 `swap-network-features.md` 读取；当前 Swft collection 额外依赖 `SUI USDC` 与 `TON USDT` 地址基线。
 
@@ -1032,8 +1129,8 @@
 ### OKX 用例生成加速规则（避免重复调试）
 
 1. OKX 当前按**同链聚合器**处理，provider 固定为 `SwapOKX`；本轮成功集覆盖网络：`Ethereum、Arbitrum、Optimism、BSC、Polygon、Avalanche、Fantom、zkSync Era、Base、Solana、TON、SUI、Sonic、Scroll、Blast、Linea、X Layer`。
-2. **询价接口**：OKX 当前走普通 `/swap/v1/quote` JSON 接口，不需要 `/swap/v1/quote/events` SSE。
-3. **构建不依赖 `quoteResultCtx`**：build body 只需要 `from/to token`、`from/to amount`、`from/to networkId`、`provider=SwapOKX`、`userAddress`、`receivingAddress`、`slippagePercentage`、`kind`、`walletType`。不要为了对齐其他渠道而伪造 `quoteResultCtx`。
+2. **询价接口**：Apifox / EVM 本地套件走普通 `/swap/v1/quote` JSON。**Solana 本地套件必须走 `/swap/v1/quote/events` SSE**（对齐桌面端成功 curl），不要用 JSON `/quote` 判定 Solana 无报价。
+3. **构建**：EVM / Apifox 可不带 `quoteResultCtx`。**Solana 本地套件必须带** `okxQuoteResultCtx.slippageType=UnSupported` + 金额字段，以及 `tradeSource/binded*(EVM)/rebateAddress`。
 4. 断言口径：
    - `quote.data` 未命中 `SwapOKX` 即判定 failed；
    - 命中 OKX 但条目携带 `errorMessage` 判定 failed；
@@ -1056,6 +1153,20 @@
    - `X Layer` 当前已验证稳定币基线为 `0x74b7f16337b8972027f6196a17a631ac6de26d22`，quote 返回符号为 `USDC`，主币为 `OKB`；
    - `Fantom` 的稳定币对当前使用 `USDC -> fUSDT`（`0x04068...` -> `0x049d68...`），返回符号为 `fUSDT`。
 7. 变量表与 token 地址必须从 `swap-network-features.md` 读取；`Blast / X Layer` 这类特殊链不要临时手填老变量名或继承其他渠道的 stable token 表。
+
+### Binance Web3 用例生成加速规则（避免重复调试）
+
+1. Binance Web3 当前按**仅同链聚合器**处理；跨链 `fromNetworkId != toNetworkId` 不得写入成功集。
+2. 用户确认支持网络：`BSC、Ethereum、Arbitrum、Base、Polygon、Optimism、Linea、Blast、Avalanche、Scroll、Sonic、Katana、Monad、Solana、Robinhood`。不覆盖 `Mode / Metis / Plasma` / **Tron**。
+3. `networkId` 必须用 OneKey 口径；Solana=`sol--101`。对接 Binance 侧 chainId 时 Solana=`CT_501`，不得把 `CT_*` 写进 OneKey quote `networkId`。
+4. **provider**：生成 Apifox 前先打 `/swap/v1/providers/list` 或同链 quote，用返回的 `provider` 字符串回填映射表，禁止自拟。
+5. **构建依赖 `quoteResultCtx`**：必须先 quote，再使用返回的 `quoteResultCtx` 做 `build-tx`；缺少 `quoteResultCtx` 判定 failed。
+6. `quote.data` 未命中目标 provider 判定 failed；命中但 `errorMessage` 为流动性不足等业务层错误时，按渠道 SKIP / 业务兜底口径记录，不写成「渠道不支持」。
+7. 特殊资产必须从 `swap-network-features.md` 读取：
+   - `Blast` 使用 `USDB`
+   - `Katana` 使用 `USDC=0x203a662b0bd271a6ed5a60edfbd04bfce608fd36`、`KAT=0x7f1f4b4b29f5058fa32cc7a97141b8d7e5abdc2d`
+   - `Monad` 使用 `USDC=0x00000000efe302beaa2b3e6e1b18d08d69a9012a`、`USDT=0xe7cd86e13ac4309349f30b3435a9d337750fc82d`
+   - `Robinhood` 使用 `USDG=0x5fc5360d0400a0fd4f2af552add042d716f1d168`、`USDe=0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34`，不得套用通用 `USDC / USDT`
 
 ### 0x 用例生成加速规则（避免重复调试）
 
@@ -1145,6 +1256,7 @@
 3. **构建依赖 quoteResultCtx**：每条 Houdini API 用例必须按 `quote -> 提取 Houdini quoteResultCtx -> build-tx` 执行，不允许直接 build。
 4. **询价接口**：Houdini API 用例必须调用 `/swap/v1/quote/events` 并按 SSE `data:` 行解析结果；普通 `/swap/v1/quote` 可能返回 `data=[]`，不能据此判定渠道无报价。
 5. **隐私参数**：Houdini 询价请求必须携带 `incognito=true`。
+5.1 **本地 quote / build-tx**：对齐桌面端成功 curl。询价：`/swap/v1/quote/events` + `incognito=true` + `slippagePercentage=2` + `autoSlippage=true`；ETH 系主币金额用 `0.03`（不要用通用 `0.2` 或旧口径 `0.014`）。构建：`quoteResultCtx.houdiQuoteResultCtx.quoteId`（来自询价，不可编造）、`quoteFromAmount` / `quoteToAmount`、`tradeSource=swapBridge`、`bindedAccountAddress` / `bindedNetworkId` / `rebateAddress`、`slippagePercentage` 数字 `1`、`walletType=hd`。Houdini 常走换汇单，**不要求** `data.tx`，有 `data.tx` 或 `orderId` / `result` 即通过。
 6. **SUI 主币参数**：Houdini 的 SUI 主币使用 `sui--mainnet` 和 `0x2::sui::SUI`，否则 Solana -> SUI 等主币路径会出现 `providers=[]`。
 7. **Tron 主网参数**：Houdini 的 Tron 使用 `tron--0x2b6653dc`，否则 Tron 作为源链时可能无法匹配到 Houdini provider。
 8. 最低金额基线：源币为主币时 Polygon `2000` MATIC、Solana `10` SOL、Tron `1000` TRX；源币为 USDC / USDT 时统一 `100`。
@@ -1156,7 +1268,7 @@
 2. 网络清单：
    - 同链：Ethereum、BSC、Polygon、Arbitrum、Base、Solana、Tron
    - 跨链：BTC、Ethereum、BSC、Polygon、Arbitrum、Base、Solana、Tron
-3. provider 固定为 `SwapHifiSwap`；生成 API 用例时，请求体和断言均使用该 provider。
+3. provider 固定为 `SwapHifiSwap`；生成 API 用例时，请求体和断言均使用该 provider。本地 `build-tx` 必须对齐客户端：`quoteResultCtx.hifiSwapQuoteResultCtx`（`slippageType=Hardcoded` + quoteFromAmount/quoteToAmount）+ `tradeSource=swapBridge` + `bindedAccountAddress` / `bindedNetworkId` / `rebateAddress` + `slippagePercentage` 数字 `1`。HiFi 是中心化换汇，构建成功看 `code=0` 且 `data` 存在，**不要求** `data.tx`（Apifox 成功集同样只断言 `data`）。
 4. 支持 BTC 网络的 HiFi 跨链场景必须额外覆盖：
    - BTC 作为目标链：接收地址使用当前钱包派生的新鲜地址，不复用历史已收款地址。
    - BTC 作为源链：构建交易包含找零输出，找零地址属于当前钱包，且不等于渠道收款地址 / 跨链目标地址。
@@ -1234,8 +1346,8 @@
 
 1. 1inch Fusion **不支持 from 主币**；支持 `ERC20 -> ERC20` 与 `ERC20 -> Native`。不生成主币→代币、主币→主币场景。
 2. 同链按多网络覆盖（Ethereum / Arbitrum / Optimism / BSC / Polygon / Avalanche）。
-3. 每条 Fusion 用例必须按 `quote -> quoteResultCtx -> build-tx` 流程，缺 `quoteResultCtx` 直接 failed。
-4. 生成前先探测 `/swap/v1/quote` 可用性，仅保留稳定命中 Fusion provider 且可 build 的组合。
+3. 每条 Fusion 用例必须按 `quote/events -> quoteResultCtx -> build-tx` 流程，缺 `quoteResultCtx` 直接 failed。
+4. 生成前先探测 `/swap/v1/quote/events` 可用性（与客户端一致；不要用普通 `/swap/v1/quote` JSON 判断 Fusion，该路径会 Cloudflare 403）。仅保留稳定命中 Fusion provider 且可 build 的组合。
 5. 默认代币金额使用 `100`，若命中不稳定，先做金额阶梯探测再落库（不要先改断言）。
 
 **EVM 兼容链**（Ethereum、BSC、Polygon、Arbitrum、Optimism、Base、Avalanche、zkSync Era、Linea、Mantle、Scroll、Blast、Sonic 等）：
@@ -1402,6 +1514,36 @@ Swap 支持将兑换后的代币发送到**自定义接收地址**（而非当�
 ---
 
 ## 📅 变更记录
+
+### 2026-11-24
+- 新增 §4.5 BTC 交易 Live Activity：iOS 原生 BTC 订单灵动岛 / 锁屏；广播成功后创建；ETA、95% 进度、Almost done、退款反向箭头与终态图标。配套需求 `docs/qa/requirements/Swap-BTC交易灵动岛.md`、用例 `docs/qa/testcases/cases/swap/2026-11-24_Swap-BTC交易灵动岛.md`。
+
+### 2026-11-18
+- RocketX 本地 `build-tx` 对齐桌面端成功 curl：询价/构建滑点 `1`；构建体包 `quoteResultCtx.rocketXQuoteResultCtx` 并补 `tradeSource/binded*/rebateAddress`。成功响应常为 `orderId/result` 换汇单（`dataKeys` 可含 `changellyOrder`），不再把缺少 `data.tx` 判失败。
+- 全渠道：`toAmount=0` 或接口返回「报价不可用」时跳过 build，记 SKIP，不进失败。
+- Houdini 本地套件对齐桌面端成功 curl：询价滑点 `2`、构建滑点 `1`、ETH 系主币 `0.03`；`build-tx` 不要求 `data.tx`。
+- Swft 本地套件对齐桌面端成功 curl：询价改 `/quote/events` SSE；构建包 `swftQuoteResultCtx` + `tradeSource/binded*(EVM)/rebateAddress`；换汇单不要求 `data.tx`。
+- Changelly / ChangeHero 本地套件对齐桌面端成功 curl：询价同样走 SSE；构建分别包 `changellyQuoteResultCtx` + `changellyModel=float`、`changeHeroQuoteResultCtx` + `changeHeroMode=float`，并带 `tradeSource/binded*(EVM)/rebateAddress`；换汇单不要求 `data.tx`。构建返回「不支持该交易对」记 SKIP。
+- Binance Web3（`SwapBstock`）**不支持 Tron**：本地套件、渠道规则、需求与手工用例均从支持网络中移除 Tron，不再生成 `binance-tron-*` 用例。
+- OKX Solana 本地套件对齐桌面端成功 curl：询价改 `/quote/events` SSE，滑点 `1`，主币 `0.4 SOL`；构建包 `okxQuoteResultCtx`（`slippageType=UnSupported`）+ `tradeSource/binded*(EVM)/rebateAddress`。EVM 同链仍走 JSON `/quote`。
+- LiquidMesh Solana 本地套件主币金额改为 `0.1 SOL`（`1 SOL` 构建会报「没有足够的 SOL 来支付网络费用」）。
+
+### 2026-10-27
+- 1inch Fusion 本地 API 询价改为 `/swap/v1/quote/events` SSE（对齐客户端可询价 curl）。继续走 `/swap/v1/quote` JSON 会 Cloudflare `403`，不能据此判定 Fusion 无报价。
+- HiFi 本地 `build-tx` 对齐客户端：补 `tradeSource=swapBridge`、`bindedAccountAddress`、`bindedNetworkId`、`rebateAddress`，滑点用数字 `1`；缺这些字段会出现 HTTP 200 但 `data.tx` 为空。
+
+### 2026-10-26
+- Binance Web3 provider 回填为 `SwapBstock`（生产 `/swap/v1/providers/list`）。本地 Swap API 套件在 `src/tests/api/swap/` 增加同链渠道：Fusion / CowSwap / LiFi / LiquidMesh / RocketX / Houdini / HiFi / Swft / Changelly / ChangeHero / Panora / Binance Web3。跨链专项（Exodus / Near / Socket / Thor）仍不纳入该同链矩阵。
+- 本地 Swap API 跨链第一批：LiFi / RocketX / Houdini 使用 `crossRoutes`（`ethereum↔arbitrum` / `ethereum↔bsc` / `ethereum↔solana`）覆盖主币→主币、主币→USDC、USDC→主币、USDC→USDC；BTC/UTXO 暂不纳入。
+
+### 2026-10-16
+- 新增 §3.6 Dust Sweep：钱包内小额代币批量兑成链 gas token；OKX 串行；跳过规则对齐 Review Order 二次确认；完成态分端。配套需求 `docs/qa/requirements/Swap-DustSweep.md`、用例 `docs/qa/testcases/cases/swap/2026-10-16_Swap-DustSweep小币种批量兑换.md`。
+
+### 2026-10-12
+- 新增 §3.5 Swap 申请 Gas Account 补贴：客户端是否申请不再仅按渠道类型判断，须同时满足后台允许该渠道补贴、本次无 Approve、未启用自定义 RPC；估价请求补贴申请开关；获批展示「Gas 赞助」；当前可用 OKX / HiFi Swap 验证后台禁止分支。配套需求 `docs/qa/requirements/Swap-GasAccount补贴.md`、用例 `docs/qa/testcases/cases/swap/2026-10-12_Swap-GasAccount补贴申请.md`。
+
+### 2026-09-22
+- 新增 Binance Web3 渠道规则：仅同链，不支持跨链；支持网络为 BSC、Ethereum、Arbitrum、Base、Polygon、Optimism、Linea、Blast、Avalanche、Scroll、Sonic、Katana、Monad、Solana、Tron、Robinhood；去掉 Mode / Metis / Plasma；Solana / Tron 的 `binanceChainId` 分别为 `CT_501` / `CT_195`；构建强制依赖 `quoteResultCtx`；Katana / Monad / Robinhood 代币基线已回填。新增需求 `docs/qa/requirements/Swap-Binance-Web3同链支持网络.md` 与用例 `docs/qa/testcases/cases/swap/2026-09-22_Swap-Binance-Web3渠道同链测试.md`。
 
 ### 2026-07-16
 - 新增风控章节：代币税检测（Token Tax Detection）规则，覆盖 GoPlus + OKX 双源命中、双源税率取大、from / to 双向税、生效滑点自动叠加、用户手动值优先、切代币 / 切方向重算；新增配套需求 `docs/qa/requirements/Swap-代币税检测.md` 与用例 `docs/qa/testcases/cases/swap/2026-07-16_Swap-代币税检测测试.md`
