@@ -41,7 +41,7 @@ Keyless Wallet 是 Account 模块中的无私钥账户体系，通过社交登�
 |-----|------|
 | 账户能力 | 与软件钱包能力基本一致 |
 | 不支持项 | 不支持导出助记词、KeyTag、Lite |
-| 参与限制 | 不参与云备份、OneKey Cloud 同步和数据传输 |
+| 参与限制 | 不参与云备份和数据传输；OneKey Cloud 同步仅将其作为开启/恢复同步的登录凭据，Keyless Wallet 自身账户/地址数据不作为多端同步对象 |
 
 ### 2.4 账号边界
 
@@ -61,7 +61,7 @@ Keyless Wallet 是 Account 模块中的无私钥账户体系，通过社交登�
 | 单实例约束 | 当前设备不能重复创建 Keyless Wallet |
 | 恢复一致性 | 恢复地址必须与创建地址一致 |
 | PIN 安全策略 | PIN 长度、错误次数、冷却和会话过期策略必须严格生效 |
-| 能力边界 | Keyless Wallet 不参与助记词导出、KeyTag、Lite、云备份、OneKey Cloud 同步和数据传输 |
+| 能力边界 | Keyless Wallet 不参与助记词导出、KeyTag、Lite、云备份和数据传输；OneKey Cloud 同步仅将其作为开启/恢复同步的登录凭据，Keyless Wallet 自身账户/地址数据不作为多端同步对象 |
 | 账号隔离 | 社交账号切换后必须校验是否与当前钱包匹配 |
 
 ---
@@ -78,6 +78,7 @@ Keyless Wallet 是 Account 模块中的无私钥账户体系，通过社交登�
 
 - 规则文档：`docs/qa/rules/account-rules.md` 第 `3.10`、`3.10.1` 节
 - 相关需求：`docs/qa/requirements/Account-网页端Keyless连接插件Onboarding体验.md`
+- 相关需求：`docs/qa/requirements/Account-KeylessWallet删除与重新注册.md`
 - 用例目录：`docs/qa/testcases/cases/account/`
 
 ---
@@ -86,4 +87,6 @@ Keyless Wallet 是 Account 模块中的无私钥账户体系，通过社交登�
 
 | 日期 | 版本 | 变更内容 |
 |------|------|---------|
+| 2026-12-02 | v1.2 | 澄清与 `Prime-OneKeyCloud.md` 的一致性：Keyless Wallet 是 OneKey Cloud 同步的开启/恢复登录凭据，而非“不参与 OneKey Cloud 同步”；自身账户/地址数据不作为多端同步对象 |
+| 2026-12-01 | v1.1 | 关联新增的 Keyless Wallet 删除与重新注册需求，删除链路独立维护于 `docs/qa/requirements/Account-KeylessWallet删除与重新注册.md` |
 | 2026-04-14 | v1.0 | 基于 `account-rules` 首次整理 Keyless Wallet 的创建恢复、PIN 策略、能力边界和账号校验口径 |
