@@ -15,7 +15,7 @@ alwaysApply: false
 - 每个问题标注级别（security/block/warn/info）、文件、行号
 - 输出精简版到对话 + 完整报告到 `shared/reports/`
 
-**Phase 跳过规则：** 如果某个 Phase 的适用范围内没有变更文件，直接跳过该 Phase 并在报告中标注 `N/A — 无相关变更文件`。
+**Phase 跳过规则：** 如果某个 Phase 的适用范围内没有变更文件，直接跳过该 Phase 并在报告中标注 `N/A — 无相关变更文件`。用户指定复核的已提交手动用例纳入 Phase 4，工作区干净时仍执行。
 
 ---
 
@@ -44,9 +44,9 @@ alwaysApply: false
 | testcases | `docs/qa/testcases/cases/**/*.md` |
 | scripts | `src/tests/**/*.test.mjs` |
 | helpers | `src/tests/helpers/*.mjs` |
-| skills | `.claude/skills/**`, `.cursor/rules/**` |
+| skills | `.agents/skills/**`, `.claude/skills/**`, `.cursor/rules/**` |
 | shared | `shared/*.json` |
-| config | `.claude/CLAUDE.md`, `.cursorrules`, `*.json` (根目录) |
+| config | `.claude/CLAUDE.md`（**唯一真源**，`.cursorrules` / `AGENTS.md` 为软链）, `*.json` (根目录) |
 | other | 其余所有文件 |
 
 ### 1.3 识别涉及的模块
@@ -161,7 +161,7 @@ alwaysApply: false
 
 ### 3.6 规则双写一致性（warn）
 
-如果变更涉及 `.claude/CLAUDE.md` 或 `.cursorrules`，检查两个文件中的对应章节是否内容一致（关键条目逐行比对）。不一致时列出差异。
+如果变更涉及 `.claude/CLAUDE.md`、`AGENTS.md` 或 `.cursorrules`，核对两条软链仍指向 `.claude/CLAUDE.md`；只维护真源，不能为同步内容改写软链。
 
 同理，如果 `.claude/skills/onekey-qa-review/SKILL.md` 与 `.cursor/rules/onekey-qa-review.mdc` 均被修改，两者 Phase 内容也应保持一致。
 
@@ -169,9 +169,20 @@ alwaysApply: false
 
 ## Phase 4：手动用例文档审查
 
-**适用范围：** `docs/qa/testcases/cases/**/*.md` 中的变更文件。
+**适用范围：** `docs/qa/testcases/cases/**/*.md` 中的变更文件及用户指定复核的手动用例。
 
-先读取 `docs/qa/qa-rules.md` 了解用例规范要求。
+先读取 `docs/qa/qa-rules.md` 和适用模块规则。
+
+### 4.0 模板复用与精简（block）
+
+按 `docs/qa/qa-rules.md` §7.2.1 和 §7.7 重新打开参考模板及相关用例。审查自行对照文件，核对生成阶段给出的候选和复用依据。每份受审用例在本地报告或回复中记录实际读过的路径与章节，找不到同类时记录搜索范围及采用的模块规范。
+
+- **模板**：核对同类型的前置、参数、步骤和可见断言，确认符合专项模板及已确认需求。
+- **复用**：核对现有覆盖。判定哪些场景已复用、哪些修改原有行、哪些有独立差异才新增。同等流程优先参数化，合并重复场景与公共前置。
+- **精简**：删除重复解释、无断言的过渡动作以及预期里的操作复述。保留执行数据和各分支、资金与安全的独立断言。
+- **强调样式**：源 Markdown 主动加粗的内容按 §7.3 使用草绿色 `#36B37E` 并保留加粗；源文件无需颜色 HTML，标题和表头的默认粗体不自动上色。涉及 Jira 同步时按同步规则回读核验每处强调文字及颜色，未验证通过不能判定样式同步完成。
+- **HW 字段**：按共享 HW 模板和 OK-34728 核对每条设备签名预期。逐条写明适用字段并加粗关键字段，与本次输入对应。仅有「按上表 / 同上核对」、遗漏设备字段、关键字段未加粗或要求设备显示不支持的字段时，标记 block，修正后再复核。
+- **结论**：跳过模板查阅、模板不符、重复场景、描述冗长妨碍执行或遗漏断言时，标记 block，指出文件和场景，修正并复核后才可判通过。已查找且没有合适模板时，按适用的模块规范和通用模板审查。用户明确暂缓修正时，在报告保留该项未通过的结论。
 
 ### 4.1 文件规范（block）
 
@@ -341,7 +352,7 @@ alwaysApply: false
 
 ### 4.10 生成时自检清单（info）
 
-以下清单用于**用例生成阶段**的自检，review 阶段作为 info 级别提示。如果用例是新生成的（untracked file），自动输出此清单的不合规项：
+以下清单用于**用例生成阶段**的自检，review 阶段作为 info 级别提示。模板复用与精简按 4.0 单独审查。如果用例是新生成的（untracked file），自动输出此清单的不合规项：
 
 **qa-rules.md 合规自检：**
 - [ ] 文件名 `YYYY-MM-DD_<模块>-<主题>.md`，日期为今天
@@ -434,7 +445,7 @@ alwaysApply: false
 
 ## Phase 6：Skill / 规则文件审查
 
-**适用范围：** `.claude/skills/**`、`.cursor/rules/**` 中的变更文件。
+**适用范围：** `.agents/skills/**`、`.claude/skills/**`、`.cursor/rules/**` 中的变更文件。
 
 ### 6.1 格式规范（warn）
 
@@ -465,7 +476,7 @@ Cursor Rule（`.cursor/rules/*.mdc`）：
 
 ### 6.4 规则双写一致性（warn）
 
-如果变更包含与 CLAUDE.md 或 `.cursorrules` 重叠的规则内容，检查两边是否一致。
+如果 Skill 变更包含与全局入口重叠的规则内容，核对 `.claude/CLAUDE.md` 真源及其软链。检查 Codex、Claude、Cursor 同名技能的共享要求一致，保留各入口需要的平台格式。
 如果 `.claude/skills/onekey-qa-review/SKILL.md` 与 `.cursor/rules/onekey-qa-review.mdc` 其中一个被修改而另一个未同步，输出 warn 提示。
 
 ---
