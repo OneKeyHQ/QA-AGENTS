@@ -5,18 +5,17 @@
 import assert from "node:assert/strict";
 import {
   locator,
-  openPairs,
   closePairs,
   pairPopover,
   pairRows,
-  clickPairTab,
-  searchPairs,
   currentPair,
   restoreFavorites,
 } from "../../helpers/perps-ui.mjs";
 import {
   collectSearchRows,
   visibleSearchRows,
+  prepareSearch,
+  verifySelectorResults,
 } from "./desktop-search-boundaries.mjs";
 import { projectReactAll } from "./react-projection.mjs";
 import { instrumentProjection } from "./instrument-readiness.mjs";
@@ -28,14 +27,7 @@ import { pollForm } from "./non-order-ui.mjs";
 const same = (a, b) => a.id === b.id && a.name === b.name && a.coin === b.coin;
 const key = (r) => `${r.coin}:${r.name}`;
 async function prepare(page, tab = "永续合约", query = "") {
-  await openPairs(page);
-  await searchPairs(page, "");
-  await clickPairTab(page, tab);
-  if (tab === "永续合约")
-    await locator(page, "perps.selector.secondary_tabs")
-      .getByText("全部", { exact: true })
-      .click();
-  await searchPairs(page, query);
+  await prepareSearch(page,tab,query);
   await page.mouse.move(0, 0);
   await pairPopover(page).locator("input").focus();
   const rows = await collectSearchRows(page);
@@ -141,7 +133,7 @@ export const keyboardBoundaryDefinitions = [
         "自选/永续/现货及有结果永续子分类默认唯一首项，直接Enter",
         async (page) => {
           await controlledFavorites(page);
-          const completed = [];
+          const completed = [],unavailable=[];
           for (const tab of ["自选", "永续合约", "现货"]) {
             const list = await prepare(page, tab);
             if (!list.length) throw new SampleUnavailable(`${tab}需要有结果`);
@@ -166,6 +158,8 @@ export const keyboardBoundaryDefinitions = [
               .getByText(label, { exact: true })
               .click();
             await page.mouse.move(0, 0);
+            try {await verifySelectorResults(page,{primary:'永续合约',secondary:label,query:''});}
+            catch(error){if(error.code!=='PERPS_SAMPLE_UNAVAILABLE')throw error;unavailable.push(`${label}: ${error.message}`);continue;}
             const list = await collectSearchRows(page);
             if (!list.length) {
               completed.push(`${label}:empty`);
@@ -174,6 +168,7 @@ export const keyboardBoundaryDefinitions = [
             await selected(page, list[0]);
             completed.push(`${label}:${await choose(page, list[0])}`);
           }
+          if(unavailable.length)throw new SampleUnavailable(`已完成 ${JSON.stringify(completed)}；配置窗口受阻 ${unavailable.join('；')}`);
           return JSON.stringify(completed);
         },
       ),
@@ -264,6 +259,8 @@ export const keyboardBoundaryDefinitions = [
       row("D05-126", "四项A/B/C/D鼠标B再C，向下必须D并Enter", async (page) => {
         const list = await controlledFavorites(page);
         await selected(page, list[0]);
+        await press(page,'ArrowDown');await selected(page,list[1]);
+        await press(page,'ArrowUp');await selected(page,list[0]);
         for (const i of [1, 2]) {
           const target = pairRows(page)
             .and(page.getByTestId(list[i].id))

@@ -57,9 +57,9 @@ export function createDesktopRowSuite(definitions) {
       if (!ready) return t.result();
       const financialBefore = await snapshotFinancialState(page);
       const infoTab = await currentInfoTab(page);
-      const preferences = def.selectorPreferences
-        ? await snapshotSelectorPreferences(page)
-        : null;
+      // Restoring a fixture market also uses the picker and can change its
+      // saved category/sort, even when the row is about an order input.
+      const preferences = await snapshotSelectorPreferences(page);
       const favorites = def.favorites ? await favoriteSnapshot(page) : null;
       writeFileSync(
         resolve(screenshotDir, `${def.id}-baseline.json`),
@@ -77,7 +77,7 @@ export function createDesktopRowSuite(definitions) {
         ),
       );
       let restoreError,
-        financialChanged = false;
+        financialUnsafe = false;
       try {
         for (const row of def.rows) {
           const before = await snapshotNonOrderForm(page);
@@ -89,6 +89,7 @@ export function createDesktopRowSuite(definitions) {
           let status = "passed",
             detail = "",
             stack = null,
+            failureEvidence = null,
             fatalRestore = false;
           console.log(`  START ${row.ids.join(", ")} ${row.name}`);
           try {
@@ -112,8 +113,9 @@ export function createDesktopRowSuite(definitions) {
                 } catch (e) {
                   fatalRestore = Boolean(e.fatalRestore);
                   stack = e.stack;
+                  failureEvidence={code:e.code,failureCategory:e.failureCategory,diagnostics:e.diagnostics,expected:e.expected,actual:e.actual};
                   detail = e.message;
-                  if (e instanceof SampleUnavailable) {
+                  if (e instanceof SampleUnavailable || e?.code === 'PERPS_SAMPLE_UNAVAILABLE') {
                     status = "skipped";
                     return detail;
                   }
@@ -139,13 +141,13 @@ export function createDesktopRowSuite(definitions) {
               screenshotDir,
             );
             if (!unchanged) {
-              financialChanged = true;
+              financialUnsafe = true;
               fatalRestore = true;
               restoreError = Error(
-                "资金状态发生变化；停止操作，未尝试资金恢复",
+                "未能验证资金状态与基线一致；停止操作，未尝试资金恢复",
               );
             }
-            if (!financialChanged) {
+            if (!financialUnsafe) {
               const restored = await safeStep(
                 page,
                 t,
@@ -169,6 +171,7 @@ export function createDesktopRowSuite(definitions) {
             status,
             detail,
             stack,
+            ...(failureEvidence??{}),
             complete: row.complete !== false,
             missing: row.missing ?? "",
           });
@@ -178,7 +181,7 @@ export function createDesktopRowSuite(definitions) {
           }
         }
       } finally {
-        if (favorites && !financialChanged) {
+        if (favorites && !financialUnsafe) {
           const restored = await safeStep(
             page,
             t,
@@ -197,7 +200,7 @@ export function createDesktopRowSuite(definitions) {
           );
           if (!restored) restoreError = Error("原收藏恢复失败");
         }
-        if (preferences && !financialChanged) {
+        if (preferences && !financialUnsafe) {
           const restored = await safeStep(
             page,
             t,
@@ -210,7 +213,7 @@ export function createDesktopRowSuite(definitions) {
           );
           if (!restored) restoreError = Error("币种选择器偏好恢复失败");
         }
-        if (!financialChanged) {
+        if (!financialUnsafe) {
           const tabRestored = await safeStep(
             page,
             t,
@@ -239,7 +242,7 @@ export function createDesktopRowSuite(definitions) {
             screenshotDir,
           );
           if (!unchanged)
-            restoreError = Error("恢复阶段资金状态发生变化；未尝试资金恢复");
+            restoreError = Error("恢复阶段未能验证资金基线；未尝试资金恢复");
         }
       }
       if (restoreError)
