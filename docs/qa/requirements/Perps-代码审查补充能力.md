@@ -34,6 +34,9 @@
 15. 移动轻量图显示启用主图指标与当前时间桶图例；全屏指标栏及设置在手机、平板、折叠屏均可达，iOS完成或取消侧滑后返回位置稳定。图表模块加载或绘制失败时显示不可用并结束遮罩，保留返回和其他交易输入，解除故障并重新加载应用后可恢复。
 16. 市场切换失败、元数据缺失或扩展多页面争用时保持可用市场与表单一致，禁止旧行情参与其他市场订单；TWAP时长显示随对应市场同步。跨图同订单共享改撤单防重及失败恢复；不以“恢复草稿”推定所有字段原样保留，原金额、TWAP与TP/SL边界不在本批重定义。
 17. OI来源迁至OneKey Utility，按完整coin和区间请求，24H/7D为5分钟、90D为1小时，显示USD；缓存和迟到结果按市场、区间和环境隔离。资金费率与OI坐标、图例和提示对应当前数据；服务合同见规则§5.6，用例不内嵌接口字段。
+18. Desktop Perps 选择原生图表「Original」，与另一应用并排且 K 线区域保持可见时，点击另一应用使 OneKey 失焦后，活跃市场 1 分钟周期的当前 K 线仍须随成交更新，跨分钟后绘出下一根 K 线，全程无需点回 OneKey。仅覆盖可见但失焦的桌面窗口，不扩展至最小化、真正不可见或原生移动端。来源：[OK-68407](https://onekeyhq.atlassian.net/browse/OK-68407)，按用户提供的缺陷验收编写；不表示缺陷已修复或已通过实机验证。
+19. 原生图表增加「对比代币」，仅在 Desktop / Web / Extension 的 Perps 桌面布局开放，支持永续和现货，最多 6 个。可选「相同百分比坐标」「新价格坐标」「新副图」，支持隐藏、切换模式及移除；单图与各分屏面板保存对应配置。与现有周期、历史/实时行情、十字线、副图及交易叠加共同验收。来源：[PR #14931](https://github.com/OneKeyHQ/app-monorepo/pull/14931)，2026-12-03 用户确认上述规则，并委托核对显示口径；百分比参考 [TradingView 官方对比说明](https://www.tradingview.com/support/solutions/43000543053-compare-see-how-symbols-perform-side-by-side/) 的可见起点归零及随视口重算，按本次收盘折线取各自基准收盘价；线性百分比与对数按 [官方坐标模式说明](https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/) 分开验收。新增用例在原生图表 §28，工单复核后共 17 条对比用例已同步 Jira 描述，未执行实机。2026-12-03 用户进一步确认独立窗口间不要求增量合并对比配置，同页分屏保存与隔离继续验收。默认排序、添加后弹窗保留、固定颜色及副图初始比例未作为本次固定验收规则。
+20. 2026-12-03 按 [Slack 讨论](https://onekeygroup.slack.com/archives/C08JJRVL1D4/p1796269967324419) 的 13 张相关工单补齐对比验收：[OK-68462](https://onekeyhq.atlassian.net/browse/OK-68462) 收窄弹窗；[OK-68463](https://onekeyhq.atlassian.net/browse/OK-68463) 移除独立渠道名称；[OK-68464](https://onekeyhq.atlassian.net/browse/OK-68464)、[OK-68465](https://onekeyhq.atlassian.net/browse/OK-68465) 空搜索分类及完整列表；[OK-68466](https://onekeyhq.atlassian.net/browse/OK-68466) 移除图标；[OK-68467](https://onekeyhq.atlassian.net/browse/OK-68467)、[OK-68479](https://onekeyhq.atlassian.net/browse/OK-68479) 市场与 DEX 标识；[OK-68468](https://onekeyhq.atlassian.net/browse/OK-68468) 价格轴在右侧；[OK-68469](https://onekeyhq.atlassian.net/browse/OK-68469) 切换模式清除残留；[OK-68470](https://onekeyhq.atlassian.net/browse/OK-68470) 隐藏曲线仍保留图例最新价格；[OK-68471](https://onekeyhq.atlassian.net/browse/OK-68471) 重开现货不显示内部编号；[OK-68472](https://onekeyhq.atlassian.net/browse/OK-68472) 醒目上限提示；[OK-68480](https://onekeyhq.atlassian.net/browse/OK-68480) 部分刷新失败时继续更新或提示数据过期。参考 [PR #14967](https://github.com/OneKeyHQ/app-monorepo/pull/14967) 核对范围，未合入或未覆盖的修复不作为降低验收预期的依据。
 
 ## 3. 历史成交
 
@@ -55,6 +58,9 @@
 3. API 自动化候选：历史筛选与精度、optOut 取反 / 权限 / 地址隔离、路由解析适合下沉服务或组件测试。本轮未创建或执行 Apifox 项目，保留为后续补测项。
 
 ## 变更记录
+
+- 2026-12-03：用户确认原生图表对比范围并委托核对显示口径，参照官方说明补充百分比数值样本及坐标互斥，追加 14 条；复用现有图表与分屏模板。
+- 2026-12-02：按 OK-68407 已确认口径补充 Desktop 原生图表可见但失焦时持续更新，联动原生图表 §21 新增 1 条；既有分钟行情与前后台恢复场景保留，已同步 Jira 描述，未执行实机。
 
 - 2026-11-27提交前复查：修正MTM第二组样本使用不可从界面设置的open来源；两组Perps及四图样本均用close，open仅保留纯算术辅助测试，原生图表Jira描述与映射重新回读。
 
