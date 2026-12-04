@@ -2450,9 +2450,9 @@
       "last_verified": "2026-10-28"
     },
     "perps.form.bbo_selector": {
-      "primary": "[data-sentry-component=\"PerpTradingForm\"] [data-testid=\"select-trigger\"]:has-text(\"价格\")",
+      "primary": "[data-sentry-component=\"PerpTradingForm\"] [data-testid=\"select-trigger\"]:has(> div > div > span + div > span)",
       "source_testid": "select-trigger",
-      "description": "最优价启用后替代手动价格输入的四选项选择器",
+      "description": "最优价四选项选择器：按字段名/选值双列的真实结构定位，排除单行高级类型，不依赖界面语言",
       "page": "perps-trading-form",
       "platform": [
         "desktop",
@@ -2463,7 +2463,7 @@
         "perps",
         "bbo"
       ],
-      "last_verified": "2026-10-28"
+      "last_verified": "2026-12-02"
     },
     "perps.overlay.select_items": {
       "primary": "[data-testid=\"TMPopover-ScrollView\"] [data-testid^=\"select-item-\"]",

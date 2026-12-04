@@ -1,3 +1,4 @@
+import {favoriteStarState} from './favorite-state.mjs';
 // D03 手动用例：docs/qa/testcases/cases/perps/2026-01-20_Perps-收藏功能测试.md
 // Real list fixtures are built only by clicking stars. No membership atoms or
 // local storage are injected. A complete small original set is saved/restored
@@ -74,13 +75,10 @@ async function setStar(p, item, want) {
   const selected = () =>
     star
       .locator("svg")
-      .evaluate(
-        (e) =>
-          e.getAttribute("data-sentry-source-file")?.includes("/solid/") ===
-          true,
-      );
+      .evaluate(favoriteStarState);
   const before = await selected(),
     start = Date.now();
+  assert.notEqual(before,null,'Readable favorite star required before toggle');
   if (before !== want) await star.click();
   await pollForm(selected, (v) => v === want, "Individual star state", 500);
   return Date.now() - start;

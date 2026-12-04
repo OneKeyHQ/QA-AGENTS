@@ -1,3 +1,5 @@
+import {readBboPriceSides} from './bbo-side-read.mjs';
+import {selectionIconSelector,selectedIconLabels} from './selection-icons.mjs';
 // D01 手动用例：docs/qa/testcases/cases/perps/2026-01-03_Perps-限价单最优价格BBO.md
 // Desktop BBO controls. No submit/confirm handler is invoked.
 // Manual D01 §1/2/8; amounts/actual live-order prices are separately scoped.
@@ -93,20 +95,8 @@ async function prices(p, fixture) {
         );
       return { ...snapshots[0], books: [...books.values()], now: Date.now() };
     });
-  const states = await pollForm(
-    read,
-    (values) =>
-      values.length === 2 &&
-      values.every(
-        (s) =>
-          s.coin === fixture.coin &&
-          s.priceError === null &&
-          Number(s.price) > 0 &&
-          s.books.length === 1,
-      ),
-    "Both BBO sides and raw quotes ready",
-  );
-  assert.deepEqual(states.map((s) => s.side).sort(), ["long", "short"]);
+  const states=await readBboPriceSides({read,coin:fixture.coin,poll:pollForm,
+    selectSide:side=>locator(p,'perps.perp-trade-side-toggle').getByText(side==='long'?'买入':'卖出',{exact:true}).click()});
   return states.map((state) => assertBboPriceState(state, fixture));
 }
 async function enabled(p, value) {
@@ -128,8 +118,8 @@ async function options(p, selected, expected = labels) {
     .filter(Boolean);
   assert.deepEqual(text, expected, "Four translated BBO options in manual-case order");
   const checked = await panel(p)
-    .locator('svg[data-sentry-component="SvgCheckLarge"]')
-    .evaluateAll((es) => es.map((e) => e.parentElement.innerText.trim()));
+    .locator(selectionIconSelector)
+    .evaluateAll(selectedIconLabels,expected);
   assert.deepEqual(checked, [selected]);
 }
 async function select(p, label, expected = labels) {

@@ -1,3 +1,5 @@
+import {favoriteStarState} from './favorite-state.mjs';
+import {selectionIconSelector} from './selection-icons.mjs';
 // D03 手动用例：docs/qa/testcases/cases/perps/2026-01-20_Perps-收藏功能测试.md
 // D06 手动用例：docs/qa/testcases/cases/perps/2026-03-05_Perps-首页底部状态.md
 // Desktop manual favorites chapters. All mutations use visible controls and
@@ -183,7 +185,7 @@ async function checked(page, label) {
   const c = await card(page, label);
   try {
     return await c.evaluate(
-      (e) => !!e.querySelector('svg[data-sentry-component="SvgCheckLarge"]'),
+      (e,selector) => !!e.querySelector(selector),selectionIconSelector,
     );
   } finally {
     await c.dispose();
@@ -259,10 +261,7 @@ async function exactRow(page, coin, name) {
 async function starState(row) {
   return row
     .locator('[data-testid="perp-already-favorite-icon-btn"] svg')
-    .evaluate(
-      (e) =>
-        e.getAttribute("data-sentry-source-file")?.includes("/solid/") === true,
-    );
+    .evaluate(favoriteStarState);
 }
 async function star(page, coin, name) {
   const target = await exactRow(page, coin, name);
@@ -619,9 +618,7 @@ defs.push(
         assert.equal(
           await head
             .locator("svg")
-            .evaluate((e) =>
-              e.getAttribute("data-sentry-source-file")?.includes("/solid/"),
-            ),
+            .evaluate(favoriteStarState),
           true,
         );
         return "点击ETH自选行切为ETHUSDC，关闭选择器后独立页头实星";

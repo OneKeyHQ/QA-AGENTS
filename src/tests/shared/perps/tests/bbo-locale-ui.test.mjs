@@ -1,3 +1,4 @@
+import {selectionIconSelector,selectedIconLabels} from '../selection-icons.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -21,8 +22,8 @@ function fixture({ english = en, initialLocale = 'zh-CN', wrongCheck = false, wr
       async waitFor() { assert.ok(actual().includes(label)); },
       async click() { selected = label; opened = false; },
     }; },
-    locator() { return { async evaluateAll(fn) {
-      return fn([{ parentElement: { innerText: wrongCheck && locale === 'en' ? 'Queue 5' : selected } }]);
+    locator() { return { async evaluateAll(fn,expected) {
+      return fn([{ parentElement: { innerText: wrongCheck && locale === 'en' ? 'Queue 5' : selected } }],expected);
     } }; },
     async waitFor({ state }) { assert.equal(opened, state === 'visible'); },
   };
@@ -47,6 +48,8 @@ function fixture({ english = en, initialLocale = 'zh-CN', wrongCheck = false, wr
       },
       restorePair: async () => {},
     },
+    './bbo-side-read.mjs': {},
+    './selection-icons.mjs': {selectionIconSelector,selectedIconLabels},
     './non-order-ui.mjs': {
       closePop: async () => { opened = false; },
       pollForm: async (read, ready) => { const value = await read(); assert.ok(ready(value)); return value; },

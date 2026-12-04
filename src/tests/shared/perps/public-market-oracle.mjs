@@ -4,6 +4,18 @@ import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { RESULTS_DIR } from '../../helpers/index.mjs';
+export function assertPublicMarketResponse(response,label) {
+  if(response.status!==200)throw Object.assign(new Error(`${label}: HTTP ${response.status}`),{code:'PERPS_SAMPLE_UNAVAILABLE',failureCategory:'sample'});
+}
+// Catch only transport failures here. Parsing and business assertions remain
+// outside this boundary so a broken assertion can never become a sample skip.
+export async function fetchPublicMarket(label,url,options,{request=fetch}={}) {
+  let response;
+  try {response=await request(url,options);}
+  catch(error){throw Object.assign(new Error(`${label}: ${error.message}`,{cause:error}),
+    {code:'PERPS_SAMPLE_UNAVAILABLE',failureCategory:'sample',transportCode:error.cause?.code??error.code,diagnostics:{transportCode:error.cause?.code??error.code,errorName:error.name}});}
+  assertPublicMarketResponse(response,label);return response;
+}
 export function joinSpotContexts(meta, contexts) {
   assert.ok(Array.isArray(meta?.universe)&&Array.isArray(meta?.tokens)&&Array.isArray(contexts));
   const byCoin=new Map(contexts.map(c=>[c.coin,c]));
@@ -17,8 +29,8 @@ export function joinSpotContexts(meta, contexts) {
   });
 }
 export async function spotMarketOracle() {
-  const response=await fetch('https://api.hyperliquid.xyz/info',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'spotMetaAndAssetCtxs'}),signal:AbortSignal.timeout(20000)});
-  assert.equal(response.status,200,'Public spot metadata and contexts');
+  const response=await fetchPublicMarket('Public market metadata','https://api.hyperliquid.xyz/info',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'spotMetaAndAssetCtxs'}),signal:AbortSignal.timeout(20000)});
+  assertPublicMarketResponse(response,'Public spot metadata and contexts');
   const data=await response.json();assert.equal(data.length,2);
   const rows=joinSpotContexts(...data);
   const dir=resolve(RESULTS_DIR,'perps-desktop-completion');mkdirSync(dir,{recursive:true});
@@ -30,8 +42,8 @@ export function eligibleSpotMarkets(markets) {
   return markets.filter(r=>!hasVolume||Number(r.context?.dayNtlVlm)>=1000);
 }
 export async function perpMarketOracle(allowedDexs) {
-  const response=await fetch('https://api.hyperliquid.xyz/info',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'allPerpMetas'}),signal:AbortSignal.timeout(20000)});
-  assert.equal(response.status,200,'Public perpetual market metadata');
+  const response=await fetchPublicMarket('Public market metadata','https://api.hyperliquid.xyz/info',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'allPerpMetas'}),signal:AbortSignal.timeout(20000)});
+  assertPublicMarketResponse(response,'Public perpetual market metadata');
   const metas=await response.json();assert.ok(Array.isArray(metas));
   const rows=metas.flatMap(m=>m?.universe??[]).filter(r=>!r.isDelisted&&(!r.name.includes(':')||allowedDexs.includes(r.name.split(':')[0])));
   assert.ok(rows.some(r=>r.name==='BTC'));
@@ -55,7 +67,7 @@ export function fundingSettlementTokens(metas, spotMeta) {
 }
 export async function fundingSettlementOracle() {
   const bodies=await Promise.all(['allPerpMetas','spotMeta'].map(async type=>{
-    const response=await fetch('https://api.hyperliquid.xyz/info',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type}),signal:AbortSignal.timeout(20000)});
+    const response=await fetchPublicMarket('Public market metadata','https://api.hyperliquid.xyz/info',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type}),signal:AbortSignal.timeout(20000)});
     assert.equal(response.status,200,`Independent ${type} settlement metadata`);
     return response.json();
   }));
