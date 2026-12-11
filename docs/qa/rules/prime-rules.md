@@ -297,7 +297,7 @@ Prime 模块包含以下核心功能：
 | 邮箱 OTP 入口 | 默认折叠，不直接展示 |
 | CAPTCHA | 展开邮箱 OTP 后，完成 CAPTCHA 才发送 OTP；加载失败或长时间未完成时显示错误，移动端提供网络诊断入口 |
 | 已注册邮箱绑定 | 已注册邮箱使用相同邮箱 Google / Apple 登录时自动绑定原 OneKey ID |
-| 未绑定邮箱 | 未绑定邮箱通过 OTP 登录后，可选择 Google / Apple 完成绑定 |
+| 未绑定 Google / Apple 的已有账户 | 已有 OneKey ID 可通过邮箱 OTP 登录后绑定 Google / Apple；未注册邮箱不可通过 OTP 创建账户 |
 | 邮箱格式 | 正确格式可继续；错误提示邮箱地址不正确 |
 | 邮箱长度 | 6~74 字符；支持中文域名 |
 | 非法格式 | user@domain、emoji 提示不正确 |
@@ -309,6 +309,12 @@ Prime 模块包含以下核心功能：
 | Keyless 关联 | 先登录 Keyless Wallet 自动登录关联 OneKey ID；先登录 OneKey ID 不创建对应 Keyless，也不能登录其他 Keyless |
 | 成对退出 | 删除 Keyless Wallet 或主动退出 OneKey ID 时，关联的 OneKey ID 与 Keyless Wallet 同步退出/删除 |
 | 被动退出 | OneKey ID 被其他设备移除等被动退出时，不删除本地 Keyless Wallet |
+| 浏览器登录完成页 | 实际使用浏览器完成页的流程，生产为 https://login.onekey.so/，测试为 https://login.onekeytest.com/；均核对 HTTPS 和完整主机名，生产不误入测试完成页 |
+| 登录跳转阶段 | Google / Apple 自有认证、中转、CAPTCHA 与完成页分别核对，不将其他阶段域名套作完成页；登录回到本次发起的客户端并显示本次账号 |
+| 完成页回归 | 退出重登、客户端重开及环境切换后按本次环境取完成页；Chrome 启用 Phantom 时不因误用测试域名被拦截，不以停用扩展或忽略警告作为通过条件 |
+| 取消浏览器登录 | 未完成认证并取消本次登录后，不显示已登录；重新发起可按当前环境完成，不复用旧环境完成页 |
+
+上述浏览器域名依据 2026-12-11 [Slack 反馈](https://onekeygroup.slack.com/archives/C01SZCKLJ0P/p1796980015682209) 与用户对两环境完成页的确认；重点覆盖 Desktop 浏览器登录。修复交付状态与第三方风险评级分别记录，不将测试域名被错误用于生产视为预期。
 
 ---
 
@@ -882,6 +888,7 @@ Prime 模块包含以下核心功能：
 
 | 日期 | 变更内容 |
 |------|---------|
+| 2026-12-11 | 补 4.6 OneKey ID 浏览器登录完成页生产/测试域名、Phantom、重登与环境切换；采用用户确认的 login.onekey.so / login.onekeytest.com，保留其他认证阶段及各端回调边界 |
 | 2026-12-03 | 修正 4.3 OneKey Cloud 同步入口：Keyless 与硬件钱包同步共用一个开关和入口，切换需先关闭当前同步再重开选择新方式；硬件钱包限制由“隐藏钱包 + passphrase”修正为“隐藏钱包 + AttachToPin 解锁方式” |
 | 2026-12-02 | 补充 4.3 硬件钱包同步规则：手动开启、两种方式互斥、同助记词硬件设备同步、仅 OneKey 主钱包、需硬件签名、加密密钥更换与更换签名 |
 | 2026-12-02 | 补充 4.3 Lightning / Monero / Zcash 网络地址不参与同步；明确 OneKey Cloud 以 Keyless Wallet 作为开启/恢复同步凭据，而非唯一同步数据来源 |
