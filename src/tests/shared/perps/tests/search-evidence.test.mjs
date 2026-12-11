@@ -155,3 +155,73 @@ test('complete selector sets include every alias/DEX/spot match and restore the 
   assert.throws(()=>check([raw[0]],'永续合约',''));
   assert.throws(()=>check([],'永续合约','','未配置分类'));
 });
+
+
+test('search stability watches only the asserted scope and does not accept category drift',async()=>{
+  const {searchConfigIdentity}=await import('../search-evidence.mjs');
+  const before={hip3Dexs:['xyz'],tokenSearchAliases:{BTC:{aliases:['比特']}},tokenSelectorTabs:[{tabId:'hot',name:'热门',tokens:['BTC']}]};
+  const after={...before,tokenSelectorTabs:[{tabId:'hot',name:'热门',tokens:['ETH']}]};
+  for(const scope of [{primary:'永续合约',secondary:'热门',query:'BT'},{primary:'永续合约',secondary:'全部',query:''},{primary:'现货',secondary:null,query:'BTC'}])
+    assert.equal(searchConfigIdentity(before,scope),searchConfigIdentity(after,scope));
+  const scope={primary:'永续合约',secondary:'热门',query:''};
+  assert.notEqual(searchConfigIdentity(before,scope),searchConfigIdentity(after,scope));
+  assert.notEqual(searchConfigIdentity(before,{...scope,query:'比特'}),searchConfigIdentity({...before,tokenSearchAliases:{}},{...scope,query:'比特'}));
+});
+
+
+test('spot eligibility drift is inconclusive only for affected query results; equal windows retain whole-set rejection',async()=>{
+ const {assertSpotSearchWindow,assertSelectorResultSet}=await import('../search-evidence.mjs');
+ const catalog=[{coin:'@1',name:'BTC/USDC',base:'BTC',quote:'USDC',spot:true},{coin:'@2',name:'KITTEN/USDC',base:'KITTEN',quote:'USDC',spot:true}];
+ const snapshot=[{coin:'@1',dayNtlVlm:'50000'},{coin:'@2',dayNtlVlm:'1100'}];
+ assert.throws(()=>assertSpotSearchWindow({catalog,eligible:catalog.slice(0,1),snapshot,query:''}),e=>e.code==='PERPS_SAMPLE_UNAVAILABLE');
+ assertSpotSearchWindow({catalog,eligible:catalog.slice(0,1),snapshot,query:'BTC'});
+ const stable=[snapshot[0],{...snapshot[1],dayNtlVlm:'968'}];
+ assertSpotSearchWindow({catalog,eligible:catalog.slice(0,1),snapshot:stable,query:''});
+ assert.throws(()=>assertSelectorResultSet(catalog.slice(0,1),catalog,{primary:'现货',secondary:null,query:'',config:{}}),/Full/);
+ for(const bad of [[],[{coin:'@1',dayNtlVlm:'bad'}],[...snapshot,snapshot[0]]])
+   assert.throws(()=>assertSpotSearchWindow({catalog,eligible:catalog,snapshot:bad,query:''}));
+});
+
+test('spot raw snapshot projection rejects a ref, a derived list, unrelated owners and ambiguous raw maps',async()=>{
+ const {projectSpotSearchSnapshot}=await import('../search-evidence.mjs');
+ const raw={'@1':{markPx:'1',dayNtlVlm:'1000'}};
+ const owner={type:{name:'BasePerpTokenSelectorContent'},memoizedState:{memoizedState:raw}};
+ assert.deepEqual(projectSpotSearchSnapshot(owner),[{coin:'@1',dayNtlVlm:'1000'}]);
+ for(const v of [{current:raw},[raw],{list:[{coin:'@1'}]}])assert.throws(()=>projectSpotSearchSnapshot({...owner,memoizedState:{memoizedState:v}}),/Unique/);
+ assert.throws(()=>projectSpotSearchSnapshot({...owner,type:{name:'Other'}}),/owner/);
+ assert.throws(()=>projectSpotSearchSnapshot({...owner,memoizedState:{memoizedState:raw,next:{memoizedState:raw}}}),/Unique/);
+});
+
+
+test('partial inactive spot contexts do not hide the unique raw snapshot or invent a positive volume',async()=>{
+ const {projectSpotSearchSnapshot,assertSpotSearchWindow}=await import('../search-evidence.mjs');
+ const snapshot=projectSpotSearchSnapshot({type:{name:'BasePerpTokenSelectorContent'},memoizedState:{memoizedState:{'@1':{markPx:'1',dayNtlVlm:'2000'},'@397':{markPx:'0'}}}});
+ assert.deepEqual(snapshot,[{coin:'@1',dayNtlVlm:'2000'},{coin:'@397',dayNtlVlm:null}]);
+ const catalog=[{coin:'@1',name:'BTC/USDC',spot:true},{coin:'@397',name:'INACTIVE/USDC',spot:true}];
+ assertSpotSearchWindow({catalog,eligible:catalog.slice(0,1),snapshot,query:''});
+ assert.throws(()=>assertSpotSearchWindow({catalog,eligible:catalog,snapshot,query:''}),e=>e.code==='PERPS_SAMPLE_UNAVAILABLE');
+});
+
+
+test('raw context maps can include other markets; only the independent spot universe controls eligibility',async()=>{
+ const {projectSpotSearchSnapshot,assertSpotSearchWindow}=await import('../search-evidence.mjs');
+ const snapshot=projectSpotSearchSnapshot({type:{name:'BasePerpTokenSelectorContent'},memoizedState:{memoizedState:{'@1':{markPx:'1',dayNtlVlm:'0'},'#554080':{markPx:'1',dayNtlVlm:'9000'}}}});
+ const catalog=[{coin:'@1',name:'BTC/USDC',spot:true}];
+ assertSpotSearchWindow({catalog,eligible:catalog,snapshot,query:''});
+});
+
+
+test('favorite search joins persisted per-mode identities with independent metadata and keeps aliases/type boundaries exact',async()=>{
+ const {projectFavoriteSearchPreferences,assertFavoriteSearchResultSet}=await import('../search-evidence.mjs');
+ const hook=(name,favorites,next)=>({memoizedState:[{favorites},{},{name}],next});
+ const chain=hook('perpTokenFavoritesPersistAtom',['BTC'],hook('spotTokenFavoritesPersistAtom',['@1'],hook('perpTokenFavoritesPersistAtom',['BTC'])));
+ const owner={type:{name:'BasePerpTokenSelectorContent'},memoizedState:chain};
+ const preferences=projectFavoriteSearchPreferences(owner);assert.deepEqual(preferences,{perps:['BTC'],spots:['@1']});
+ const raw=[{coin:'BTC',spot:false},{coin:'ETH',spot:false},{coin:'@1',name:'BTC/USDC',base:'UBTC',quote:'USDC',spot:true}];
+ const config={tokenSearchAliases:{BTC:{aliases:['比特币']}}};
+ assertFavoriteSearchResultSet(raw,[raw[0],raw[2]],'BTC',preferences,config);
+ assertFavoriteSearchResultSet(raw,[raw[0]],'比特',preferences,config);
+ for(const wrong of [[raw[0]],[raw[0],raw[2],raw[1]],[raw[0],raw[0],raw[2]]])assert.throws(()=>assertFavoriteSearchResultSet(raw,wrong,'BTC',preferences,config),/Full favorite/);
+ assert.throws(()=>projectFavoriteSearchPreferences({...owner,memoizedState:hook('perpTokenFavoritesPersistAtom',[])}),/Both/);
+ chain.next.next.memoizedState[0].favorites=[];assert.throws(()=>projectFavoriteSearchPreferences(owner),/disagree/);
+});

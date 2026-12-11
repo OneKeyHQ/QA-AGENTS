@@ -1,4 +1,4 @@
-import { assertSelectorResultSet } from '../search-evidence.mjs';
+import { assertSelectorResultSet, searchConfigIdentity } from '../search-evidence.mjs';
 import { SampleUnavailable } from '../desktop-row-suite.mjs';
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -371,8 +371,8 @@ test("F08 实际高度采样回调必须采到三种行数，错误人口不能�
           : !query
             ? list
             : list.filter((x) => x.name === query),
-      setFavorite: async () => {},
-      searchPairs: async (_p, q) => {
+      restoreFavorites: async () => {},
+      searchAndWait: async (_p, q) => {
         query = q;
       },
       assertResultPopulation: runtime.assertResultPopulation,
@@ -754,15 +754,15 @@ test('live full-set checkpoint waits out stale rows and rejects changing data wi
   const source=named('desktop-search-boundaries.mjs','verifySelectorResults').replace(/^export\s+/u,'');
   const raw=[{coin:'BTC',name:'BTC',spot:false},{coin:'dex:BTC',name:'BTC',spot:false},{coin:'ETH',name:'ETH',spot:false}];
   const config={tokenSearchAliases:{},tokenSelectorTabs:[],hip3Dexs:['dex']};
-  for(const kind of ['converges','stale','catalog-changed','config-changed','wrong-scope']) {
+  for(const kind of ['converges','stale','catalog-changed','config-changed','stale-config-changed','wrong-scope']) {
     let reads=0,metadataReads=0,configReads=0;
     const fn=vm.runInNewContext(`(${source})`,{
-      Date,JSON,Set,SampleUnavailable,assertSelectorResultSet,
-      serverConfig:async()=>++configReads===2&&kind==='config-changed'?{...config,hip3Dexs:[]}:config,
-      catalog:async(_page,opts)=>{assert.equal(opts.fresh,true);return ++metadataReads===2&&kind==='catalog-changed'?raw.slice(1):raw;},
+      Date,JSON,Set,SampleUnavailable,assertSelectorResultSet,searchConfigIdentity,
+      serverConfig:async()=>++configReads===2&&kind.endsWith('config-changed')?{...config,hip3Dexs:[]}:config,
+      loadSearchMarketWindow:async(primary)=>{assert.equal(primary,'永续合约');const rows=++metadataReads===2&&kind==='catalog-changed'?raw.slice(1):raw;return {catalog:rows,eligible:rows};},
       snapshotSelectorPreferences:async()=>({primary:kind==='wrong-scope'?'现货':'永续合约',secondary:'全部'}),
       pairPopover:()=>({locator:()=>({inputValue:async()=>'BT'})}),
-      collect:async()=>++reads===1||kind==='stale'?[raw[2]]:raw.slice(0,2),
+      collect:async(_page,opts)=>{assert.deepEqual(opts.raw,raw);return ++reads===1||kind.startsWith('stale')?[raw[2]]:raw.slice(0,2);},
       pollForm:(read,matches,description)=>runtime.waitForEvidence(read,matches,description,{interval:1,timeout:250}),
     });
     const run=fn({}, {primary:'永续合约',secondary:'全部',query:'BT'});
@@ -792,5 +792,96 @@ test('chart reload readiness compares the exact indicator multiset, including ex
     });
     if(passes)await fn({});
     else await assert.rejects(fn({}),e=>e.code==='PERPS_READINESS_TIMEOUT');
+  }
+});
+
+test('canonical reveal waits for the known market after tab/search transitions and rejects duplicate identities',async()=>{
+ const source=named('desktop-search-boundaries.mjs','revealSearchMarket').replace(/^export\s+/u,'');
+ const target={coin:'BTC',name:'BTC',id:'perp-token-selector-row-btc'};
+ for(const duplicate of [false,true]) {
+  let reads=0;const row={and(){return this;},filter(){return this;}};
+  const fn=vm.runInNewContext(`(${source})`,{assert,
+   collect:async()=>++reads===1?[]:duplicate?[target,target]:[target],
+   pairRows:()=>row,pollForm:(read,ready,description)=>runtime.waitForEvidence(read,ready,description,{interval:1,timeout:100}),
+  });
+  const run=fn({getByTestId:()=>row,getByText:()=>row},target);
+  if(duplicate)await assert.rejects(run,/unique|duplicate|1/iu);
+  else {assert.equal(await run,row);assert.equal(reads,2);}
+ }
+});
+
+
+test('unconverged applied category is blocked before comparing different server snapshots',async()=>{
+  const {assertSearchCategoryWindow,SearchCategoryWindowChanged}=await import('../search-category-window.mjs');
+  const source=named('desktop-search-boundaries.mjs','verifySelectorResults').replace(/^export\s+/u,'');
+  const tabs=coin=>[{tabId:'hot',name:'热门',tokens:[coin]}];
+  let compared=false;
+  const fn=vm.runInNewContext(`(${source})`,{Date,JSON,Set,SampleUnavailable,SearchCategoryWindowChanged,assertSearchCategoryWindow,
+    serverConfig:async()=>({tokenSelectorTabs:tabs('BTC')}),loadSearchMarketWindow:async()=>({catalog:[{coin:'BTC',spot:false}],eligible:[{coin:'BTC',spot:false}]}),
+    projectReactAll:async()=>[tabs('ETH')],projectAppliedSearchCategories:()=>{},pairPopover:()=>({locator:()=>({})}),
+    pollForm:async()=>{compared=true;throw Error('must not compare');},
+  });
+  await assert.rejects(fn({}, {primary:'永续合约',secondary:'热门',query:''}),e=>e.code==='PERPS_SAMPLE_UNAVAILABLE');
+  assert.equal(compared,false);
+});
+
+test('search prerequisite preparation restores the original picker context on success and failure',async()=>{
+ const source=named('../../helpers/preconditions.mjs','runPreconditions').replace(/^export\s+/u,'');
+ for(const kind of ['passed','probe-failed','restore-failed']) {
+  let query='ETH',primary='现货',secondary=null,restored=false,closed=false;
+  const input={inputValue:async()=>query};
+  const fn=vm.runInNewContext(`(${source})`,{
+   loadPreconditionsDB:()=>({data:{search:{probes:[{required_by:['SEARCH-001']}]}}}),
+   getAllRequiredBy:()=>['SEARCH-001'],isRelevant:ids=>ids.includes('SEARCH-001'),
+   pairPopover:()=>({count:async()=>1,locator:()=>input}),
+   snapshotSelectorPreferences:async()=>({primary,secondary}),
+   openPairs:async()=>{},searchPairs:async(_p,value)=>{query=value;},
+   clickPairTab:async(_p,value)=>{primary=value;},
+   locator:()=>({getByText:()=>({click:async()=>{secondary='全部';}})}),
+   pollForm:(read,ready,label)=>runtime.waitForEvidence(read,ready,label,{timeout:10,interval:1}),
+   checkPreconditions:async()=>{assert.equal(primary,'永续合约');assert.equal(secondary,'全部');assert.equal(query,'');if(kind==='probe-failed')throw Error('probe broke');return {canRun:true};},
+   restoreSelectorPreferences:async(_p,before)=>{primary=before.primary;secondary=before.secondary;restored=true;if(kind==='restore-failed')throw Error('restore broke');},
+   closePairs:async()=>{closed=true;},
+  });
+  if(kind==='passed')assert.equal((await fn({},['SEARCH-001'])).canRun,true);
+  else await assert.rejects(fn({},['SEARCH-001']),e=>kind==='restore-failed'?e.fatalRestore===true:e.message==='probe broke');
+  assert.equal(restored,true);assert.equal(primary,'现货');assert.equal(secondary,null);assert.equal(closed,false);
+  if(kind!=='restore-failed')assert.equal(query,'ETH');
+ }
+});
+
+test('a committed empty category is a valid prerequisite sample and uses its category empty copy',async()=>{
+ const source=named('../../helpers/preconditions.mjs','probeSectionTokens');
+ const fn=vm.runInNewContext(`(${source})`,{
+  clickPairTab:async()=>{},snapshotSelectorPreferences:async()=>({secondary:'预上线'}),getVisibleTokens:async()=>[],
+  pairPopover:()=>({getByText:(label,opts)=>{assert.equal(label,'暂无数据');assert.equal(opts.exact,true);return {count:async()=>1};}}),
+  pollForm:(read,ready,label)=>runtime.waitForEvidence(read,ready,label,{timeout:10,interval:1}),
+ });
+ assert.deepEqual(await fn({},'预上线'),[]);
+});
+
+test('keyboard query waits for its injected complete-result oracle and propagates unavailable evidence',async()=>{
+ const source=named('selector-keyboard.mjs','searchAndWait');
+ for(const blocked of [false,true]) {
+  const events=[];
+  const fn=vm.runInNewContext(`(${source})`,{searchPairs:async(_p,q)=>events.push(q),pickerValidators:{get:()=>async()=>{events.push('full-set');if(blocked)throw Object.assign(Error('no coherent oracle'),{code:'PERPS_SAMPLE_UNAVAILABLE'});}}});
+  const run=fn({},'btc');if(blocked)await assert.rejects(run,e=>e.code==='PERPS_SAMPLE_UNAVAILABLE');else await run;
+  assert.deepEqual(events,['btc','full-set']);
+ }
+});
+
+test('收藏模糊搜索使用完整独立别名结果集，业务不一致不能跳过',async()=>{
+  const source=named('favorites.mjs','checkFuzzySearch');
+  for(const kind of ['alias','mismatch','unavailable']) {
+    const steps=[];
+    const fn=vm.runInNewContext(`(${source})`,{validateResults:async(_page,scope)=>{
+      assert.equal(JSON.stringify(scope),JSON.stringify({primary:'永续合约',secondary:'全部',query:'SU'}));
+      if(kind==='mismatch')throw Object.assign(Error('extra market'),{code:'ERR_ASSERTION'});
+      if(kind==='unavailable')throw Object.assign(Error('config window changed'),{code:'PERPS_SAMPLE_UNAVAILABLE'});
+      return {count:2,actual:['SUI','RDDT'],expected:['SUI','RDDT']};
+    }});
+    const run=()=>fn({}, {add:(...s)=>steps.push(s)},'SU');
+    if(kind==='mismatch')await assert.rejects(run,/extra market/);
+    else {await run();assert.equal(steps[0][1],kind==='alias'?'passed':'skipped');}
   }
 });

@@ -2132,16 +2132,18 @@
       "primary": "[data-testid=\"more-action-desktop\"]",
       "source_testid": "more-action-desktop",
       "ui_display_name": "菜单",
-      "description": "Desktop侧栏更多菜单；固定源码6fe766b核对，未实机验证",
+      "description": "宽屏侧栏更多菜单（Desktop/Web/Extension）；879b8037 useIsDesktopModeUIInTabPages和MoreActionButton核对，待实机验证",
       "page": "global-sidebar",
       "platform": [
-        "desktop"
+        "desktop",
+        "web",
+        "ext"
       ],
       "feature": [
         "settings",
         "locale"
       ],
-      "source": "packages/kit/src/components/MoreActionButton/index.tsx@6fe766b",
+      "source": "packages/kit/src/components/MoreActionButton/index.tsx@879b8037",
       "verification_status": "source-verified-ui-pending"
     },
     "settings.language-options": {

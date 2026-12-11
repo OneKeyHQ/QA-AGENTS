@@ -1,17 +1,40 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, existsSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { dirname } from 'node:path';
+import { dirname, join } from 'node:path';
+import { tmpdir } from 'node:os';
 import vm from 'node:vm';
 import ts from 'typescript';
+import * as searchPlatform from '../../utility/universal-search-platform.mjs';
 
-async function executorFixture(cases, fileRun) {
+test('Dashboard只导入正式平台入口，辅助检查即使导出testCases也不执行',async()=>{
+  const dir=mkdtempSync(join(tmpdir(),'qa-registry-discovery-')),marker=join(dir,'unexpected-import');
+  try{
+    const runtime=['desktop/utility/search.test.mjs','web/utility/search.test.mjs','extension/utility/search.test.mjs','mobile/modules/utility/test/search.test.mjs','api/swap/quote.test.mjs'];
+    const auxiliary=['shared/utility/tests/helper.test.mjs','helpers/unit.test.mjs','desktop/utility/tests/helper.test.mjs'];
+    for(const file of [...runtime,...auxiliary]){
+      mkdirSync(dirname(join(dir,file)),{recursive:true});
+      writeFileSync(join(dir,file),(auxiliary.includes(file)?`import {appendFileSync} from 'node:fs';appendFileSync(${JSON.stringify(marker)},'unexpected');`:'')+`export const displayName='测试';export const testCases=[{id:${JSON.stringify(file)},name:'fixture'}];`);
+    }
+    const file=new URL('../../../../dashboard/test-registry.ts',import.meta.url);
+    const source=readFileSync(file,'utf8').replace("const TESTS_DIR = join(import.meta.dirname, '..', 'tests');",`const TESTS_DIR = ${JSON.stringify(dir)};`);
+    const output=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ES2022,target:ts.ScriptTarget.ES2022}}).outputText;
+    const registry=await import('data:text/javascript;base64,'+Buffer.from(output).toString('base64'));
+    const groups=await registry.getTestRegistry();
+    assert.equal(existsSync(marker),false,'Listing cases must not execute auxiliary modules');
+    assert.deepEqual(groups.map(g=>g.file).sort(),runtime.sort(),'All supported platform entrypoints remain discoverable');
+  }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+async function executorFixture(cases, fileRun, strictPage) {
   const file = new URL('../../../../dashboard/test-executor.ts', import.meta.url);
   const nodeRequire = createRequire(import.meta.url);
   const pages = { desktop: { url: () => 'file:///perps' }, web: { url: () => 'https://app.onekeytest.com/perps' }, extension: { url: () => 'chrome-extension://' + 'a'.repeat(32) + '/x' } };
   const connected = [];
+  const unlocked = [];
+  const strictConnections = [];
   const source = readFileSync(file, 'utf8').replaceAll('import.meta.dirname', JSON.stringify(dirname(fileURLToPath(file))));
   const output = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText;
   const policies = await import('../../../helpers/execution-policy.mjs').catch(() => ({}));
@@ -20,20 +43,31 @@ async function executorFixture(cases, fileRun) {
   vm.runInNewContext(output, {
     module: { exports }, exports, console, setInterval, clearInterval, Date,
     require: name => {
-      if (name.includes('helpers/platform-session.mjs')) return { ...platform, connectPlatform: async p => { connected.push(p); return { page: pages[p] }; } };
+      if (name.includes('helpers/platform-session.mjs')) return { ...platform, assertStrictTargetPage: async page => assert.equal(page, strictPage), connectPlatform: async (p, options) => {
+        connected.push(p);
+        if (options?.strictTarget) {
+          strictConnections.push(p);
+          if (strictPage) return { page: strictPage };
+          throw new Error('ambiguous strict target');
+        }
+        return { page: pages[p] };
+      } };
+      if (name.includes('universal-search-platform.mjs')) return searchPlatform;
+      if (name.includes('helpers/no-eval-cdp.mjs')) return { installNoEvalSafeEvaluate: async () => true };
       if (name.includes('helpers/execution-policy.mjs')) return policies;
-      if (name.includes('helpers/index.mjs')) return { connectCDP: async () => { connected.push('desktop'); return { page: pages.desktop }; }, unlockWalletIfNeeded: async () => {} };
+      if (name.includes('helpers/index.mjs')) return { connectCDP: async () => { connected.push('desktop'); return { page: pages.desktop }; }, unlockWalletIfNeeded: async page => { unlocked.push(page.url()); } };
       if (name.includes('.test.mjs')) return { setup: async () => {}, testCases: cases, run: fileRun };
       return nodeRequire(name);
     },
   });
-  return { executor: exports, connected, pages };
+  return { executor: exports, connected, pages, strictConnections, unlocked };
 }
 async function run(executor, ids, file) {
   const done = new Promise(resolve => {
     const unsubscribe = executor.onEvent(event => { if (['done', 'stopped'].includes(event.event)) { unsubscribe(); resolve(event); } });
   });
-  await executor.startRun(ids, [{ file, cases: ids.map(id => ({ id, name: id })) }]);
+  const registry = typeof file === 'string' ? [{ file, cases: ids.map(id => ({ id, name: id })) }] : file;
+  await executor.startRun(ids, registry);
   await done;
   return executor.getState();
 }
@@ -43,6 +77,48 @@ test('F01 Dashboard 的 Web 用例获得 Web page，绝不初始化 Desktop', as
   await run(fixture.executor, ['WEB-TEST'], 'web/perps/fixture.test.mjs');
   assert.equal(received, fixture.pages.web.url());
   assert.deepEqual(fixture.connected, ['web']);
+});
+
+test('Dashboard 严格连接通用搜索的精确入口，目标不明确时跳过解锁', async () => {
+  for (const file of ['web/utility/universal-search.test.mjs', 'extension/utility/universal-search.test.mjs']) {
+    let attempted = false;
+    const fixture = await executorFixture([{ id: 'SEARCH', fn: async () => { attempted = true; return { status: 'passed' }; } }]);
+    const state = await run(fixture.executor, ['SEARCH'], file);
+    assert.deepEqual(fixture.strictConnections, [file.split('/')[0]]);
+    assert.deepEqual(fixture.unlocked, []);
+    assert.equal(attempted, false);
+    assert.match(state.queue[0].error, /ambiguous strict target/);
+  }
+});
+
+test('Dashboard 混跑同一平台时，普通用例仍使用原连接策略', async () => {
+  const executed = [];
+  const cases = ['SEARCH', 'OTHER'].map(id => ({ id, fn: async () => { executed.push(id); return { status: 'passed' }; } }));
+  const fixture = await executorFixture(cases);
+  const state = await run(fixture.executor, ['SEARCH', 'OTHER'], [
+    { file: 'web/utility/universal-search.test.mjs', cases: [{ id: 'SEARCH', name: 'SEARCH' }] },
+    { file: 'web/utility/universal-search-adjacent.test.mjs', cases: [{ id: 'OTHER', name: 'OTHER' }] },
+  ]);
+  assert.deepEqual(fixture.strictConnections, ['web']);
+  assert.deepEqual(fixture.connected, ['web', 'web']);
+  assert.deepEqual(fixture.unlocked, [fixture.pages.web.url()]);
+  assert.deepEqual(executed, ['OTHER']);
+  assert.equal(state.queue[0].status, 'failed');
+  assert.equal(state.queue[1].status, 'passed');
+});
+
+test('Dashboard 通用搜索遇到插件侧栏的待签名请求时不解锁或执行', async () => {
+  const sidePanel = {
+    url: () => `chrome-extension://${'a'.repeat(32)}/ui-side-panel.html#/wallet`,
+    locator: selector => ({ filter: () => ({ count: async () => Number(selector.includes('sig-confirm-tx-page')) }) }),
+  };
+  const fixture = await executorFixture([{
+    id: 'SEARCH', fn: async () => assert.fail('Search must never enter a pending signature flow'),
+  }], undefined, sidePanel);
+  const state = await run(fixture.executor, ['SEARCH'], 'extension/utility/universal-search.test.mjs');
+  assert.deepEqual(fixture.strictConnections, ['extension']);
+  assert.deepEqual(fixture.unlocked, []);
+  assert.match(state.queue[0].error, /pending approval/);
 });
 test('F06 Dashboard 恢复失败后不调用下一用例，并标出未执行原因', async () => {
   let nextCalled = false;

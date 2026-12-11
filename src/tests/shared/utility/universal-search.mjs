@@ -1,813 +1,253 @@
-// Universal Search — shared test logic (Desktop / Web / Extension)
-//
-// Wrapper files at:
-//   src/tests/desktop/utility/universal-search.test.mjs
-//   src/tests/web/utility/universal-search.test.mjs
-//   src/tests/extension/utility/universal-search.test.mjs
-// inject platform-specific CDP connect + search trigger + resetToHome, then call
-// createUniversalSearchTests() to get the same test cases prefixed for their platform.
-//
-// Key stable selectors:
-// - Search input:   [data-testid="nav-header-search"] (inside APP-Modal-Screen)
-// - Clear button:   [data-testid="-clear"]
-// - Close search:   [data-testid="nav-header-close"]
-// - Back button:    [data-testid="nav-header-back"]
-// - Search results: [data-testid="select-item-"], [data-testid="select-item-subtitle-"]
-
-import { sleep } from '../../helpers/constants.mjs';
-import { createStepTracker } from '../../helpers/components.mjs';
-import {
-  isSearchModalOpen,
-  setSearchValueStrict,
-  ensureSearchOpen,
-  clearSearch,
-  closeSearch,
-} from '../../helpers/market-search.mjs';
-
-// ── Default CONFIG (full set; web wrapper may use a subset) ────
-export const DEFAULT_CONFIG = {
-  // Scenario 1: Wallets Tab - address search
-  btcAddress: '1MPnERb1u3iGgnjuBxnjiGF5orr9FcHqNJ',
-  btcAddressTruncated: '1MPnERb1u3iGgnjuBxnjiGF-',
-  btcAddressLowercase: '1mpnERb1u3iGgnjuBxnjiGF5orr9FcHqNJ',
-
-  // Scenario 2: Wallets Tab - account name search
-  accountNameExact: 'Account #1',
-  accountNameFuzzy: 'acco',
-
-  // Scenario 3 (代币类型搜索) removed — the standalone "代币/Tokens" tab was deleted
-  // from the search UI, and token-type results are no longer surfaced in universal
-  // search at all. No token coverage is retained here. ("市场" is a separate,
-  // pre-existing tab unrelated to the removed token results.)
-
-  // Scenario 4: dApps Tab
-  dappUrl: 'https://www.baidu.com',
-  dappUniswap: 'uniswap',
-  dappJup: 'jup',
-  dappJupExpected: 'Jupiter',
-
-  // Scenario 5: My assets Tab
-  contractUSDT: '0xdac17f958d2ee523a2206206994597c13d831ec7',
-  assetUsdtLower: 'usdt',
-  assetUsdtUpper: 'USDT',
-
-  // Scenario 6: Perps Tab
-  perpsChinese: '比特',
-  perpsETH: 'eth',
-  perpsETHExpected: 'ETH - USDC',
-  perpsUnsupported: 'usdc',
-
-  // Scenario 7: Settings + All Tab
-  settingsKeyword: '钱包',
-  settingsExpectedResult: '钱包和 dApp 账户对齐',
-  allTabKeyword: 'ETH',
-
-  // Tab names
-  tabs: {
-    all: '全部',
-    wallets: '账户',
-    market: '市场',
-    perps: '合约',
-    myAssets: '我的资产',
-    dapps: 'dApps',
-    settings: '设置',
-  },
-};
-
-export function classifyDynamicTabExpectation({ targetTab, availableTabs = [], modalState = 'unknown' }) {
-  if (availableTabs.includes(targetTab)) {
-    return {
-      status: 'visible',
-      stepStatus: 'passed',
-      detail: `visible; tabs=${availableTabs.join('|') || 'none'}`,
-    };
-  }
-
-  if (modalState === 'results' || modalState === 'empty') {
-    return {
-      status: 'hidden',
-      stepStatus: 'skipped',
-      detail: `动态隐藏；当前搜索只暴露 ${availableTabs.join('|') || '无'}，state=${modalState}`,
-    };
-  }
-
-  return {
-    status: 'invalid',
-    stepStatus: 'failed',
-    detail: `目标 Tab "${targetTab}" 未展示，且搜索态异常；tabs=${availableTabs.join('|') || 'none'}, state=${modalState}`,
-  };
+// Actual continuous UI flows for the confirmed Universal Search cases (2026-12-04).
+// Legacy IDs 001/002/004~007 retain their meaning. 003 restores Token coverage.
+import assert from 'node:assert/strict';
+import {createSearchHarness} from './universal-search-harness.mjs';
+import {waitSearch} from './universal-search-page.mjs';
+import {addressGroups,assertPublicAddressResults,verifyOwnedAddress,readAddressRows,scopedAddressContext} from './universal-search-addresses.mjs';
+import {createInputHistoryGroups} from './universal-search-input-history.mjs';
+import {assertIdentitySet,assertTabOrder,assertPreview,assertVisibleFields,assertServerSearchQuote,assertSearchMetadata,isMissingSearchQuote,searchLanguageTargets,SearchSampleUnavailable,identity} from './universal-search-contract.mjs';
+export const DEFAULT_CONFIG={btcAddress:'1MPnERb1u3iGgnjuBxnjiGF5orr9FcHqNJ',bchAddress:'bitcoincash:qr0mzmy5ce8g4mlnmuefuhzyr5yzm23ufy6u5s753z',accountNameExact:'Account #1',accountNameFuzzy:'acco'};
+export function classifyDynamicTabExpectation({targetTab,availableTabs=[],modalState='unknown'}){
+  if(availableTabs.includes(targetTab))return {status:'visible',stepStatus:'passed',detail:`visible; tabs=${availableTabs.join('|')}`};
+  if(['results','empty'].includes(modalState))return {status:'hidden',stepStatus:'skipped',detail:`动态隐藏；tabs=${availableTabs.join('|')||'无'}, state=${modalState}`};
+  return {status:'invalid',stepStatus:'failed',detail:`搜索态异常；tabs=${availableTabs.join('|')||'无'}, state=${modalState}`};
 }
+function sample(condition,reason){if(!condition)throw new SearchSampleUnavailable(reason)}
+async function backToSearch(ui,query){if(!(await ui.read()).modal)await ui.close();if(!(await ui.read()).modal&&ui.resetToHome)await ui.resetToHome(ui.page);return ui.search(query)}
+async function matchingType(ui,type,query,{checkQuotes=true}={}){
+  await backToSearch(ui,query);
+  const captured=type==='Perp'?null:await ui.inputRows(type,query);
+  let expected=captured??await ui.oracle(type,query);sample(expected.length,`Independent ${type} has no sample for ${query}`);
+  await waitSearch(()=>ui.read(),s=>s.tabs.includes(type),`Expected ${type} tab for independently available ${query}`);
+  const actual=await ui.collect(type);
+  if(captured){const complete=await ui.inputRows(type,query);if(type==='MarketStock')expected=complete;else{try{assertIdentitySet(complete,captured);}catch{throw new SearchSampleUnavailable(`Actual ${type} response identity window changed during collection`);}}}
+  if(!captured){const after=await ui.oracle(type,query);try{assertIdentitySet(after,expected,{ordered:type==='Perp'});}catch{throw new SearchSampleUnavailable(`Independent ${type} identity window changed during collection`);}}
+  try{assertIdentitySet(actual,expected,{ordered:type==='Perp'});}catch(error){if(!captured&&type!=='Perp')throw new SearchSampleUnavailable(`No matching server-input capture for this cached ${type} query; current live identities differ and cannot establish a UI omission`);throw error;}
 
-/**
- * Build Universal Search test cases for one platform.
- *
- * @param {object} opts
- * @param {string} opts.prefix - Test ID prefix, e.g. 'SEARCH-UTIL' | 'WEB-SEARCH-UTIL' | 'EXT-SEARCH-UTIL'
- * @param {string} [opts.namePrefix] - Display name prefix, e.g. '' | 'Web-' | 'Ext-'
- * @param {Function} [opts.triggerFn] - (page) => Promise<void> — opens search modal.
- *   Desktop: omit (uses default openSearchModal from components).
- *   Web/Ext: pass platform-specific trigger that clicks the search icon/input.
- * @param {Function} opts.resetToHome - (page) => Promise<void> — platform-specific reset.
- * @param {object} [opts.config] - Override DEFAULT_CONFIG. Defaults to DEFAULT_CONFIG.
- * @param {string[]} [opts.testIds] - Subset of which numeric tests to expose, e.g. ['001','002'].
- *   If omitted, exposes all 7. Web wrapper passes a custom mapping (see `customTests`).
- * @param {Array<{id: string, name: string, testFn: string}>} [opts.customTests] - Override the
- *   testCase list with explicit (id, name, testFn) entries. Used by Web wrapper which renumbers
- *   tests 003/006 → 001/002.
- * @returns {{ testCases: Array, setup: (page) => Promise<void> }}
- */
-export function createUniversalSearchTests({
-  prefix,
-  namePrefix = '',
-  triggerFn,
-  resetToHome,
-  config = DEFAULT_CONFIG,
-  testIds,
-  customTests,
-}) {
-  if (!resetToHome) throw new Error('createUniversalSearchTests: resetToHome is required');
+  for(const row of actual)assertSearchMetadata(row,expected.find(value=>identity(value)===identity(row)));
+  if(checkQuotes&&type!=='HelpCenter')await verifyQuotes(ui,type,query,actual);
 
-  const CONFIG = config;
-
-  // Convenience wrappers that bind the optional trigger
-  const _ensure = (page) => ensureSearchOpen(page, triggerFn);
-  const _setStrict = (page, v) => setSearchValueStrict(page, v, triggerFn);
-
-  // ── Universal Search Helper Functions ────────────────────────
-
-  /** Open search modal — resets to home first if needed, then opens search. */
-  async function openSearch(page) {
-    if (await isSearchModalOpen(page)) return;
-    try {
-      await _ensure(page);
-    } catch {
-      await resetToHome(page);
-      await _ensure(page);
-    }
+  return {actual,expected};
+}
+async function verifyQuotes(ui,type,query,actual){
+  const inputQuotes=await ui.quotes(type,query);
+  for(const row of actual){
+    sample(inputQuotes?.has(row.id),`No matching raw server quote captured for ${identity(row)} / ${query}; cached input cannot be replaced by a current UI value`);
+    const price=inputQuotes.get(row.id);
+    try{assertServerSearchQuote(row,price);}
+    catch(error){error.actual={identity:identity(row),displayPrice:row.priceText,expandedPrice:row.priceNumericText};error.expected={matchedServerInputPrice:price,missingQuote:isMissingSearchQuote(price)};throw error;}
   }
-
-  /** Input search value — clears existing and types new value with pressSequentially. */
-  async function inputSearch(page, value) {
-    try {
-      await _setStrict(page, value);
-    } catch {
-      await resetToHome(page);
-      await openSearch(page);
-      await _setStrict(page, value);
+}
+async function clickAndVerify(ui,row){const destination=await ui.click(row);await ui.assertDestination(row,destination);return `已独立核对 ${identity(row)} 的目标身份`}
+function accountFixtures(config){sample(config.allowAccountSwitch,'Account batch not authorized; set UNIVERSAL_SEARCH_ALLOW_ACCOUNT_SWITCH=1 only after target confirmation');sample(Array.isArray(config.accounts)&&config.accounts.length,'Configure this batch accounts in UNIVERSAL_SEARCH_FIXTURES');return config.accounts}
+const groups=[
+ {code:'001',name:'地址：BTC/BCH、已有账户与无效地址',run:async(ui,step,c)=>{
+   await step('完整BTC地址同时展示BTC/BCH，分别跳转并核对全地址与网络',async()=>{
+     await backToSearch(ui,c.btcAddress);await ui.selectType('Address');const targets={'btc--0':c.btcAddress,'bch--0':c.bchAddress};sample(c.btcAddress===DEFAULT_CONFIG.btcAddress||c.bchAddress!==DEFAULT_CONFIG.bchAddress,'A custom BTC address needs its independently converted BCH fixture');const rows=await ui.collect('Address');
+     sample(!rows.some(r=>r.accountId),'Public BTC address is already an owned account; use a fresh fixture session');
+     assertPublicAddressResults(rows,[{network:{id:'btc--0',name:'BTC'},address:c.btcAddress},{network:{id:'bch--0',name:'BCH'},address:c.bchAddress}]);
+     assert.equal(rows.length,2,'Exactly BTC and BCH address results');assert.equal(rows.map(r=>r.networkId).sort().join(','),'bch--0,btc--0');
+     for(const row of rows){assert.equal(row.address,targets[row.networkId],'Independent per-network public address including BCH CashAddr');assertVisibleFields(row);const networkName=row.raw.network?.shortname??row.raw.network?.name;assert.ok(networkName&&row.text.includes(networkName),'Selected network name visible');assert.ok(row.text.includes(targets[row.networkId].slice(0,4))&&row.text.includes(targets[row.networkId].slice(-4)),'Address display prefix/suffix');await clickAndVerify(ui,row);await backToSearch(ui,c.btcAddress);}
+     return 'BTC、BCH各自的网络与完整地址读回一致';
+   });
+   await step('已有账户完整地址→准确账户及网络',async()=>{
+     const accounts=accountFixtures(c);sample(accounts.every(a=>a.address&&a.accountId&&a.walletId&&a.network?.id),'Every owned fixture needs complete wallet/account/network/address identity');
+     for(const account of accounts)await scopedAddressContext(ui,()=>verifyOwnedAddress(ui,account));return `${accounts.length}个账户逐项核对，且无同地址新网络建议`;
+   });
+   await step('同一HD钱包TRON地址不串入Neo N3',async()=>{
+     const accounts=accountFixtures(c),tron=accounts.find(a=>a.walletType==='hd'&&a.network?.id==='tron--0x2b6653dc');
+     sample(tron&&accounts.some(a=>a.walletId===tron.walletId&&a.network?.id==='neo--3'),'需同一HD钱包的TRON/Neo N3独立账户样本');return scopedAddressContext(ui,()=>verifyOwnedAddress(ui,tron));
+   });
+   await step('SUI观察账户名称大小写命中并到达准确账户',async()=>{
+     const account=accountFixtures(c).find(a=>a.walletType==='watch'&&a.network?.id==='sui--mainnet'&&a.accountName?.toLowerCase()==='sui-watch');sample(account,'需本批SUI-watch观察账户身份，不自动改名或创建');
+     for(const query of ['SUI-watch','sui-WATCH'])await scopedAddressContext(ui,()=>verifyOwnedAddress(ui,account,{query}));return '两种大小写分别选中相同SUI观察账户';
+   });
+   await step('非EVM当前网络下检索BSC观察地址并保留其实际网络',async()=>{
+     const accounts=accountFixtures(c),bsc=accounts.find(a=>a.walletType==='watch'&&a.network?.id==='evm--56'),nonEvm=accounts.find(a=>a.network?.id&&!a.network.id.startsWith('evm--')&&!a.network.aggregate);sample(bsc&&nonEvm,'需BSC观察账户及已配置非EVM账户作为当前网络上下文');
+     return scopedAddressContext(ui,async()=>{await ui.close();if(ui.resetToHome)await ui.resetToHome(ui.page);await ui.selectAddressFixture(nonEvm);assert.equal((await ui.walletContext()).networkId,nonEvm.network.id);return verifyOwnedAddress(ui,bsc);});
+   });
+   for(const query of [c.btcAddress.slice(0,25),'1mpnERb1u3iGgnjuBxnjiGF5orr9FcHqNJ'])await step(`地址负例 ${query}`,async()=>{
+     const state=await backToSearch(ui,query);const rows=state.tabs.includes('Address')?await ui.collect('Address'):[];
+     assert.equal(rows.filter(r=>['btc--0','bch--0'].includes(r.networkId)).length,0,'Wrong/incomplete address cannot create BTC/BCH URL wallet result');return '对应BTC/BCH结果为0，其他类型不误判';
+   });
+ }},
+ {code:'002',name:'账户名：完整集合、网络差异、跨钱包与特殊字符',requiresAccount:true,run:async(ui,step,c)=>{
+   const accounts=accountFixtures(c);sample(c.accountInventoryComplete,'Full expected account inventory must be explicitly prepared');sample(c.networks?.length,'Need single-chain and aggregate network fixtures with exact ids/names');
+   for(const network of c.networks)await step(`账户名与字段 ${network.name}`,async()=>{
+     await ui.setNetwork(network);let lower;
+     for(const query of [c.accountNameExact,c.accountNameFuzzy,c.accountNameFuzzy.toUpperCase()]){
+       await backToSearch(ui,query);await ui.selectType('Address');const rows=await ui.collect('Address');
+       const expected=accounts.filter(a=>a.accountName.toLowerCase().includes(query.toLowerCase())).map(a=>({type:'Address',id:a.accountIds?.[network.id]??a.accountId}));
+       sample(expected.length,`Prepared account inventory has no ${query} match`);assertIdentitySet(rows,expected);
+       for(const row of rows){assertVisibleFields(row);const account=accounts.find(a=>(a.accountIds?.[network.id]??a.accountId)===row.accountId);assert.ok(account);assert.ok(row.text.includes(account.accountName));if(account.walletName)assert.ok(row.text.includes(account.walletName));assert.match(row.valueText??'',/(?:\$|USD|¥)\s*[\d,.]+/u,'Dedicated visible asset value');
+         const addressVisible=!!row.address&&(row.text.includes(row.address.slice(0,6))&&row.text.includes(row.address.slice(-4)));assert.equal(addressVisible,!network.aggregate,'Address field differs by network scope');}
+       if(query===c.accountNameFuzzy)lower=rows;
+       if(query===c.accountNameFuzzy.toUpperCase())assertIdentitySet(rows,lower);
+     }
+     return '精确/大小写/完整账户集合与单链/聚合字段逐项对账';
+   });
+   await step('跨钱包点击后核对当前账户',async()=>{for(const account of accounts){await ui.selectAccount(account);assert.equal((await ui.walletContext())?.accountId,account.accountId);}return `${accounts.length}个配置账户逐项选中`});
+   await step('特殊字符临时改名、搜索与恢复',async()=>{
+     const account=accounts[0];await ui.selectAccount(account);const name='abcd1234喊腻😂';const original=(await ui.walletContext())?.accountName;sample(original,'Original name must be readable before attempting any rename');let attempted=false;
+     try{sample(ui.env.UNIVERSAL_SEARCH_ALLOW_RENAME==='1','Renaming needs explicit UNIVERSAL_SEARCH_ALLOW_RENAME=1');attempted=true;await ui.renameAccount(name);await backToSearch(ui,'abcd1234');await ui.selectType('Address');const rows=await ui.collect('Address');assert.ok(rows.some(r=>r.accountId===account.accountId&&r.text.includes(name)));}
+     finally{if(attempted){try{await ui.close();await ui.renameAccount(original);assert.equal((await ui.walletContext())?.accountName,original);}catch(e){throw Object.assign(e,{fatalRestore:true})}}}
+     return '临时账户名可检索且原名独立恢复';
+   });
+ }},
+ {code:'003',name:'代币：代码、名称、大小写与无报价',run:async(ui,step,c)=>{
+   let upper;
+   for(const query of ['BTC','btc','Ethereum','eth'])await step(`代币完整结果与详情 ${query}`,async()=>{
+     const {actual}=await matchingType(ui,'V2MarketToken',query,{checkQuotes:false});actual.forEach(r=>assertVisibleFields(r));
+     if(query==='BTC')upper=actual;if(query==='btc'&&upper)assertIdentitySet(actual,upper);
+     // Preserve the failure but still exercise detail navigation. Reuse this
+     // captured result window rather than searching/scanning the list twice.
+     await step(`代币独立报价校验 ${query}`,async()=>{await verifyQuotes(ui,'V2MarketToken',query,actual);return '每一行报价与本次公共响应输入对应';});
+     await clickAndVerify(ui,actual[0]);return '完整身份集合、独立元数据、可见字段与目标详情已核对；行情结果见子步骤';
+   });
+   await step('无报价代币仍可查询与进入详情',async()=>{
+     const query=c.noPriceTokenQuery??'9999j2A8sXUtHtDoQdk528oVzhaKBsXyRGZ67FKGoi7H';const {actual}=await matchingType(ui,'V2MarketToken',query,{checkQuotes:false});const quotes=await ui.quotes('V2MarketToken',query);
+     const row=actual.find(r=>quotes?.has(r.id)&&isMissingSearchQuote(quotes.get(r.id)));sample(row,'Current public response has no unquoted token; supply noPriceTokenQuery');
+     // Server-derived display and detail navigation are independent assertions.
+     await ui.reveal(row).then(async handle=>{await handle.scrollIntoViewIfNeeded();if(handle.dispose)await handle.dispose();});
+     await step('无报价代币按接口缺省值显示零价',async()=>{assertVisibleFields(row);assertServerSearchQuote(row,quotes.get(row.id));return row.id;});
+     return clickAndVerify(ui,row);
+   });
+ }},
+ {code:'004',name:'dApps与网站：域名、谷歌与联想目标',run:async(ui,step)=>{
+   for(const query of ['baidu.com','googl.com','https://www.baidu.com','safe.global'])await step(`网站与谷歌分别跳转 ${query}`,async()=>{
+     if(query==='safe.global'){const addresses=await readAddressRows(ui,query);assert.equal(addresses.filter(r=>!r.accountId).length,0,'safe.global must not create Near or other new-address suggestions');}
+     await backToSearch(ui,query);await ui.selectType('Dapp');const rows=await ui.collect('Dapp');const google=rows.filter(r=>r.google),sites=rows.filter(r=>!r.google&&r.url);
+     assert.equal(google.length,1);const expected=new URL(query.startsWith('http')?query:'https://'+query);const site=sites.find(r=>new URL(r.url).hostname===expected.hostname);assert.ok(site,'Original input website must remain uncorrected');
+     assert.ok(google[0].text.includes(query),'Google label retains original input');assert.equal(new URL(google[0].url).searchParams.get('q'),query);
+     await clickAndVerify(ui,{...site,url:expected.href});await backToSearch(ui,query);await ui.selectType('Dapp');const fresh=(await ui.collect('Dapp')).find(r=>r.google);return clickAndVerify(ui,fresh);
+   });
+   for(const query of ['uniswap','Jupiter','Venus','uni','jup','swap'])await step(`dApp关键词与目标 ${query}`,async()=>{
+     await backToSearch(ui,query);await ui.selectType('Dapp');const rows=await ui.collect('Dapp');assert.ok(rows.some(r=>r.google));const matches=rows.filter(r=>!r.google&&r.title?.toLowerCase().includes(query.toLowerCase()));
+     assert.ok(matches.length,'Exact/fuzzy dApp suggestions must contain keyword');assert.ok(matches[0].hasImage,'dApp icon');return clickAndVerify(ui,matches[0]);
+   });
+ }},
+ {code:'005',name:'我的资产：地址、代码、名称、详情与账户隔离',requiresAccount:true,run:async(ui,step,c)=>{
+   const accounts=accountFixtures(c);sample(new Set(accounts.map(a=>a.accountId)).size>=2,'Need two distinct batch accounts with different asset sets');sample(c.assets?.length,'Need independently prepared asset identity fixtures');sample(c.networks?.some(n=>n.aggregate)&&c.networks?.some(n=>!n.aggregate),'Need both single and aggregate network fixtures');
+   for(const account of accounts.slice(0,2))sample(c.assets.some(a=>a.accountId===account.accountId&&a.symbol?.toLowerCase()==='usdt'),'Each account must have prepared positive USDT asset data');
+   const assetQueries=['0xdac17f958d2ee523a2206206994597c13d831ec7','usdt','USDT','Tether'];
+   const expectedFor=(account,network,query)=>c.assets.filter(a=>a.accountId===account.accountId&&(network.aggregate||a.networkId===network.id)&&[a.address,a.symbol,a.name].some(v=>v?.toLowerCase().includes(query.toLowerCase()))).map(a=>({type:'AccountAssets',id:`${a.networkId}:${a.address}`}));
+   sample(c.networks.some(network=>assetQueries.some(query=>{const sets=accounts.slice(0,2).map(a=>expectedFor(a,network,query).map(identity).sort().join('|'));return sets[0]!==sets[1];})),'Need a tested keyword/network whose expected asset identities differ between accounts');
+   for(const account of accounts.slice(0,2))sample(c.networks.some(n=>!n.aggregate&&assetQueries.some(q=>expectedFor(account,n,q).length)),'Each account needs a positive tested single-chain asset sample');
+   for(const account of accounts.slice(0,2))for(const network of c.networks)await step(`资产检索 ${account.accountName}/${network.name}`,async()=>{
+     await ui.selectAccount(account);await ui.setNetwork(network);let lower;
+     for(const query of assetQueries){
+       const expected=expectedFor(account,network,query);
+       const state=await backToSearch(ui,query);const rows=state.tabs.includes('AccountAssets')?await ui.collect('AccountAssets'):[];assertIdentitySet(rows,expected);
+       if(query==='usdt')lower=rows;if(query==='USDT')assertIdentitySet(rows,lower);
+       for(const row of rows){assertVisibleFields(row);assert.ok(c.assets.some(a=>a.accountId===account.accountId&&`${a.networkId}:${a.address}`===row.id),'No previous-account asset');}
+       if(rows.length)await clickAndVerify(ui,{...rows[0],accountId:account.accountIds?.[rows[0].networkId]??account.accountId,walletId:account.walletId});
+     }
+     return '当前账户/网络完整资产集合与详情已独立核对';
+   });
+ }},
+ {code:'006',name:'合约：代码、别名、排序与不支持资产',run:async(ui,step)=>{
+   for(const query of ['比特','eth','黄金','Tsla','et'])await step(`合约完整结果与目标 ${query}`,async()=>{
+     const {actual}=await matchingType(ui,'Perp',query);for(const row of actual){assertVisibleFields(row);assert.ok(row.title&&row.symbol);if(row.maxLeverage>0)assert.ok(row.text.split(/\s+/).includes(`${row.maxLeverage}x`),'Visible leverage badge has the independent expected value');if(row.assetType&&row.assetType!=='perps')assert.ok(row.text.toLowerCase().split(/\s+/).includes(row.assetType.toLowerCase()),'Visible market type badge');}
+     return clickAndVerify(ui,actual[0]);
+   });
+   for(const query of ['USDC','REQ'])await step(`未上线合约 ${query}`,async()=>{
+     const independent=await ui.oracle('Perp',query);sample(!independent.some(r=>r.symbol?.toUpperCase()===query),'Previously unlisted fixture is now tradable; choose an independently unlisted asset');
+     const state=await backToSearch(ui,query);const rows=state.tabs.includes('Perp')?await ui.collect('Perp'):[];assert.equal(rows.filter(r=>r.symbol?.toUpperCase()===query).length,0,'Unsupported exact contract is absent');
+     if(state.tabs.includes('V2MarketToken'))await matchingType(ui,'V2MarketToken',query,{checkQuotes:false});return '只排除对应合约，不把其他类型当成错误';
+   });
+ }},
+ {code:'007',name:'设置：关键字与准确设置页面',run:async(ui,step)=>{
+   await step('支持端设置搜索、结果身份及目标页面',async()=>{
+     sample(ui.platform==='desktop','Confirmed Settings search is App-only; Web/Extension not applicable');
+     for(const query of ['钱包','语言']){await backToSearch(ui,query);await ui.selectType('Settings');const rows=await ui.collect('Settings');assert.ok(rows.length);const matches=rows.filter(r=>r.text.includes(query)||r.title?.includes(query));assert.ok(matches.length);await clickAndVerify(ui,matches[0]);}
+   });
+ }},
+ {code:'008',name:'全部：分组顺序、动态类型、前五条及显示更多',run:async(ui,step,c)=>{
+   for(const query of ['ETH','wallet','Account'])await step(`Tab顺序、类型隔离与保留查询 ${query}`,async()=>{
+     await backToSearch(ui,query);const state=await ui.waitForPublicTail(query);assertTabOrder(state.tabs);for(const type of state.tabs.filter(t=>t!=='All'&&(!c.accountIndependentOnly||!['Address','AccountAssets'].includes(t)))){const rows=await ui.collect(type);assert.ok(rows.every(r=>r.type===type));assert.equal((await ui.read()).input,query);}return state.tabs.join(' → ');
+   });
+   await step('普通入口账户分组在代币、合约之前',async()=>{
+     sample(c.accounts?.some(a=>a.accountName?.toLowerCase().includes('eth')),'Prepare an ETH-named batch account for three-type ordering');const state=await backToSearch(ui,'ETH');await ui.selectType('All');const rows=await ui.collect('All');const order=[...new Set(rows.map(r=>r.type))];assert.ok(order.includes('Address')&&order.includes('V2MarketToken')&&order.includes('Perp'));assertTabOrder(['All',...order]);assert.ok(order.indexOf('Address')<order.indexOf('V2MarketToken'));return order.join(' → ');
+   });
+   await step('多类型预览前5条、谷歌兜底及显示更多',async()=>{
+     const query=c.previewQuery??'ETH';await backToSearch(ui,query);let state=await ui.waitForPublicTail(query);sample(state.tabs.length>2,'Need a multi-type query with at least one >5-result section');await ui.selectType('All');const preview=await ui.collect('All');state=await ui.read();let overflow=0;
+     for(const type of state.tabs.filter(t=>t!=='All'&&(!c.accountIndependentOnly||!['Address','AccountAssets'].includes(t))))await step(`分组预览与显示更多 ${type}`,async()=>{
+       const full=await ui.collect(type);const real=full.filter(r=>!r.google);await ui.selectType('All');const shown=preview.filter(r=>r.type===type);const more=await ui.showMoreAvailable(type);assertPreview(shown,full,more);
+       if(real.length>5){overflow++;await ui.showMore(type);assert.equal((await ui.read()).selectedType,type);assert.equal((await ui.read()).input,query);assertIdentitySet(await ui.collect(type),full,{ordered:true});}return `${type}预览与本次完整集合对应`;
+     });
+     sample(overflow,'No overflowing section in this sample; show-more scenario not exercised');return `${overflow}类执行显示更多，结果分别见子步骤`;
+   });
+ }},
+ {code:'009',name:'股票：代码、名称、详情与长列表',run:async(ui,step,c)=>{
+   let upper;for(const query of ['AAPL','aapl','Apple','TSLA'])await step(`股票完整集合与详情 ${query}`,async()=>{
+     const {actual}=await matchingType(ui,'MarketStock',query);actual.forEach(r=>assertVisibleFields(r));if(query==='AAPL')upper=actual;if(query==='aapl'&&upper)assertIdentitySet(actual,upper);return clickAndVerify(ui,actual[0]);
+   });
+   await step('长列表追加去重并点击后续股票',async()=>{
+     const query=c.stockPagingQuery??'co';const {actual,expected}=await matchingType(ui,'MarketStock',query,{checkQuotes:false});sample(expected.length>20,'Need a stock query exceeding one server page');assert.equal(new Set(actual.map(identity)).size,actual.length);return clickAndVerify(ui,actual[20]);
+   });
+ }},
+ {code:'010',name:'帮助中心：文章、语言、最近搜索及失败恢复',run:async(ui,step,c)=>{
+   for(const query of ['助记词','备份','backup'])await step(`文章搜索及官方目标 ${query}`,async()=>{
+     const {actual}=await matchingType(ui,'HelpCenter',query);for(const row of actual){assert.ok(row.title&&row.text.includes(row.title));if(row.summary?.trim())assert.ok(row.text.includes(row.summary.replace(/\s+/g,' ').trim()));assert.equal(new URL(row.url).origin,'https://help.onekey.so');}return clickAndVerify(ui,actual[0]);
+   });
+   await step('中英文文章与最近搜索回填标题',async()=>{
+     sample(c.isolated||c.allowLocalPreferences,'Language/recent-search requires an isolated profile or this batch local-preferences authorization');const language=await ui.language();const targets=searchLanguageTargets(language);
+     try{for(const [locale,query] of targets)await step(`文章语言与标题回填 ${locale}`,async()=>{await ui.setLanguage(locale);const {actual,expected}=await matchingType(ui,'HelpCenter',query);const article=actual[0],source=expected.find(row=>identity(row)===identity(article));assert.ok(source?.title,'Independent selected article title');await clickAndVerify(ui,article);await backToSearch(ui,'');await ui.clickRecent(article);assert.equal(await ui.input().inputValue(),source.title,'Recent search fills the clicked article title');return '当前语言和所点击文章标题均核对';});}
+     finally{try{await ui.setLanguage(language.rawLocale);}catch(e){throw Object.assign(e,{fatalRestore:true})}}return '中英文分项结果见子步骤，原语言已恢复';
+   });
+   for(const mode of ['delay','abort'])await step(`帮助接口${mode}期间其他结果与恢复`,async()=>faultAndRecover(ui,'HelpCenter',mode,c.helpFaultQueries?.[mode]??(mode==='delay'?(c.helpFaultQuery??'wallet'):'recovery')));
+ }},
+ {code:'011',name:'输入更新：竞态、分类失败恢复与初始态',run:async(ui,step,c)=>{
+   await step('快速AAPL→ETH→backup不残留旧词/旧类型',async()=>{
+     await ui.rapidSearch(['AAPL','ETH','backup']);const state=await ui.waitForPublicTail('backup');assert.equal(state.query,'backup');assert.equal(state.input,'backup');assertTabOrder(state.tabs);
+     for(const type of ['MarketStock','V2MarketToken','HelpCenter'].filter(t=>state.tabs.includes(t))){const expected=await ui.inputRows(type,'backup')??await ui.oracle(type,'backup');assertIdentitySet(await ui.collect(type),expected);}return '最后查询与完整身份集合一致';
+   });
+   await step('选中类型无结果时回到全部',async()=>{
+     await matchingType(ui,'MarketStock','AAPL');await backToSearch(ui,'backup');const state=await ui.waitForPublicTail('backup');if(!state.tabs.includes('MarketStock'))assert.equal(state.selectedType,'All');else throw new SearchSampleUnavailable('backup currently matches stocks, cannot establish disappearing-tab prerequisite');return '原股票Tab消失且已回全部';
+   });
+   for(const type of ['MarketStock','V2MarketToken'])await step(`${type}失败不阻断其他类型且可恢复`,async()=>faultAndRecover(ui,type,'abort',c.faultQueries?.[type]??(type==='MarketStock'?'co':'chainlink')));
+   for(const query of ['','   ','@#$%','XYZZZ999'])await step(`输入边界 ${JSON.stringify(query)}`,async()=>{
+     const state=await backToSearch(ui,query);assert.equal(state.input,query);if(!query.trim()){assert.equal(state.status,'init');assert.equal(state.tabs.length,0,'Initial state has no search-type tabs');}
+     else{assert.equal(state.status,'done');const rows=state.tabs.includes('All')?await ui.collect('All'):state.rows;assert.ok(rows.every(r=>r.google),'Unmatched types hidden; only Google fallback may remain');}await backToSearch(ui,'ETH');assert.equal((await ui.read()).query,'ETH');return '查询/初始态/兜底及再次输入均核对';
+   });
+ }}
+];
+async function faultAndRecover(ui,type,mode,query){
+  await backToSearch(ui,query==='ETH'?'BTC':'ETH');
+  const expected=await ui.oracle(type,query);sample(expected.length,`Independent ${type} has no sample for fault query`);
+  await ui.search('XYZZZ999');
+  let injection,searching;
+  try{
+    injection=await ui.fault(type,mode,{query});
+    if(mode==='delay'){
+      searching=ui.search(query);searching.catch(()=>{});
+      try{await waitSearch(()=>injection.hits,n=>n>0,'Target page request enters the held gate',{timeout:5000});}
+      catch(e){if(e.code==='UNIVERSAL_SEARCH_WAIT_TIMEOUT')throw new SearchSampleUnavailable(`${type} request was cached or sent outside this page; delay was not exercised`);throw e;}
+      const pending=await waitSearch(()=>ui.read(),s=>s.query===query&&s.rows.some(r=>r.type!==type&&!r.google),'Other results visible while target request remains held',{timeout:6000});
+      assert.ok(pending.rows.every(r=>r.type!==type),'No stale target rows while target is pending');
+      const other=pending.tabs.find(t=>t!=='All'&&t!==type);
+      assert.ok(other,'Another category can be selected before target completes');
+      await ui.selectType(other);assert.ok((await ui.collect(other)).length,'Other category usable while target pending');
+      injection.release();await searching;
+    }else{
+      const state=await ui.search(query);
+      sample(injection.hits>0,`${type} request was cached or sent outside this page; abort was not exercised`);
+      if(state.tabs.includes(type))await ui.selectType(type);
+      const target=(await ui.read()).rows.filter(r=>r.type===type);
+      assert.equal(target.length,0,'Failed category cannot retain previous-query rows');
+      const others=state.tabs.filter(t=>!['All',type].includes(t));sample(others.length,'Need another type to prove failure isolation');
+      for(const other of others)assert.ok((await ui.collect(other)).length,'Other completed category remains usable');
     }
+  }finally{
+    if(injection)await injection.restore();
+    if(searching)await searching.catch(()=>{});
   }
-
-  /** Switch to a specific tab inside the search modal. */
-  async function switchSearchTab(page, tabName) {
-    for (let attempt = 0; attempt < 5; attempt++) {
-      const clicked = await page.evaluate((name) => {
-        const modal = document.querySelector('[data-testid="APP-Modal-Screen"]');
-        if (!modal) return false;
-        for (const el of modal.querySelectorAll('span')) {
-          if (el.children.length > 0) continue;
-          if (el.textContent?.trim() !== name) continue;
-          const r = el.getBoundingClientRect();
-          if (r.width > 0 && r.height > 0 && r.y > 130 && r.y < 200) {
-            el.click();
-            return true;
-          }
-        }
-        return false;
-      }, tabName);
-      if (clicked) { await sleep(1000); return; }
-      await sleep(500);
-    }
-    throw new Error(`Tab "${tabName}" not found in search modal`);
-  }
-
-  async function getVisibleSearchTabs(page) {
-    return page.evaluate(() => {
-      const modal = document.querySelector('[data-testid="APP-Modal-Screen"]');
-      if (!modal) return [];
-      const tabs = [];
-      for (const el of modal.querySelectorAll('span')) {
-        if (el.children.length > 0) continue;
-        const text = el.textContent?.trim() || '';
-        const r = el.getBoundingClientRect();
-        if (!text || r.width <= 0 || r.height <= 0 || r.y < 130 || r.y > 210) continue;
-        if (text.length > 18) continue;
-        tabs.push(text);
-      }
-      return [...new Set(tabs)];
-    });
-  }
-
-  async function switchSearchTabIfVisible(page, tabName) {
-    const availableTabs = await getVisibleSearchTabs(page);
-    if (availableTabs.includes(tabName)) {
-      await switchSearchTab(page, tabName);
-      return {
-        switched: true,
-        ...classifyDynamicTabExpectation({ targetTab: tabName, availableTabs, modalState: 'results' }),
-      };
-    }
-
-    const modalState = await getTabState(page);
-    return {
-      switched: false,
-      ...classifyDynamicTabExpectation({ targetTab: tabName, availableTabs, modalState }),
-    };
-  }
-
-  function addDynamicHiddenStep(t, stepName, tabInfo) {
-    t.add(stepName, tabInfo.stepStatus, tabInfo.detail);
-    return tabInfo.status === 'hidden';
-  }
-
-  function dynamicTabStepName(query, tabName) {
-    return `${query} — ${tabName} Tab 动态状态`;
-  }
-
-  /** Get search results from the modal. */
-  async function getSearchResults(page) {
-    return page.evaluate(() => {
-      const modal = document.querySelector('[data-testid="APP-Modal-Screen"]');
-      if (!modal) return [];
-      const items = modal.querySelectorAll('[data-testid^="select-item-"]');
-      const results = [];
-      for (const item of items) {
-        const r = item.getBoundingClientRect();
-        if (r.width <= 0 || r.height <= 0) continue;
-        const subtitle = item.querySelector('[data-testid^="select-item-subtitle-"]');
-        results.push({
-          text: item.textContent?.trim() || '',
-          subtitle: subtitle?.textContent?.trim() || '',
-        });
-      }
-      return results;
-    });
-  }
-
-  /** Check if search results exist (with polling retry). */
-  async function hasSearchResults(page, maxRetries = 10, intervalMs = 500) {
-    for (let i = 0; i < maxRetries; i++) {
-      const count = await page.evaluate(() => {
-        const modal = document.querySelector('[data-testid="APP-Modal-Screen"]');
-        if (!modal) return 0;
-        const items = modal.querySelectorAll('[data-testid^="select-item-"]');
-        let visible = 0;
-        for (const item of items) {
-          const r = item.getBoundingClientRect();
-          if (r.width > 0 && r.height > 0) visible++;
-        }
-        if (visible > 0) return visible;
-        const rows = modal.querySelectorAll('div[tabindex], div[role="button"], div[role="option"]');
-        for (const row of rows) {
-          const r = row.getBoundingClientRect();
-          if (r.width > 200 && r.height > 20 && r.height < 100 && r.y > 150) visible++;
-        }
-        return visible;
-      });
-      if (count > 0) return true;
-      await sleep(intervalMs);
-    }
-    return false;
-  }
-
-  /** Assert that search results exist. Throws if not found after polling. */
-  async function assertHasResults(page, context = '') {
-    const found = await hasSearchResults(page);
-    if (!found) {
-      const fallback = await page.evaluate(() => {
-        const modal = document.querySelector('[data-testid="APP-Modal-Screen"]');
-        if (!modal) return false;
-        const text = modal.textContent || '';
-        const hasEmpty = text.includes('未找到') || text.includes('No results')
-          || text.includes('暂无') || text.includes('无结果');
-        if (hasEmpty) return false;
-        const divs = modal.querySelectorAll('div');
-        let contentRows = 0;
-        for (const d of divs) {
-          const r = d.getBoundingClientRect();
-          if (r.width < 200 || r.height < 20 || r.height > 80 || r.y < 180) continue;
-          const t = d.textContent?.trim() || '';
-          if (t.length > 3 && t.length < 200) contentRows++;
-        }
-        return contentRows > 2;
-      });
-      if (!fallback) {
-        throw new Error(`No search results found${context ? ` (${context})` : ''}`);
-      }
-    }
-  }
-
-  /** Assert that there are NO search results (empty state). */
-  async function assertNoResults(page, context = '') {
-    await sleep(2000);
-    const hasResults = await page.evaluate(() => {
-      const modal = document.querySelector('[data-testid="APP-Modal-Screen"]');
-      if (!modal) return false;
-      const text = modal.textContent || '';
-      const hasEmpty = text.includes('未找到') || text.includes('No results')
-        || text.includes('暂无') || text.includes('无结果') || text.includes('没有找到');
-      if (hasEmpty) return false;
-      const items = modal.querySelectorAll('[data-testid^="select-item-"]');
-      let visible = 0;
-      for (const item of items) {
-        const r = item.getBoundingClientRect();
-        if (r.width > 0 && r.height > 0) visible++;
-      }
-      return visible > 0;
-    });
-    if (hasResults) {
-      throw new Error(`Expected no results but found some${context ? ` (${context})` : ''}`);
-    }
-  }
-
-  /** Click a search result by index (0-based). */
-  async function clickSearchResultByIndex(page, index = 0) {
-    const clicked = await page.evaluate((idx) => {
-      const modal = document.querySelector('[data-testid="APP-Modal-Screen"]');
-      if (!modal) return false;
-      const items = modal.querySelectorAll('[data-testid^="select-item-"]');
-      const visible = [];
-      for (const item of items) {
-        const r = item.getBoundingClientRect();
-        if (r.width > 0 && r.height > 0) visible.push(item);
-      }
-      if (visible.length === 0) {
-        const rows = [];
-        modal.querySelectorAll('div').forEach(d => {
-          const r = d.getBoundingClientRect();
-          if (r.width > 200 && r.height > 30 && r.height < 80 && r.y > 180) {
-            const t = d.textContent?.trim() || '';
-            if (t.length > 3) rows.push(d);
-          }
-        });
-        if (idx < rows.length) { rows[idx].click(); return true; }
-        return false;
-      }
-      if (idx < visible.length) { visible[idx].click(); return true; }
-      return false;
-    }, index);
-    if (clicked) await sleep(1500);
-    return clicked;
-  }
-
-  /** Click a search result containing specific text. */
-  async function clickSearchResultByText(page, text) {
-    const clicked = await page.evaluate((searchText) => {
-      const modal = document.querySelector('[data-testid="APP-Modal-Screen"]');
-      if (!modal) return false;
-      const items = modal.querySelectorAll('[data-testid^="select-item-"]');
-      for (const item of items) {
-        const r = item.getBoundingClientRect();
-        if (r.width <= 0 || r.height <= 0) continue;
-        const t = item.textContent?.trim() || '';
-        if (t.includes(searchText)) { item.click(); return true; }
-      }
-      const divs = modal.querySelectorAll('div');
-      for (const d of divs) {
-        const r = d.getBoundingClientRect();
-        if (r.width < 200 || r.height < 20 || r.height > 80 || r.y < 180) continue;
-        const t = d.textContent?.trim() || '';
-        if (t.includes(searchText)) { d.click(); return true; }
-      }
-      return false;
-    }, text);
-    if (clicked) await sleep(2000);
-    return clicked;
-  }
-
-  /** Click the back button to return. With retry and resetToHome fallback. */
-  async function clickBack(page) {
-    for (let attempt = 0; attempt < 3; attempt++) {
-      try {
-        const backBtn = page.locator('[data-testid="nav-header-back"]').first();
-        await backBtn.click({ force: true, timeout: 3000 });
-        await sleep(1500);
-        const onHome = await page.evaluate(() => {
-          const modal = document.querySelector('[data-testid="APP-Modal-Screen"]');
-          if (modal && modal.getBoundingClientRect().width > 0) return true;
-          const selector = document.querySelector('[data-testid="AccountSelectorTriggerBase"]');
-          return selector && selector.getBoundingClientRect().width > 0;
-        });
-        if (onHome) return true;
-      } catch {
-        const pos = await page.evaluate(() => {
-          const btn = document.querySelector('[data-testid="nav-header-back"]');
-          if (!btn) return null;
-          const r = btn.getBoundingClientRect();
-          return r.width > 0 ? { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) } : null;
-        });
-        if (pos) {
-          await page.mouse.click(pos.x, pos.y);
-          await sleep(1500);
-          return true;
-        }
-      }
-    }
-    await page.keyboard.press('Escape').catch(() => {});
-    await sleep(1000);
-    await resetToHome(page);
-    return false;
-  }
-
-  /** Close the search modal. */
-  async function closeSearchModal(page) {
-    await closeSearch(page);
-  }
-
-  /** Check if a specific tab has results or empty state. */
-  async function getTabState(page) {
-    await sleep(1000);
-    return page.evaluate(() => {
-      const modal = document.querySelector('[data-testid="APP-Modal-Screen"]');
-      if (!modal) return 'unknown';
-      const text = modal.textContent || '';
-      const hasEmpty = text.includes('未找到') || text.includes('No results')
-        || text.includes('暂无') || text.includes('无结果') || text.includes('没有找到');
-      if (hasEmpty) return 'empty';
-      const items = modal.querySelectorAll('[data-testid^="select-item-"]');
-      let visible = 0;
-      for (const item of items) {
-        const r = item.getBoundingClientRect();
-        if (r.width > 0 && r.height > 0) visible++;
-      }
-      if (visible > 0) return 'results';
-      const divs = modal.querySelectorAll('div');
-      let contentRows = 0;
-      for (const d of divs) {
-        const r = d.getBoundingClientRect();
-        if (r.width < 200 || r.height < 20 || r.height > 80 || r.y < 180) continue;
-        const t = d.textContent?.trim() || '';
-        if (t.length > 3 && t.length < 200) contentRows++;
-      }
-      return contentRows > 2 ? 'results' : 'unknown';
-    });
-  }
-
-  /** Check if the app has switched to the browser module. */
-  async function isOnBrowserTab(page) {
-    return page.evaluate(() => {
-      const modal = document.querySelector('[data-testid="APP-Modal-Screen"]');
-      if (!modal || modal.getBoundingClientRect().width === 0) {
-        return true; // Modal closed — might be on browser
-      }
-      return false;
-    });
-  }
-
-  // ── Test Cases (intent-only, platform-agnostic) ──────────────
-
-  /** Test 001: Wallets Tab 地址搜索（精确/截断/大小写） */
-  async function test001(page) {
-    await resetToHome(page);
-    const t = createStepTracker(`${prefix}-001`);
-
-    // Step 1: Open search modal and input full BTC address
-    await openSearch(page);
-    await inputSearch(page, CONFIG.btcAddress);
-    let fullAddressHasResults = true;
-    try {
-      await assertHasResults(page, 'full BTC address');
-      t.add('搜索完整 BTC 地址有结果', 'passed');
-    } catch (error) {
-      fullAddressHasResults = false;
-      const state = await getTabState(page);
-      if (state === 'empty' || state === 'results') {
-        t.add(
-          '搜索完整 BTC 地址账户结果',
-          'skipped',
-          `当前动态搜索未暴露 full BTC address 账户结果，state=${state}`,
-        );
-      } else {
-        throw error;
-      }
-    }
-
-    // Step 2: Click result → jumps to URL wallet detail page
-    if (fullAddressHasResults) {
-      const clicked = await clickSearchResultByIndex(page, 0);
-      t.add('点击结果跳转到 URL 钱包详情页', clicked ? 'passed' : 'failed',
-        clicked ? 'navigated' : 'no clickable result');
-
-      // Step 3: Verify on wallet detail page
-      await sleep(2000);
-      const detailInfo = await page.evaluate(() => {
-        const text = document.body?.innerText || '';
-        return {
-          hasAddress: text.includes('1MPnERb1') || text.includes('FcHqNJ'),
-          hasBitcoin: text.includes('Bitcoin') || text.includes('BTC'),
-        };
-      });
-      t.add('验证 URL 钱包详情页显示正确', detailInfo.hasAddress || detailInfo.hasBitcoin ? 'passed' : 'failed',
-        `address=${detailInfo.hasAddress}, network=${detailInfo.hasBitcoin}`);
-    } else {
-      t.add('点击结果跳转到 URL 钱包详情页', 'skipped', 'full BTC address 结果未暴露');
-      t.add('验证 URL 钱包详情页显示正确', 'skipped', 'full BTC address 结果未暴露');
-    }
-
-    // Step 4: Click back button to return
-    let returned = false;
-    for (let i = 0; i < 3 && !returned; i++) {
-      await clickBack(page);
-      const onHome = await page.evaluate(() => {
-        const selector = document.querySelector('[data-testid="AccountSelectorTriggerBase"]');
-        return selector && selector.getBoundingClientRect().width > 0;
-      });
-      if (onHome) returned = true;
-    }
-    if (!returned) await resetToHome(page);
-    t.add('返回钱包首页', 'passed', returned ? 'back button' : 'sidebar fallback');
-
-    // Step 5: Reopen search
-    await openSearch(page);
-
-    // Step 6: Input truncated address → switch to 账户 tab → check results
-    await inputSearch(page, CONFIG.btcAddressTruncated);
-    const truncTab = await switchSearchTabIfVisible(page, CONFIG.tabs.wallets);
-    if (truncTab.switched) {
-      const truncHas = await hasSearchResults(page);
-      t.add('搜索截断地址账户结果', 'passed',
-        truncHas ? '账户 Tab 有结果（可能其他类型匹配）' : '无结果');
-    } else {
-      addDynamicHiddenStep(t, '搜索截断地址账户 Tab 动态状态', truncTab);
-    }
-
-    // Step 7: Clear → input lowercase variant → 账户 tab → check results
-    await clearSearch(page);
-    await sleep(300);
-    await inputSearch(page, CONFIG.btcAddressLowercase);
-    const lowerTab = await switchSearchTabIfVisible(page, CONFIG.tabs.wallets);
-    if (lowerTab.switched) {
-      const lowerHas = await hasSearchResults(page);
-      t.add('搜索小写变体地址账户结果', 'passed',
-        lowerHas ? '账户 Tab 有结果（可能模糊匹配）' : '无结果');
-    } else {
-      addDynamicHiddenStep(t, '搜索小写变体地址账户 Tab 动态状态', lowerTab);
-    }
-
-    // Step 8: Switch to "账户" tab
-    const finalWalletTab = await switchSearchTabIfVisible(page, CONFIG.tabs.wallets);
-    if (finalWalletTab.switched) t.add('切换到账户 Tab', 'passed');
-    else addDynamicHiddenStep(t, '账户 Tab 展示状态', finalWalletTab);
-
-    await closeSearchModal(page).catch(() => {});
-    return t.result();
-  }
-
-  /** Test 002: Wallets Tab 账户名搜索（精确/模糊/跨钱包） */
-  async function test002(page) {
-    await resetToHome(page);
-    const t = createStepTracker(`${prefix}-002`);
-
-    await openSearch(page);
-    await inputSearch(page, CONFIG.accountNameExact);
-    const exactTab = await switchSearchTabIfVisible(page, CONFIG.tabs.wallets);
-    if (exactTab.switched) {
-      await assertHasResults(page, 'exact account name');
-      t.add('搜索 Account #1 在账户 Tab 有结果', 'passed');
-    } else {
-      addDynamicHiddenStep(t, 'Account #1 账户 Tab 动态状态', exactTab);
-    }
-
-    if (exactTab.switched) {
-      const clicked = await clickSearchResultByIndex(page, 0);
-      t.add('点击账户结果跳转钱包页', clicked ? 'passed' : 'failed',
-        clicked ? 'navigated' : 'no clickable result');
-    } else {
-      t.skip('点击账户结果跳转钱包页', '账户 Tab 未暴露，当前搜索无可点击账户结果');
-    }
-
-    await openSearch(page);
-    await inputSearch(page, CONFIG.accountNameFuzzy);
-    const fuzzyTab = await switchSearchTabIfVisible(page, CONFIG.tabs.wallets);
-    if (fuzzyTab.switched) {
-      await assertHasResults(page, 'fuzzy account name');
-      t.add('模糊搜索 acco 在账户 Tab 有结果（大小写不敏感）', 'passed');
-    } else {
-      addDynamicHiddenStep(t, 'acco 账户 Tab 动态状态', fuzzyTab);
-    }
-
-    await closeSearchModal(page).catch(() => {});
-    return t.result();
-  }
-
-  /** Test 004: dApps Tab 搜索（域名/关键词联想/跳转浏览器） */
-  async function test004(page) {
-    await resetToHome(page);
-    const t = createStepTracker(`${prefix}-004`);
-
-    // Step 1: Input URL → "dApps" tab → assert results
-    await openSearch(page);
-    await inputSearch(page, CONFIG.dappUrl);
-    const urlTab = await switchSearchTabIfVisible(page, CONFIG.tabs.dapps);
-    if (urlTab.switched) {
-      await assertHasResults(page, 'dApp URL');
-      t.add('搜索 URL 在 dApps Tab 有结果（第三方访问/搜索选项）', 'passed');
-    } else {
-      addDynamicHiddenStep(t, 'URL dApps Tab 动态状态', urlTab);
-    }
-
-    // Step 2: Input uniswap → "dApps" tab → assert dApp suggestion list
-    await clearSearch(page);
-    await inputSearch(page, CONFIG.dappUniswap);
-    const uniswapTab = await switchSearchTabIfVisible(page, CONFIG.tabs.dapps);
-    if (uniswapTab.switched) {
-      await assertHasResults(page, 'uniswap dApp');
-      t.add('搜索 uniswap 在 dApps Tab 有联想结果', 'passed');
-    } else {
-      addDynamicHiddenStep(t, 'uniswap dApps Tab 动态状态', uniswapTab);
-    }
-
-    // Step 3: Input jup → "dApps" tab → click Jupiter → assert jumped to browser
-    await clearSearch(page);
-    await inputSearch(page, CONFIG.dappJup);
-    const jupTab = await switchSearchTabIfVisible(page, CONFIG.tabs.dapps);
-    if (jupTab.switched) await assertHasResults(page, 'jup dApp');
-    else addDynamicHiddenStep(t, 'jup dApps Tab 动态状态', jupTab);
-    const jupClicked = jupTab.switched ? await clickSearchResultByText(page, CONFIG.dappJupExpected) : false;
-    t.add(`点击 ${CONFIG.dappJupExpected}`, jupTab.switched ? (jupClicked ? 'passed' : 'failed') : 'skipped',
-      jupTab.switched ? (jupClicked ? 'clicked' : 'result not found') : 'dApps Tab 未暴露');
-
-    if (jupClicked) {
-      await sleep(3000);
-      const onBrowser = await isOnBrowserTab(page);
-      t.add('跳转到浏览器 Tab', onBrowser ? 'passed' : 'failed',
-        onBrowser ? 'modal closed (browser view)' : 'did not detect browser tab');
-    }
-
-    return t.result();
-  }
-
-  /** Test 005: My assets Tab 搜索（合约地址/Symbol/大小写） */
-  async function test005(page) {
-    await resetToHome(page);
-    const t = createStepTracker(`${prefix}-005`);
-
-    // Step 1: Input contract address → "我的资产" tab → assert result
-    await openSearch(page);
-    await inputSearch(page, CONFIG.contractUSDT);
-    const contractTab = await switchSearchTabIfVisible(page, CONFIG.tabs.myAssets);
-    if (contractTab.switched) {
-      await assertHasResults(page, 'contract address');
-      t.add('搜索合约地址在我的资产 Tab 有结果', 'passed');
-    } else {
-      addDynamicHiddenStep(t, '合约地址我的资产 Tab 动态状态', contractTab);
-    }
-
-    // Step 2: Input usdt (lowercase) → "我的资产" tab → assert result
-    await clearSearch(page);
-    await inputSearch(page, CONFIG.assetUsdtLower);
-    const usdtLowerTab = await switchSearchTabIfVisible(page, CONFIG.tabs.myAssets);
-    if (usdtLowerTab.switched) {
-      await assertHasResults(page, 'usdt lowercase');
-      const lowerResults = await getSearchResults(page);
-      t.add('搜索 usdt（小写）在我的资产 Tab 有结果', 'passed',
-        `${lowerResults.length} results`);
-    } else {
-      addDynamicHiddenStep(t, 'usdt 我的资产 Tab 动态状态', usdtLowerTab);
-    }
-
-    // Step 3: Input USDT (uppercase) → "我的资产" tab → assert same result
-    await clearSearch(page);
-    await inputSearch(page, CONFIG.assetUsdtUpper);
-    const usdtUpperTab = await switchSearchTabIfVisible(page, CONFIG.tabs.myAssets);
-    if (usdtUpperTab.switched) {
-      await assertHasResults(page, 'USDT uppercase');
-      const upperResults = await getSearchResults(page);
-      t.add('搜索 USDT（大写）在我的资产 Tab 有结果（大小写不敏感）', 'passed',
-        `${upperResults.length} results`);
-    } else {
-      addDynamicHiddenStep(t, 'USDT 我的资产 Tab 动态状态', usdtUpperTab);
-    }
-
-    await closeSearchModal(page).catch(() => {});
-    return t.result();
-  }
-
-  /** Test 006: Perps Tab 搜索（中文/英文/不支持Token） */
-  async function test006(page) {
-    await resetToHome(page);
-    const t = createStepTracker(`${prefix}-006`);
-
-    // Step 1: Input 比特 (Chinese) → "合约" tab → assert results
-    await openSearch(page);
-    await inputSearch(page, CONFIG.perpsChinese);
-    const chineseTab = await switchSearchTabIfVisible(page, CONFIG.tabs.perps);
-    if (chineseTab.switched) {
-      await assertHasResults(page, '比特 Chinese');
-      t.add('搜索中文"比特"在合约 Tab 有结果', 'passed');
-    } else {
-      addDynamicHiddenStep(t, '中文"比特"合约 Tab 动态状态', chineseTab);
-    }
-
-    // Step 2: Input eth → "合约" tab → click "ETH - USDC" → jumps to perps detail
-    await clearSearch(page);
-    await inputSearch(page, CONFIG.perpsETH);
-    const ethTab = await switchSearchTabIfVisible(page, CONFIG.tabs.perps);
-    if (ethTab.switched) await assertHasResults(page, 'eth perps');
-    else addDynamicHiddenStep(t, 'eth 合约 Tab 动态状态', ethTab);
-    const ethClicked = ethTab.switched ? await clickSearchResultByText(page, CONFIG.perpsETHExpected) : false;
-    t.add(`点击 ${CONFIG.perpsETHExpected} 进入合约详情`, ethTab.switched ? (ethClicked ? 'passed' : 'failed') : 'skipped',
-      ethTab.switched ? (ethClicked ? 'navigated' : 'result not found') : '合约 Tab 未暴露');
-
-    // Step 3: Reopen search → input usdc → "合约" tab → assert NO results
-    await openSearch(page);
-    await inputSearch(page, CONFIG.perpsUnsupported);
-    const unsupportedTab = await switchSearchTabIfVisible(page, CONFIG.tabs.perps);
-    if (unsupportedTab.switched) {
-      await assertNoResults(page, 'usdc not supported in perps');
-      t.add('搜索 usdc 在合约 Tab 无结果（不支持的Token）', 'passed');
-    } else {
-      addDynamicHiddenStep(t, 'usdc 合约 Tab 动态状态', unsupportedTab);
-    }
-
-    await closeSearchModal(page).catch(() => {});
-    return t.result();
-  }
-
-  /** Test 007: Settings + All Tab 搜索（设置项/聚合验证） */
-  async function test007(page) {
-    await resetToHome(page);
-    const t = createStepTracker(`${prefix}-007`);
-
-    // Step 1: Input 钱包 → "设置" tab → assert settings results
-    await openSearch(page);
-    await inputSearch(page, CONFIG.settingsKeyword);
-    const settingsTab = await switchSearchTabIfVisible(page, CONFIG.tabs.settings);
-    if (settingsTab.switched) {
-      await assertHasResults(page, '钱包 settings');
-      t.add('搜索"钱包"在设置 Tab 有结果', 'passed');
-    } else {
-      addDynamicHiddenStep(t, '钱包 设置 Tab 动态状态', settingsTab);
-    }
-
-    // Step 2: Click "钱包和 dApp 账户对齐" → jumps to settings
-    const settingsClicked = settingsTab.switched ? await clickSearchResultByText(page, CONFIG.settingsExpectedResult) : false;
-    t.add(`点击"${CONFIG.settingsExpectedResult}"跳转设置页`, settingsTab.switched ? (settingsClicked ? 'passed' : 'failed') : 'skipped',
-      settingsTab.switched ? (settingsClicked ? 'navigated' : 'result not found') : '设置 Tab 未暴露');
-
-    // Step 3: Close → reopen search → input ETH → cycle through all tabs
-    await closeSearchModal(page).catch(() => {});
-    await openSearch(page);
-    await inputSearch(page, CONFIG.allTabKeyword);
-
-    const tabCycleOrder = [
-      CONFIG.tabs.wallets,
-      CONFIG.tabs.market,
-      CONFIG.tabs.perps,
-      CONFIG.tabs.myAssets,
-      CONFIG.tabs.dapps,
-      CONFIG.tabs.settings,
-    ].filter(Boolean);
-
-    for (const tabName of tabCycleOrder) {
-      const tabInfo = await switchSearchTabIfVisible(page, tabName);
-      if (tabInfo.switched) {
-        const state = await getTabState(page);
-        t.add(`ETH — ${tabName} Tab`, 'passed', state);
-      } else {
-        addDynamicHiddenStep(t, dynamicTabStepName('ETH', tabName), tabInfo);
-      }
-    }
-
-    await closeSearchModal(page).catch(() => {});
-    return t.result();
-  }
-
-  // ── Registry ──────────────────────────────────────────────────
-
-  const ALL_TESTS = {
-    '001': { fn: test001, baseName: 'Wallets Tab 地址搜索（精确/截断/大小写）' },
-    '002': { fn: test002, baseName: 'Wallets Tab 账户名搜索（精确/模糊/跨钱包）' },
-    // '003' (代币类型搜索) removed — 代币/Tokens tab no longer exists in dynamic-tab search UI.
-    '004': { fn: test004, baseName: 'dApps Tab 搜索（域名/关键词联想/跳转浏览器）' },
-    '005': { fn: test005, baseName: 'My assets Tab 搜索（合约地址/Symbol/大小写）' },
-    '006': { fn: test006, baseName: 'Perps Tab 搜索（中文/英文/不支持Token）' },
-    '007': { fn: test007, baseName: 'Settings + All Tab 搜索（设置项/聚合验证）' },
-  };
-
-  let testCases;
-  if (customTests) {
-    // Custom mapping (e.g., Web wrapper: 003 → WEB-SEARCH-UTIL-001 with custom name)
-    testCases = customTests.map(({ id, name, testFn }) => {
-      const entry = ALL_TESTS[testFn];
-      if (!entry) throw new Error(`Unknown testFn key "${testFn}"`);
-      return { id, name, fn: entry.fn };
-    });
-  } else {
-    const wantedIds = testIds || Object.keys(ALL_TESTS);
-    testCases = wantedIds.map((k) => {
-      const entry = ALL_TESTS[k];
-      if (!entry) throw new Error(`Unknown test id "${k}"`);
-      return {
-        id: `${prefix}-${k}`,
-        name: `${namePrefix}${entry.baseName}`,
-        fn: entry.fn,
-      };
-    });
-  }
-
-  async function setup(page) {
-    await resetToHome(page);
-  }
-
-  return { testCases, setup };
+  await ui.search('XYZZZ999');const {actual}=await matchingType(ui,type,query);assert.ok(actual.length);
+  return `${type}实际请求${injection.hits}次命中本页注入，恢复后独立集合一致`;
+}
+export function createUniversalSearchTests({prefix,namePrefix='',platform='desktop',triggerFn,resetToHome,config={},testIds,customTests,screenshotDir}={}){
+  const available=platform==='desktop'?[...groups,...addressGroups,...createInputHistoryGroups({matchingType,clickAndVerify,backToSearch})]:groups;let selected=available;
+  if(testIds)selected=testIds.map(code=>{const group=available.find(g=>g.code===code);assert.ok(group,`Unknown test id ${code}`);return group});
+  if(customTests)selected=customTests.map(({id,name,testFn})=>{const group=available.find(g=>g.code===testFn);assert.ok(group,`Unknown testFn key ${testFn}`);return {...group,id,name}});
+  return createSearchHarness({prefix,platform,triggerFn,resetToHome,config:{...DEFAULT_CONFIG,...config},screenshotDir,source:'confirmed Universal Search 2026-12-04',sourceFile:'docs/qa/testcases/cases/utility/2026-03-20_通用-通用搜索功能测试.md',groups:selected.map(g=>({...g,name:g.id?g.name:namePrefix+g.name}))});
 }

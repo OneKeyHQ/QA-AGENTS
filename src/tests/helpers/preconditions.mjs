@@ -12,7 +12,11 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { sleep } from './constants.mjs';
 import { unlockWalletIfNeeded } from './navigation.mjs';
-import {searchPairs,pairPopover} from './perps-ui.mjs';
+import {searchPairs,pairPopover,openPairs,closePairs,clickPairTab,locator} from './perps-ui.mjs';
+import {snapshotSelectorPreferences,restoreSelectorPreferences} from '../shared/perps/selector-preferences.mjs';
+import {waitForEvidence as pollForm} from '../shared/perps/runtime.mjs';
+import {projectReactAll} from '../shared/perps/react-projection.mjs';
+import {projectSelectorStringStates} from '../shared/perps/search-evidence.mjs';
 
 const PRECONDITIONS_PATH = resolve(import.meta.dirname, '../../../shared/preconditions.json');
 
@@ -45,6 +49,31 @@ function isRelevant(requiredBy, testIds) {
  * @returns {{ canRun, warnings, skipped, probeData, shouldSkip(id), report }}
  */
 export async function runPreconditions(page, testIds = []) {
+  const db = loadPreconditionsDB();
+  const needsPicker = isRelevant(getAllRequiredBy(db.data.search?.probes ?? []),testIds) ||
+    isRelevant(db.data.sections?.required_by ?? [],testIds);
+  if(!needsPicker)return checkPreconditions(page,testIds);
+  // Search probes must own their context, not inherit a stale category/query.
+  const wasOpen=await pairPopover(page).count()>0;
+  const query=wasOpen?await pairPopover(page).locator('input').inputValue():'';
+  const before=await snapshotSelectorPreferences(page);
+  try {
+    await openPairs(page);
+    await searchPairs(page,'');
+    await clickPairTab(page,'永续合约');
+    await locator(page,'perps.selector.secondary_tabs').getByText('全部',{exact:true}).click();
+    await pollForm(()=>snapshotSelectorPreferences(page),s=>s.primary==='永续合约'&&s.secondary==='全部','Search prerequisite scope');
+    return await checkPreconditions(page,testIds);
+  } finally {
+    try {
+      await restoreSelectorPreferences(page,before);
+      await searchPairs(page,query);
+      if(!wasOpen)await closePairs(page);
+    } catch(error) {error.fatalRestore=true;throw error;}
+  }
+}
+
+async function checkPreconditions(page, testIds = []) {
   const db = loadPreconditionsDB();
   const warnings = [];
   const skipped = new Set();
@@ -95,23 +124,10 @@ export async function runPreconditions(page, testIds = []) {
   // 4. Search probes (if relevant tests are in the list)
   if (db.data.search && isRelevant(getAllRequiredBy(db.data.search.probes), testIds)) {
     console.log('\n  Search probes:');
-    // Ensure we're on 永续合约 tab before probing search
-    await page.evaluate(() => {
-      const pops = document.querySelectorAll('[data-testid="TMPopover-ScrollView"]');
-      for (const pop of pops) {
-        if (pop.getBoundingClientRect().width === 0) continue;
-        for (const sp of pop.querySelectorAll('span')) {
-          if (sp.textContent?.trim() === '永续合约' && sp.getBoundingClientRect().width > 0) {
-            sp.click(); return;
-          }
-        }
-      }
-    });
-    await sleep(800);
     for (const probe of db.data.search.probes) {
       if (!isRelevant(probe.required_by, testIds)) continue;
 
-      const tokens = await probeSearch(page, probe.query);
+      const tokens = await probeSearch(page, probe.query, probe.expected_tokens);
       probeData[`search_${probe.query}`] = tokens;
 
       const hasExpected = probe.expected_tokens.some(t => tokens.includes(t));
@@ -285,11 +301,17 @@ function getAllRequiredBy(items) {
   return items.flatMap(i => i.required_by || []);
 }
 
-async function probeSearch(page,query) {
+async function probeSearch(page,query,expected) {
   await searchPairs(page,query);
-  const tokens=await getVisibleTokens(page);
+  const tokens=await pollForm(async()=>{
+    const [strings]=await projectReactAll(pairPopover(page).locator('input'),projectSelectorStringStates);
+    const tokens=await getVisibleTokens(page);
+    const empty=await pairPopover(page).getByText('未找到匹配的代币',{exact:true}).count()>0;
+    return {committed:strings.includes(query.trim().slice(0,64)),tokens,empty};
+  },s=>s.committed&&(s.empty||expected.some(t=>s.tokens.includes(t))),`Search prerequisite committed results ${query}`);
+
   await searchPairs(page,'');
-  return tokens;
+  return tokens.tokens;
 }
 
 async function probeSectionTabs(page) {
@@ -309,19 +331,11 @@ async function probeSectionTabs(page) {
 }
 
 async function probeSectionTokens(page, tabName) {
-  await page.evaluate((name) => {
-    const pops = document.querySelectorAll('[data-testid="TMPopover-ScrollView"]');
-    for (const pop of pops) {
-      if (pop.getBoundingClientRect().width === 0) continue;
-      for (const sp of pop.querySelectorAll('span')) {
-        if (sp.textContent?.trim() === name && sp.getBoundingClientRect().width > 0) {
-          sp.click(); return;
-        }
-      }
-    }
-  }, tabName);
-  await sleep(1200);
-  return getVisibleTokens(page);
+  await clickPairTab(page,tabName);
+  return (await pollForm(async()=>({
+    state:await snapshotSelectorPreferences(page),tokens:await getVisibleTokens(page),
+    empty:await pairPopover(page).getByText('暂无数据',{exact:true}).count()>0,
+  }),s=>s.state.secondary===tabName&&(s.tokens.length>0||s.empty),`Prerequisite category ${tabName}`)).tokens;
 }
 
 async function getVisibleTokens(page) {

@@ -13,6 +13,7 @@ import {
 } from '../../helpers/index.mjs';
 import { PerpsPage } from '../../helpers/pages/index.mjs';
 import { createFavoritesTests } from '../../shared/perps/favorites.mjs';
+import { verifySelectorResults } from '../../shared/perps/desktop-search-boundaries.mjs';
 
 const SCREENSHOT_DIR = resolve(RESULTS_DIR, 'perps-favorites');
 mkdirSync(SCREENSHOT_DIR, { recursive: true });
@@ -41,6 +42,7 @@ const { testCases, setup } = createFavoritesTests({
   prefix: 'PERPS',
   namePrefix: '',
   goToPerps,
+  validateResults:verifySelectorResults,
 });
 
 export { testCases, setup };

@@ -1,3 +1,4 @@
+import {namedIconSelector} from './selection-icons.mjs';
 // D16 手动用例：docs/qa/testcases/cases/perps/2026-08-28_Perps-K线布局设置.md
 // Desktop split panes: actual pointer drags, saved state is read-only diagnostic
 // evidence. Restore through reset/drag/book controls; never write the atom.
@@ -159,7 +160,7 @@ const bookControl = (p) =>
   locator(p, "perps.perp-icon-btn")
     .filter({
       has: p.locator(
-        'svg[data-sentry-component="SvgChevronRightSmallSolid"],svg[data-sentry-component="SvgChevronLeftSmallSolid"]',
+        namedIconSelector('SvgChevronRightSmallSolid','ChevronRightSmallSolid')+','+namedIconSelector('SvgChevronLeftSmallSolid','ChevronLeftSmallSolid'),
       ),
     })
     .filter({ visible: true });
@@ -493,7 +494,7 @@ const definitions = [
           await reset(p);
           assert.equal(
             await bookControl(p)
-              .locator('svg[data-sentry-component="SvgChevronRightSmallSolid"]')
+              .locator(namedIconSelector('SvgChevronRightSmallSolid','ChevronRightSmallSolid'))
               .count(),
             1,
           );

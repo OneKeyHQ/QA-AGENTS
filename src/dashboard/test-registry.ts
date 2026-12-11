@@ -92,9 +92,11 @@ function findTestFiles(dir: string, base: string = dir): string[] {
   for (const entry of readdirSync(dir)) {
     const full = join(dir, entry);
     if (statSync(full).isDirectory()) {
-      // Skip android directory — those tests use ADB, not CDP
       const rel = relative(base, full);
-      if (rel === 'android') continue;
+      // Discover executable suites without importing helper/self-test modules.
+      // Mobile formal entries use `test/`; plural `tests/` is auxiliary.
+      if (dir === base && !['desktop', 'web', 'extension', 'mobile', 'api'].includes(rel)) continue;
+      if (['tests', '__tests__', 'fixtures', 'helpers'].includes(entry)) continue;
       results.push(...findTestFiles(full, base));
     } else if (entry.endsWith('.test.mjs')) {
       results.push(full);

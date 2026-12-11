@@ -5,7 +5,7 @@ import { registry } from './ui-registry.mjs';
 import { sleep } from './constants.mjs';
 import { getWalletPassword } from './runtime-config.mjs';
 import { searchAndSelectChain } from './chain-selector.mjs';
-import { redactExecutionText } from './execution-policy.mjs';
+import { redactExecutionText, redactExecutionValue } from './execution-policy.mjs';
 
 // ── Step Tracker (moved from market-search.mjs + market-chart.mjs) ──
 
@@ -58,6 +58,9 @@ export async function safeStep(page, t, name, fn, screenshotFnOrDir) {
       // An assertion failure is not automatically a product bug.
       failure.errorName = e?.name;
       failure.code = e?.code;
+      failure.expected = redactExecutionValue(e?.expected);
+      failure.actual = redactExecutionValue(e?.actual);
+      failure.diagnostics = redactExecutionValue(e?.diagnostics);
       failure.failureCategory = e?.failureCategory;
     }
     const failName = `${t.testId || 'unknown'}-${name.replace(/\s+/g, '-').slice(0, 40)}-fail`;
@@ -885,8 +888,18 @@ async function enterVisiblePasswordAndVerify(page, { reason = 'password prompt' 
 
 export async function unlockIfNeeded(page) {
   await sleep(1000);
-  const state = await readPasswordDomState(page);
+  let state = await readPasswordDomState(page);
   if (!isLockScreenState(state)) return false;
+  // Startup can expose lock text before the password field mounts, or while
+  // a completed unlock is disappearing. Never focus/type through that layer.
+  const inputDeadline = Date.now() + 12000;
+  while (!state.visiblePasswordInputs && Date.now() < inputDeadline) {
+    await sleep(200);
+    state = await readPasswordDomState(page);
+    if (!isLockScreenState(state)) return false;
+  }
+  if (!state.visiblePasswordInputs)
+    throw new Error('Lock layer remained visible without a password input');
 
   console.log('  Wallet locked, unlocking...');
   await enterVisiblePasswordAndVerify(page, { reason: 'wallet lock screen' });
