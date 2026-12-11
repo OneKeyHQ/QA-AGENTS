@@ -10,6 +10,7 @@
 2. 永续收藏先反映本地状态，并关联行情自选及已启用的云同步链路；不要求每次点击立即 HTTP，也不以无 HTTP 为验收条件。现货收藏与永续身份隔离。
 3. 账户概览标题和比率名随默认、统一账户、组合保证金模式切换；仅使用与当前地址匹配的模式数据。MMR 颜色与组合风险等级分别验证。
 4. 持仓操作顺序与可见性以《Perps-反手与持仓按钮设置》为准；iOS / Android 可配置，窄屏 Web 不因此获得该能力。
+5. [PR #15060](https://github.com/OneKeyHQ/app-monorepo/pull/15060)：预测市场持仓按当前标记价计入展示总值，按交易所元数据排除 fallback outcome；普通现货按报价币折算为 USDC。Desktop / Web / Extension / iOS / Android 的实时账户、快照、选择器、账户面板和投资组合使用一致口径，移除近似符号及估值不完整提示。启动、旧缓存、重开面板及切账户后使用当前账户数据；提现、下单保证金及账户健康仍沿用各自抵押资金来源，不将预测估值当作可用现金。用例复用交易 §1/§2/§6、现货 §5、投资组合 §1/§7；详细规则见 [§23](../rules/perps-rules.md#23-账户总值与预测持仓估值)。本轮未执行实机，未修改 API / UI 自动化。
 
 ## 2. 图表、菜单与路由
 
@@ -38,6 +39,10 @@
 19. 原生图表增加「对比代币」，仅在 Desktop / Web / Extension 的 Perps 桌面布局开放，支持永续和现货，最多 6 个。可选「相同百分比坐标」「新价格坐标」「新副图」，支持隐藏、切换模式及移除；单图与各分屏面板保存对应配置。与现有周期、历史/实时行情、十字线、副图及交易叠加共同验收。来源：[PR #14931](https://github.com/OneKeyHQ/app-monorepo/pull/14931)，2026-12-03 用户确认上述规则，并委托核对显示口径；百分比参考 [TradingView 官方对比说明](https://www.tradingview.com/support/solutions/43000543053-compare-see-how-symbols-perform-side-by-side/) 的可见起点归零及随视口重算，按本次收盘折线取各自基准收盘价；线性百分比与对数按 [官方坐标模式说明](https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/) 分开验收。新增用例在原生图表 §28，工单复核后共 17 条对比用例已同步 Jira 描述，未执行实机。2026-12-03 用户进一步确认独立窗口间不要求增量合并对比配置，同页分屏保存与隔离继续验收。默认排序、添加后弹窗保留、固定颜色及副图初始比例未作为本次固定验收规则。
 20. 2026-12-03 按 [Slack 讨论](https://onekeygroup.slack.com/archives/C08JJRVL1D4/p1796269967324419) 的 13 张相关工单补齐对比验收：[OK-68462](https://onekeyhq.atlassian.net/browse/OK-68462) 收窄弹窗；[OK-68463](https://onekeyhq.atlassian.net/browse/OK-68463) 移除独立渠道名称；[OK-68464](https://onekeyhq.atlassian.net/browse/OK-68464)、[OK-68465](https://onekeyhq.atlassian.net/browse/OK-68465) 空搜索分类及完整列表；[OK-68466](https://onekeyhq.atlassian.net/browse/OK-68466) 移除图标；[OK-68467](https://onekeyhq.atlassian.net/browse/OK-68467)、[OK-68479](https://onekeyhq.atlassian.net/browse/OK-68479) 市场与 DEX 标识；[OK-68468](https://onekeyhq.atlassian.net/browse/OK-68468) 价格轴在右侧；[OK-68469](https://onekeyhq.atlassian.net/browse/OK-68469) 切换模式清除残留；[OK-68470](https://onekeyhq.atlassian.net/browse/OK-68470) 隐藏曲线仍保留图例最新价格；[OK-68471](https://onekeyhq.atlassian.net/browse/OK-68471) 重开现货不显示内部编号；[OK-68472](https://onekeyhq.atlassian.net/browse/OK-68472) 醒目上限提示；[OK-68480](https://onekeyhq.atlassian.net/browse/OK-68480) 部分刷新失败时继续更新或提示数据过期。参考 [PR #14967](https://github.com/OneKeyHQ/app-monorepo/pull/14967) 核对范围，未合入或未覆盖的修复不作为降低验收预期的依据。
 
+21. 2026-12-07 用户确认原生图表布局管理，18 条用例并入原生图表 §29。Desktop / 大屏 Web / 大屏 Extension 的 Perps、Market 支持命名布局，默认布局承接旧设置和绘图；支持创建、复制、重命名、搜索、排序、最近使用、删除保护、自动与手动保存、保存快捷键，以及离开时保存、不保存和关闭提示。复制承接未保存改动；关闭自动保存时，复制后原布局保留最后保存的基线，绘图按布局及完整市场身份隔离。Perps 恢复布局保存的币种、分屏和面板设置；其他已打开页面保留本页交易币种及选中图，旧响应不得覆盖新布局其他面板币种，不强制全局选中图一致。Market 打开布局保留当前详情代币，Perps / Market / Swap 的设置互不覆盖。对比资产不纳入布局保存或恢复，也不要求切换布局清空对比配置。CSV 按当前选中图表实际显示的币种、周期和价格口径导出 OHLCV 及可见指标；存储失败不得污染已有保存数据，恢复后可重试。完整规则见 [§21 原生图表布局管理](../rules/perps-rules.md#21-原生图表布局管理)，来源：[PR #14938](https://github.com/OneKeyHQ/app-monorepo/pull/14938)。未修改 API / UI 自动化，未执行实机。
+
+22. 2026-12-08 按 [PR #14981](https://github.com/OneKeyHQ/app-monorepo/pull/14981) 和 [OK-68790](https://onekeyhq.atlassian.net/browse/OK-68790)～[OK-68794](https://onekeyhq.atlassian.net/browse/OK-68794) 补充原生图表摘要与触摸交互：三种摘要图示卡、短字段及紧凑两列浮窗、浮窗显示时顶部去重；独立轻点摘要及震动开关、保存、移动留屏与按住检查区别、10 秒闲置退出及全屏恢复；补所选时间桶更新、不同图表类型、分屏摘要归属和交易叠加遮挡。用户已要求复核后同步至原生图表 Test OK-26451，复用现有外观保存与模块隔离流程；详细规则见 [§22](../rules/perps-rules.md#22-原生图表摘要与触摸交互)。公式、首根回退、新开关默认与旧设置迁移、震动精确时点及强度未作为固定预期。未修改 API / UI 自动化，未执行实机。
+
 ## 3. 历史成交
 
 1. 类型、买卖方向与市场筛选取交集；类型变化清空市场，账户变化恢复全部筛选。DEX coin 保留身份；现货市场筛选按基础币聚合，列表 / 详情保留完整报价币。
@@ -59,6 +64,7 @@
 
 ## 变更记录
 
+- 2026-12-07：按用户确认新增 §2 第 21 项布局管理范围，18 条并入原生图表 §29；联动规则 §21，保留 Market 当前代币及其他页面本地交易币种、选中图边界，对比资产不纳入布局。未修改 API / UI 自动化，未执行实机。
 - 2026-12-03：用户确认原生图表对比范围并委托核对显示口径，参照官方说明补充百分比数值样本及坐标互斥，追加 14 条；复用现有图表与分屏模板。
 - 2026-12-02：按 OK-68407 已确认口径补充 Desktop 原生图表可见但失焦时持续更新，联动原生图表 §21 新增 1 条；既有分钟行情与前后台恢复场景保留，已同步 Jira 描述，未执行实机。
 
