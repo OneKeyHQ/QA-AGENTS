@@ -75,3 +75,26 @@ test("offscreen row without innerText line breaks reads name span and keeps perp
   e.querySelectorAll = () => [];
   assert.throws(() => marketRowDOM(e), /Missing market name/);
 });
+
+test('same display/quote requires the committed raw market identity, which still cannot override independent labels',async()=>{
+ const {projectSpotRowCoin}=await import('../market-identity.mjs');
+ const full=[{id:'perp-token-selector-row-spyx',name:'SPYX/USDC',coin:'@1',spot:true},{id:'perp-token-selector-row-spyx',name:'SPYX/USDC',coin:'@2',spot:true}];
+ const rendered={id:full[0].id,name:full[0].name,spot:true};
+ assert.throws(()=>identifyMarketRow(rendered,full),/not unique/);
+ const coin=projectSpotRowCoin({memoizedProps:{spotUniverse:{name:'@2'}}});
+ assert.equal(identifyMarketRow({...rendered,spotCoin:coin},full).coin,'@2');
+ assert.throws(()=>identifyMarketRow({...rendered,spotCoin:'@9'},full),/not unique/);
+ assert.throws(()=>identifyMarketRow({...rendered,name:'BTC/USDC',spotCoin:coin},full),/not unique/);
+ assert.throws(()=>projectSpotRowCoin({memoizedProps:{spotUniverse:{name:'@1'}},return:{memoizedProps:{spotUniverse:{name:'@2'}}}}),/Unique/);
+ assert.throws(()=>projectSpotRowCoin({memoizedProps:{filteredRows:[{name:'@2'}]}}),/Unique/);
+});
+
+test('atomic market row projection uses the shared sprite reader and rejects unreadable favorite state',async()=>{
+ const {JSDOM}=await import('jsdom'),{favoriteStarState}=await import('../favorite-state.mjs'),{marketRowDOM}=await import('../market-identity.mjs');
+ const dom=new JSDOM('<div data-testid="perp-token-selector-row-spyx"><span>SPYX/USDC</span><button data-testid="perp-already-favorite-icon-btn"><svg><use href="#onekey-StarSolid"></use></svg></button></div>');
+ const e=dom.window.document.body.firstElementChild,read=()=>marketRowDOM(e,{readStar:favoriteStarState,readSpotCoin:()=> '@2'});
+ assert.equal(read().favorite,true);assert.equal(read().spotCoin,'@2');
+ e.querySelector('use').setAttribute('href','#onekey-StarOutline');assert.equal(read().favorite,false);
+ e.querySelector('use').setAttribute('href','#unknown');assert.throws(read,/Unreadable/);
+ dom.window.close();
+});

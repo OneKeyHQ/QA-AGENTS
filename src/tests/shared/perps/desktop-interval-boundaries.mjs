@@ -1,3 +1,4 @@
+import {namedIconSelector} from './selection-icons.mjs';
 // D04 手动用例：docs/qa/testcases/cases/perps/2026-01-21_Perps-TV图表功能与设置.md
 // Desktop chart interval preferences: real clicks, model resolution, real reload.
 import assert from "node:assert/strict";
@@ -79,16 +80,16 @@ async function preferred(p) {
   );
 }
 async function editState(p) {
-  return loc(p, "interval_edit_items").evaluateAll((es) =>
+  return loc(p, "interval_edit_items").evaluateAll((es,selector) =>
     es.map((e) => ({
       value: e.dataset.testid.slice(
         "trading-view-native-interval-edit-".length,
       ),
       text: e.innerText.trim(),
       checked: !!e.querySelector(
-        'svg[data-sentry-component="SvgCheckmark1Small"]',
+        selector,
       ),
-    })),
+    })),namedIconSelector('SvgCheckmark1Small','Checkmark1SmallOutline'),
   );
 }
 async function editTo(p, values) {

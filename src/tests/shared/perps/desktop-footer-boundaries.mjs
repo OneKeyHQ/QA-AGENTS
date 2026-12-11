@@ -1,3 +1,4 @@
+import {selectionIconSelector,selectedIconLabels,namedIconSelector} from './selection-icons.mjs';
 // D06 手动用例：docs/qa/testcases/cases/perps/2026-03-05_Perps-首页底部状态.md
 // Desktop manual footer chapters 2/3/4. A changed ticker preference is always
 // restored by clicking its original visible option and reading it independently.
@@ -51,8 +52,8 @@ async function openSettings(p) {
 export async function footerMode(p) {
   await openSettings(p);
   const checked = await pop(p)
-    .locator('svg[data-sentry-component="SvgCheckLarge"]')
-    .evaluateAll((es) => es.map((e) => e.parentElement.innerText.trim()));
+    .locator(selectionIconSelector)
+    .evaluateAll(selectedIconLabels,labels);
   assert.equal(checked.length, 1, "Exactly one footer mode checked");
   assert.ok(labels.includes(checked[0]));
   await closePop(p);
@@ -295,7 +296,7 @@ const definitions = [
           .locator('[data-sentry-component="PerpFooterActions"]')
           .filter({ visible: true });
         assert.equal(await actions.count(), 1);
-        await actions.locator('svg[data-sentry-component="SvgDotHor"]').click();
+        await actions.locator(namedIconSelector('SvgDotHor','DotHorOutline')).click();
         const menu = pop(p);
         await menu.waitFor({ state: "visible" });
         const items = (await menu.getByRole("button").allTextContents()).map(

@@ -184,6 +184,14 @@ function isApiFile(filePath: string): boolean {
   return /(^|[\\/])api[\\/]/.test(filePath);
 }
 
+function requiresStrictSearchTarget(filePath: string): boolean {
+  return /^(desktop|web|extension)\/utility\/universal-search\.test\.mjs$/.test(filePath.replaceAll('\\', '/'));
+}
+
+function browserSessionKey(platform: string, filePath: string): string {
+  return requiresStrictSearchTarget(filePath) ? `${platform}/strict-search` : platform;
+}
+
 let noEvalModulePromise: Promise<any> | null = null;
 
 async function getNoEvalModule() {
@@ -209,6 +217,7 @@ async function executeQueue() {
   // Lazy session handles — only the platforms actually used get initialized.
   const browserPages = new Map<string, any>();
   let platformSessions: any = null;
+  let strictSearchPlatform: any = null;
   let mobileDriver: any = null;
   let appiumModule: any = null;
 
@@ -221,16 +230,29 @@ async function executeQueue() {
   if (hasDesktop) {
     platformSessions = await import(`${pathToFileURL(join(TESTS_DIR, 'helpers', 'platform-session.mjs')).href}?t=${Date.now()}`);
     const helpers = await import(`${pathToFileURL(join(TESTS_DIR, 'helpers', 'index.mjs')).href}?t=${Date.now()}`);
-    const platforms = [...new Set(queue.filter(q => !isMobileFile(q.file) && !isApiFile(q.file)).map(q => platformSessions.platformFromFile(q.file)))];
-    for (const platform of platforms) {
+    const sessions = new Map<string, { platform: string; strictTarget: boolean }>();
+    for (const item of queue.filter(q => !isMobileFile(q.file) && !isApiFile(q.file))) {
+      const platform = platformSessions.platformFromFile(item.file);
+      sessions.set(browserSessionKey(platform, item.file), { platform, strictTarget: requiresStrictSearchTarget(item.file) });
+    }
+    for (const [key, { platform, strictTarget }] of sessions) {
       try {
-        const cdp = await platformSessions.connectPlatform(platform);
+        const cdp = strictTarget
+          ? await platformSessions.connectPlatform(platform, { strictTarget: true })
+          : await platformSessions.connectPlatform(platform);
         await ensureNoEvalSafeEvaluate(cdp.page);
-        await helpers.unlockWalletIfNeeded(cdp.page);
-        browserPages.set(platform, cdp.page);
+        if (strictTarget) {
+          strictSearchPlatform ??= await import(pathToFileURL(join(TESTS_DIR, 'shared', 'utility', 'universal-search-platform.mjs')).href);
+          await platformSessions.assertStrictTargetPage(cdp.page, platform);
+          await strictSearchPlatform.unlockSearchWalletIfNeeded(cdp.page);
+        } else {
+          await helpers.unlockWalletIfNeeded(cdp.page);
+        }
+        browserPages.set(key, cdp.page);
       } catch (e: any) {
         for (const item of queue) {
-          if (!isMobileFile(item.file) && platformSessions.platformFromFile(item.file) === platform && item.status === 'pending') {
+          if (!isMobileFile(item.file) && !isApiFile(item.file) && item.status === 'pending'
+            && browserSessionKey(platformSessions.platformFromFile(item.file), item.file) === key) {
             item.status = 'failed';
             item.error = `${platform} CDP connection failed: ${e.message}`;
             emit({ event: 'fail', id: item.id, error: item.error, timestamp: new Date().toISOString() });
@@ -302,7 +324,7 @@ async function executeQueue() {
 
       const apiCase = isApiFile(item.file);
       const platform = isMobileFile(item.file) ? 'mobile' : apiCase ? 'api' : platformSessions.platformFromFile(item.file);
-      const sessionHandle = isMobileFile(item.file) ? mobileDriver : apiCase ? null : browserPages.get(platform);
+      const sessionHandle = isMobileFile(item.file) ? mobileDriver : apiCase ? null : browserPages.get(browserSessionKey(platform, item.file));
       if (!apiCase && mod.platform && mod.platform !== platform) throw new Error(`Registered platform mismatch: ${mod.platform} vs ${platform}`);
       if (isMobileFile(item.file) && !mobileDriver) {
         item.status = 'failed';
@@ -322,7 +344,12 @@ async function executeQueue() {
       }
 
       if (tc?.fn) {
-        if (!apiCase && !isMobileFile(item.file)) platformSessions.assertTargetPage(sessionHandle, platform);
+        if (requiresStrictSearchTarget(item.file)) {
+          await platformSessions.assertStrictTargetPage(sessionHandle, platform);
+          await strictSearchPlatform.assertNoSearchApproval(sessionHandle);
+        } else if (!apiCase && !isMobileFile(item.file)) {
+          platformSessions.assertTargetPage(sessionHandle, platform);
+        }
         // If file changed, run setup (navigate to correct page)
         if (!apiCase && item.file !== lastFile && mod.setup) {
           if (!isMobileFile(item.file)) await ensureNoEvalSafeEvaluate(sessionHandle);

@@ -1,3 +1,5 @@
+import {snapshotFinancialState} from './order-observation.mjs';
+import {snapshotSelectorPreferences} from './selector-preferences.mjs';
 // Manual search §§8–11. All Enter actions are scoped to an open asset picker.
 // No order button, approval or trading submission is called.
 import assert from "node:assert/strict";
@@ -86,6 +88,11 @@ async function expectPrimaryTab(page, expected) {
   );
   assert.deepEqual(value, [expected]);
 }
+const pickerValidators=new WeakMap();
+async function searchAndWait(page,query) {
+  await searchPairs(page,query);
+  await pickerValidators.get(page)?.(page);
+}
 async function prepare(page, tab = "永续合约", query = "") {
   await openPairs(page);
   await searchPairs(page, "");
@@ -98,6 +105,7 @@ async function prepare(page, tab = "永续合约", query = "") {
   await pairPopover(page).locator("input").focus();
   await poll(() => pairPopover(page).locator('input').evaluate(e=>({value:e.value,focused:e===document.activeElement})),
     state=>state.value===query && state.focused, 'Picker input focused with requested query');
+  await pickerValidators.get(page)?.(page);
   await pickerFrame(page);
 }
 async function pickerFrame(page) {
@@ -217,7 +225,7 @@ const definitions = [
             await selected(page, 0);
           }
           const before = await currentPair(page);
-          await searchPairs(page, "XYZZZ999");
+          await searchAndWait(page, "XYZZZ999");
           await poll(
             () => rows(page),
             (v) => v.length === 0,
@@ -250,6 +258,10 @@ const definitions = [
           );
           await prepare(page, "永续合约", "BT");
           assert.ok((await rows(page)).length >= 3);
+          // The confirmed mouse/keyboard case explicitly starts with A chosen
+          // by direction keys. Default highlight alone is a separate P0 check.
+          await pressInPicker(page,'ArrowDown');await selected(page,1);
+          await pressInPicker(page,'ArrowUp');await selected(page,0);
           await pairRows(page).nth(1).hover();
           await selected(page, 1);
           await pairRows(page).nth(2).hover();
@@ -319,7 +331,7 @@ const definitions = [
         async (page) => {
           await prepare(page, "现货", "BTC");
           const upper = (await rows(page)).map((x) => x.name);
-          await searchPairs(page, "btc");
+          await searchAndWait(page, "btc");
           assert.deepEqual(
             (await rows(page)).map((x) => x.name),
             upper,
@@ -332,7 +344,7 @@ const definitions = [
             200,
           );
           for (const query of ["<", "'", "   ", "XYZZZ999"]) {
-            await searchPairs(page, query);
+            await searchAndWait(page, query);
             assert.equal(await pairPopover(page).count(), 1);
             if (!(await rows(page)).length) {
               assert.match(
@@ -477,12 +489,8 @@ const definitions = [
           const samples = [];
           // Favorites require the same population as the other tabs; keep the
           // original full identities for the outer finally to restore.
-          await prepare(page,'永续合约','');
-          const candidates=(await rows(page)).slice(0,3);
-          assert.equal(candidates.length,3,'Three perpetual fixture assets required');
-          for(const item of candidates) {
-            await setFavorite(page,item,true);
-          }
+          const fixtures=['BTC','ETH','BNB'].map(name=>({name,id:`perp-token-selector-row-${name.toLowerCase()}`}));
+          await restoreFavorites(page,fixtures);
           for (const tab of ["自选", "永续合约", "现货"])
             for (const kind of ['multiple','single','empty']) {
               let query=kind==='empty'?'XYZZZ999':'';
@@ -491,7 +499,7 @@ const definitions = [
                 const list=await rows(page);
                 let unique;
                 for(const candidate of list.filter(item=>list.filter(other=>other.name===item.name).length===1)) {
-                  await searchPairs(page,candidate.name);
+                  await searchAndWait(page,candidate.name);
                   const matches=await rows(page);
                   if(matches.length===1 && matches[0].id===candidate.id) { unique=candidate;break; }
                 }
@@ -567,13 +575,13 @@ const definitions = [
     ],
   ],
 ];
-export function createSelectorKeyboardTests(prefix, namePrefix = "") {
+export function createSelectorKeyboardTests(prefix, namePrefix = "",{validateResults}={}) {
   return definitions.map(([suffix, name, checks]) => ({
     id: `${prefix}-${suffix}`,
     name: `${namePrefix}Perps-搜索-${name}`,
     fn: async (page) => {
       const t = createStepTracker(`${prefix}-${suffix}`);
-      let form, favorites;
+      let form, favorites,financialBefore;
       const ready = await safeStep(
         page,
         t,
@@ -583,20 +591,36 @@ export function createSelectorKeyboardTests(prefix, namePrefix = "") {
           await closePairs(page);
           await new PerpsPage(page).navigate();
           form = await snapshotNonOrderForm(page);
+          financialBefore=prefix==='SEARCH'?await snapshotFinancialState(page):null;
           favorites = await favoriteSnapshot(page);
           await closePairs(page);
           writeFileSync(
             resolve(dir, `${prefix}-${suffix}-before.json`),
-            JSON.stringify({ form, favorites }, null, 2),
+            JSON.stringify({ form, favorites,financialBefore }, null, 2),
           );
           return `原收藏${favorites.length}项，原交易对${form.pair}`;
         },
         dir,
       );
       if (!ready) return t.result();
+      if(validateResults)pickerValidators.set(page,async()=>{
+        const state=await snapshotSelectorPreferences(page);
+        if(['自选','永续合约','现货'].includes(state.primary))await validateResults(page,{primary:state.primary,secondary:state.secondary,query:await pairPopover(page).locator('input').inputValue()});
+      });
       try {
-        for (const [label, check] of checks)
-          await safeStep(page, t, label, () => check(page), dir);
+        for (const [index,[label, check]] of checks.entries()) {
+          let unavailable=false;
+          const tracker={...t,add:(name,status,detail)=>t.add(name,unavailable?'skipped':status,detail)};
+          await safeStep(page, tracker, label, async()=>{
+            try {return await check(page);}
+            catch(error){if(error.code!=='PERPS_SAMPLE_UNAVAILABLE')throw error;unavailable=true;return error.message;}
+          }, dir);
+          if(await locator(page,'perps.perp-token-selector').count()!==1){
+            await safeStep(page,t,'步骤后确认仍处于Perps页面',async()=>{throw Error('Perps page unexpectedly left during picker keyboard flow');},dir);
+            for(const [pending] of checks.slice(index+1))t.skip(`未执行：${pending}`,'页面上下文已离开；先恢复，不穿透操作其他页面');
+            break;
+          }
+        }
       } finally {
         await safeStep(
           page,
@@ -604,6 +628,8 @@ export function createSelectorKeyboardTests(prefix, namePrefix = "") {
           "恢复原收藏、交易对及表单并核对",
           async () => {
             await closePairs(page);
+            await new PerpsPage(page).navigate();
+            if(financialBefore)assert.deepEqual(await snapshotFinancialState(page),financialBefore,'Refuse restoration after a changed financial account/state');
             const after = await favoriteSnapshot(page);
             await closePairs(page);
             if (JSON.stringify(after) !== JSON.stringify(favorites))
@@ -611,10 +637,12 @@ export function createSelectorKeyboardTests(prefix, namePrefix = "") {
             assert.deepEqual(await favoriteSnapshot(page), favorites);
             await closePairs(page);
             await restoreNonOrderForm(page, form);
+            if(financialBefore)assert.deepEqual(await snapshotFinancialState(page),financialBefore,'Financial baseline unchanged after keyboard restoration');
             return "原收藏完整身份/顺序与表单恢复，无交易提交";
           },
           dir,
         );
+        pickerValidators.delete(page);
       }
       return t.result();
     },
