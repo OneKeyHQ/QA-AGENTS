@@ -1,3 +1,6 @@
+import {favoriteStarState} from './favorite-state.mjs';
+import {searchViewportSettled} from './search-viewport.mjs';
+import {loadSearchMarketWindow} from './search-catalog.mjs';
 import { snapshotSelectorPreferences } from './selector-preferences.mjs';
 // D03 手动用例：docs/qa/testcases/cases/perps/2026-01-20_Perps-收藏功能测试.md
 // D05 手动用例：docs/qa/testcases/cases/perps/2026-02-03_Perps-搜索功能.md
@@ -6,11 +9,16 @@ import { aliasMatches } from "./search-alias-oracle.mjs";
 import {
   assertPerpSearchResultSet,
   assertSelectorResultSet,
+  searchConfigIdentity,
+  projectSpotSearchSnapshot,
+  assertSpotSearchWindow,
+  projectFavoriteSearchPreferences,
+  assertFavoriteSearchResultSet,
   expectedSearchCategories,
   projectSelectorStringStates,
   withSearchPageErrors,
 } from "./search-evidence.mjs";
-import { projectReactAll } from "./react-projection.mjs";
+import { projectReactAll,committedFiber,fiberOwner } from "./react-projection.mjs";
 import { desktopConfigRequestHeaders } from "./desktop-config-headers.mjs";
 import {readCachedCatalog} from "./catalog-cache.mjs";
 import {assertSearchCategoryWindow,projectAppliedSearchCategories,SearchCategoryWindowChanged} from "./search-category-window.mjs";
@@ -19,6 +27,7 @@ import {
   identifyMarketRow,
   marketCatalog,
   marketRowDOM,
+  projectSpotRowCoin,
 } from "./market-identity.mjs";
 import { writeFileSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
@@ -34,6 +43,7 @@ import {
 import { pollForm } from "./non-order-ui.mjs";
 import {
   spotMarketOracle,
+  fetchPublicMarket,
   eligibleSpotMarkets,
   perpMarketOracle,
 } from "./public-market-oracle.mjs";
@@ -49,16 +59,14 @@ async function query(page, text, {verify=true}={}) {
   assert.equal(await input.inputValue(), text);
   if(verify) {
     const state=await snapshotSelectorPreferences(page);
-    if(['永续合约','现货'].includes(state.primary))
+    if(['自选','永续合约','现货'].includes(state.primary))
       await verifySelectorResults(page,{primary:state.primary,secondary:state.secondary,query:text});
   }
 }
 async function selectCategory(page, name, { verify = true } = {}) {
   await locator(page,'perps.selector.secondary_tabs').getByText(name,{exact:true}).click();
   await pollForm(() => snapshotSelectorPreferences(page), state=>state.secondary===name, `Search category ${name}`);
-  if (verify) await verifySelectorResults(page, {
-    primary: '永续合约', secondary: name, query: await pairPopover(page).locator('input').inputValue(),
-  });
+  if (verify) await verifySelectorResults(page,{primary:'永续合约',secondary:name,query:await pairPopover(page).locator('input').inputValue()});
 }
 async function prepare(page, tab = "永续合约", text = "") {
   await openPairs(page);
@@ -94,21 +102,22 @@ async function catalog(page,{fresh=false,config:providedConfig}={}) {
             new URL("./data/spot-display-names.json", import.meta.url),
           ),
         ).names;
-        return marketCatalog(perps, eligibleSpotMarkets(spots), names);
+        return marketCatalog(perps, spots, names);
       });
 }
-export async function visibleSearchRows(page) {
-  const raw = await catalog(page);
-  const rendered = await pairRows(page).evaluateAll((es, source) => {
-    const read = Function(`return (${source})`)();
-    return es.map(read);
-  }, marketRowDOM.toString());
+export async function visibleSearchRows(page, {raw:providedRaw}={}) {
+  const raw = providedRaw ?? await catalog(page);
+  const rendered = await pairRows(page).evaluateAll((es, sources) => {
+    const load=source=>Function(`return (${source})`)();
+    const read=load(sources.dom),readStar=load(sources.star),resolve=load(sources.committed),owner=load(sources.owner),project=load(sources.coin);
+    return es.map(e=>read(e,{readStar,readSpotCoin:node=>project(resolve(owner(node)))}));
+  },{dom:marketRowDOM.toString(),star:favoriteStarState.toString(),committed:committedFiber.toString(),owner:fiberOwner.toString(),coin:projectSpotRowCoin.toString()});
   return rendered.map((r) => identifyMarketRow(r, raw));
 }
 const key = (r) => `${r.id}:${r.coin}:${r.name}`;
-async function list(page) {
+async function list(page,options) {
   return pollForm(
-    () => visibleSearchRows(page),
+    () => visibleSearchRows(page,options),
     (rows) => rows.every((r) => r.coin),
     "Every rendered row must expose its canonical raw market identity",
     3000,
@@ -131,7 +140,7 @@ async function expectEmpty(page, text = "未找到匹配的代币") {
     0,
   );
 }
-async function collect(page, { reveal } = {}) {
+async function collect(page, { reveal,raw,scrollAdvance=({top,max,clientHeight})=>Math.min(max,top+clientHeight*.5) } = {}) {
   if (!(await pairRows(page).count())) return [];
   const trace = process.env.PERPS_TRACE_SEARCH === "1" && !reveal;
   if (trace)
@@ -180,7 +189,8 @@ async function collect(page, { reveal } = {}) {
     if (!hasScroll) return;
     try {
       await page.waitForFunction(
-        (el) => {
+        ({el,check}) => {
+          const settled=Function(`return (${check})`)();
           const box = el.getBoundingClientRect(),
             rows = [
               ...el.querySelectorAll(
@@ -192,16 +202,10 @@ async function collect(page, { reveal } = {}) {
                 (r) => r.height > 0 && r.bottom > box.top && r.top < box.bottom,
               )
               .sort((a, b) => a.top - b.top);
-          if (!rows.length) return false;
-          const first = rows[0],
-            last = rows.at(-1);
-          return (
-            first.top <= box.top + first.height &&
-            last.bottom >= box.bottom - last.height
-          );
+          return settled({box,rows,scrollHeight:el.scrollHeight,clientHeight:el.clientHeight});
         },
-        handle,
-        { timeout: 5000, polling: "raf" },
+        {el:handle,check:searchViewportSettled.toString()},
+        { timeout: 5000, polling: 100 },
       );
     } catch (error) {
       let diagnostic;
@@ -234,18 +238,12 @@ async function collect(page, { reveal } = {}) {
       console.error("SEARCH_SETTLE_FAILURE " + JSON.stringify(diagnostic));
       throw error;
     }
-    await handle.evaluate(
-      () =>
-        new Promise((resolve) =>
-          requestAnimationFrame(() => requestAnimationFrame(resolve)),
-        ),
-    );
   };
   if (hasScroll) await handle.evaluate((e) => (e.scrollTop = 0));
   try {
     for (let i = 0; i < 200; i++) {
       await settled();
-      const rows = await list(page);
+      const rows = await list(page,{raw});
       assert.equal(new Set(rows.map(key)).size,rows.length,"No duplicate canonical rows in one rendered viewport");
       for (const row of rows) found.set(key(row), row);
       if (
@@ -269,8 +267,12 @@ async function collect(page, { reveal } = {}) {
       if (state.top >= state.max - 1) break;
       assert.ok(state.top !== priorTop, "Search list scroll made no progress");
       priorTop = state.top;
-      await handle.evaluate((e) => (e.scrollTop += e.clientHeight * 0.5));
-      // The next iteration waits for scroll coverage and two render frames.
+      await handle.evaluate((e,source) => {
+        const next=Function(`return (${source})`)();
+        e.scrollTop=next({top:e.scrollTop,max:e.scrollHeight-e.clientHeight,clientHeight:e.clientHeight});
+      },scrollAdvance.toString());
+      // Poll actual row geometry. Background Electron RAF throttling must not
+      // add an unconditional frame wait per scroll; final set equality remains required.
       if (i === 199) throw Error("Search list did not reach bottom");
     }
     return [...found.values()];
@@ -281,16 +283,13 @@ async function collect(page, { reveal } = {}) {
 }
 // Reveal a canonical identity through the real virtual list. A search can
 // legitimately match many DEX/alias rows before the exact native token.
-export async function revealSearchMarket(page, item) {
-  const rows = await collect(page, { reveal: item });
-  const matches = rows.filter(
-    (r) => r.coin === item.coin && r.name === item.name,
-  );
-  assert.equal(
-    matches.length,
-    1,
-    `Exact search market ${item.coin}/${item.name}`,
-  );
+export async function revealSearchMarket(page, item, {raw}={}) {
+  const {matches}=await pollForm(async()=>{
+    const rows=await collect(page,{reveal:item,raw});
+    const matches=rows.filter(r=>r.coin===item.coin&&r.name===item.name);
+    assert.ok(matches.length<=1,`Duplicate canonical market ${item.coin}/${item.name}`);
+    return {matches,ready:matches.length===1};
+  },state=>state.ready,`Exact search market ${item.coin}/${item.name}`,15000);
   return pairRows(page)
     .and(page.getByTestId(matches[0].id))
     .filter({ has: page.getByText(item.name, { exact: true }) });
@@ -307,11 +306,10 @@ async function serverConfig(page) {
   const url = new URL(rawUrl);
   assert.match(url.hostname, /^utility\.(onekeytest\.com|onekeycn\.com)$/u);
   const headers = await desktopConfigRequestHeaders(page);
-  const response = await fetch(url, {
+  const response = await fetchPublicMarket('Public configuration oracle',url, {
     headers,
     signal: AbortSignal.timeout(20000),
   });
-  assert.equal(response.status, 200, "Public configuration oracle");
   const body = await response.json();
   assert.equal(body.code, 0);
   assert.ok(Array.isArray(body.data.tokenSelectorTabs));
@@ -768,49 +766,95 @@ export {
 // Shared by the Desktop basic-search flow and boundary suite. Metadata/config
 // are independent of the rendered list; never substitute the current rows.
 export async function verifySelectorResults(page, scope) {
+  if(scope.primary==='自选')return verifyFavoriteSelectorResults(page,scope);
   const startedAt=new Date().toISOString();
   const config = await serverConfig(page);
-  const raw = await catalog(page,{fresh:true,config});
-  const appliedBefore = scope.primary === '永续合约' && !scope.query.trim()
+  const {catalog:raw,eligible} = await loadSearchMarketWindow(scope.primary,config);
+  const checkSpotWindow=async(independentCatalog,independentEligible)=>{
+    if(scope.primary!=='现货')return;
+    let snapshot;
+    try {[snapshot]=await projectReactAll(pairPopover(page).locator('input'),projectSpotSearchSnapshot);}
+    catch(error){throw new SampleUnavailable(error.message);}
+    assertSpotSearchWindow({catalog:independentCatalog,eligible:independentEligible,snapshot,query:scope.query});
+  };
+  await checkSpotWindow(raw,eligible);
+  const appliedBefore = scope.primary === '永续合约' && !scope.query.trim() && scope.secondary !== '全部'
     ? (await projectReactAll(pairPopover(page).locator('input'), projectAppliedSearchCategories))[0] : null;
-  let comparisonError;
-  const outcome = await pollForm(async () => {
+  const categoryWindow=appliedBefore&&scope.secondary!=='全部';
+  if(categoryWindow) {
+    try {assertSearchCategoryWindow({serverBefore:config.tokenSelectorTabs,serverAfter:config.tokenSelectorTabs,
+      appliedBefore,appliedAfter:appliedBefore,actual:[],coins:new Set(),name:scope.secondary});}
+    catch(error){if(error instanceof SearchCategoryWindowChanged)throw new SampleUnavailable(error.message);throw error;}
+  }
+  let outcome,comparisonError;
+  try {outcome = await pollForm(async () => {
     const state = await snapshotSelectorPreferences(page);
     const query = await pairPopover(page).locator('input').inputValue();
     if(state.primary !== scope.primary || state.secondary !== scope.secondary || query !== scope.query)
       return {ready:false,state,query,reason:'Selector identity has not committed'};
     let rows;
     try {
-      rows = await collect(page);
-      const expected = assertSelectorResultSet(raw, rows, {...scope,config});
+      rows = await collect(page,{raw});
+      const expected = assertSelectorResultSet(eligible, rows, {...scope,config});
       return {ready:true,rows,expected};
     } catch(error) {
       if(error.code !== 'ERR_ASSERTION') throw error;
       return {ready:false,actual:rows?.map(r=>r.coin),reason:error.message};
     }
-  }, value => value.ready, `Complete selector set ${JSON.stringify(scope)}`, 15000).catch(error => {
-    if (error.code !== 'PERPS_READINESS_TIMEOUT') throw error;
-    comparisonError = error;
-  });
+  }, value => value.ready, `Complete selector set ${JSON.stringify(scope)}`, 15000);
+  } catch(error) {comparisonError=error;}
   const after = await serverConfig(page);
-  if(JSON.stringify([config.tokenSelectorTabs,config.tokenSearchAliases,config.hip3Dexs]) !==
-     JSON.stringify([after.tokenSelectorTabs,after.tokenSearchAliases,after.hip3Dexs]))
+  if(searchConfigIdentity(config,scope)!==searchConfigIdentity(after,scope))
     throw new SampleUnavailable('Search metadata/config changed during comparison; retry with one coherent window');
-  const rawAfter=await catalog(page,{fresh:true,config:after});
+  const {catalog:rawAfter,eligible:eligibleAfter}=await loadSearchMarketWindow(scope.primary,after);
+  await checkSpotWindow(rawAfter,eligibleAfter);
   const identities=rows=>rows.filter(r=>r.spot===(scope.primary==='现货')).map(r=>`${r.coin}:${r.name}`).sort();
-  if(JSON.stringify(identities(raw))!==JSON.stringify(identities(rawAfter)))
+  if(JSON.stringify(identities(eligible))!==JSON.stringify(identities(eligibleAfter)))
     throw new SampleUnavailable('Eligible market set changed during comparison (including spot volume threshold); retry in a stable data window');
-  if (comparisonError) throw comparisonError;
-  if(appliedBefore && scope.secondary !== '全部') {
+  if(categoryWindow) {
     const [appliedAfter] = await projectReactAll(pairPopover(page).locator('input'),projectAppliedSearchCategories);
     try {
       assertSearchCategoryWindow({serverBefore:config.tokenSelectorTabs, serverAfter:after.tokenSelectorTabs,
-        appliedBefore,appliedAfter,actual:outcome.rows.map(r=>r.coin),
+        appliedBefore,appliedAfter,actual:outcome?.rows.map(r=>r.coin)??[],
         coins:new Set(raw.filter(r=>!r.spot).map(r=>r.coin)),name:scope.secondary});
     } catch(error) {
       if(error instanceof SearchCategoryWindowChanged) throw new SampleUnavailable(error.message);
       throw error;
     }
   }
-  return {count:outcome.rows.length,expected:outcome.expected,actual:outcome.rows.map(r=>r.coin),window:{startedAt,endedAt:new Date().toISOString(),configVersion:config.configVersion}};
+  if(comparisonError)throw comparisonError;
+  return {catalog:raw,count:outcome.rows.length,expected:outcome.expected,actual:outcome.rows.map(r=>r.coin),window:{startedAt,endedAt:new Date().toISOString(),configVersion:config.configVersion}};
+}
+
+
+async function verifyFavoriteSelectorResults(page,scope) {
+  const readPreferences=async()=>{
+    try {const [value]=await projectReactAll(pairPopover(page).locator('input'),projectFavoriteSearchPreferences);if(!value)throw Error('Favorite picker closed before observation');return value;}
+    catch(error){throw new SampleUnavailable(error.message);}
+  };
+  const preferences=await readPreferences(),config=await serverConfig(page);
+  const load=async()=>{
+    const windows=await Promise.all([
+      preferences.perps.length?loadSearchMarketWindow('永续合约',config):null,
+      preferences.spots.length?loadSearchMarketWindow('现货',config):null,
+    ]);return windows.flatMap(w=>w?.catalog??[]);
+  };
+  const raw=await load();
+  const outcome=await pollForm(async()=>{
+    const state=await snapshotSelectorPreferences(page),query=await pairPopover(page).locator('input').inputValue();
+    if(state.primary!=='自选'||query!==scope.query)return {ready:false,reason:'Favorite query/scope not committed'};
+    let rows;
+    try {
+      rows=await collect(page,{raw});
+      const expected=assertFavoriteSearchResultSet(raw,rows,scope.query,preferences,config);
+      if(!rows.length){const copy=scope.query.trim()?'未找到匹配的代币':'添加到自选';if(await pairPopover(page).getByText(copy,{exact:true}).count()!==1)return {ready:false,reason:'Favorite empty/recommendation state not committed'};}
+      return {ready:true,rows,expected};
+    }catch(error){if(error.code!=='ERR_ASSERTION')throw error;return {ready:false,reason:error.message,actual:rows?.map(r=>r.coin)};}
+  },r=>r.ready,'Complete favorite search result set',15000);
+  if(JSON.stringify(preferences)!==JSON.stringify(await readPreferences()))throw new SampleUnavailable('Favorite preferences changed during comparison');
+  const after=await load();
+  const identities=rows=>rows.map(r=>`${r.spot}:${r.coin}:${r.name}`).sort();
+  if(JSON.stringify(identities(raw))!==JSON.stringify(identities(after)))throw new SampleUnavailable('Favorite independent market universe changed during comparison');
+  if(preferences.perps.length&&searchConfigIdentity(config,{primary:'永续合约',secondary:'全部',query:scope.query})!==searchConfigIdentity(await serverConfig(page),{primary:'永续合约',secondary:'全部',query:scope.query}))throw new SampleUnavailable('Favorite alias configuration changed during comparison');
+  return {count:outcome.rows.length,expected:outcome.expected,actual:outcome.rows.map(r=>`${r.spot?'spot':'perp'}:${r.coin}`),oracle:'persisted-favorite-identities + independent raw metadata; not a derived UI list'};
 }

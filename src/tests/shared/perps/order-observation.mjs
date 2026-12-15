@@ -72,7 +72,26 @@ export function normalizeFinancialState(states) {
   }
   return result;
 }
+// Empty account-bound stores after a reload are not zero/foreign-account
+// evidence. Wait only for binding readiness; two real identities still stop.
+export async function waitForFinancialSnapshot(read,{timeout=10000,interval=100,onPending=diagnostic=>console.log('FINANCIAL_READINESS',JSON.stringify(diagnostic))}={}) {
+  const deadline=Date.now()+timeout;let pendingLogged=false,diagnostics;
+  for(;;){
+    const states=await read();assert.ok(Array.isArray(states),'Financial projection array required');
+    const nonempty=states.map(s=>s.account).filter(a=>a!==undefined&&a!==null&&a!=='');
+    assert.ok(nonempty.every(a=>typeof a==='string'&&/^0x[\da-f]{40}$/i.test(a)),'Malformed financial account binding');
+    const accounts=new Set(nonempty.map(a=>a.toLowerCase()));
+    diagnostics=states.map(s=>({kind:s.kind,scope:s.scope,bound:Boolean(s.account),dataCount:Array.isArray(s.data)?s.data.length:null}));
+    if(accounts.size>1)throw Object.assign(Error('Multiple distinct financial account identities; stop UI'),{fatalRestore:true,code:'PERPS_FINANCIAL_IDENTITY',diagnostics});
+    const ready=accounts.size===1&&nonempty.length===states.length&&['positions','twap'].every(k=>states.some(s=>s.kind===k))&&['perp','spot'].every(scope=>states.some(s=>s.kind==='orders'&&s.scope===scope));
+    if(ready)return normalizeFinancialState(states);
+    if(!pendingLogged){onPending(diagnostics);pendingLogged=true;}
+    if(Date.now()>=deadline)throw Object.assign(Error('Financial stores are not bound to one coherent account; no unchanged-state claim'),{code:'PERPS_READINESS_TIMEOUT',failureCategory:'readiness',diagnostics});
+    await new Promise(resolve=>setTimeout(resolve,Math.min(interval,Math.max(0,deadline-Date.now()))));
+  }
+}
 export async function snapshotFinancialState(page) {
+  return waitForFinancialSnapshot(async()=>{
   const result = await projectReactAll(
     locator(page, "perps.position.tab"),
     (start) => {
@@ -121,8 +140,9 @@ export async function snapshotFinancialState(page) {
       return states;
     },
   );
-  assert.equal(result.length, 1, "One financial observation boundary");
-  return normalizeFinancialState(result[0]);
+  assert.ok(result.length<=1,"One financial observation boundary");
+  return result[0]??[];
+  });
 }
 export async function existingOrderIds(page) {
   const result = await projectReactAll(

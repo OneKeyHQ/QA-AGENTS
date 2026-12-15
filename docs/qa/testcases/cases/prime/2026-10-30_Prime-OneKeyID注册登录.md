@@ -1,48 +1,65 @@
-# Prime - OneKey ID 注册登录测试用例
+# Prime - OneKey ID 注册登录
 
 > 需求文档：`docs/qa/requirements/Prime-OneKeyID注册登录.md`
 > 规则文档：`docs/qa/rules/prime-rules.md` §4.6
 > 测试端：iOS / Android / Desktop / Extension / Web
-> 更新日期：2026-10-30
 
 ## 前置条件
 
-1. 准备未注册邮箱、已注册邮箱、已绑定 Google / Apple 邮箱和未绑定邮箱。
-2. 准备可完成 CAPTCHA、CAPTCHA 加载失败和超时的网络环境。
-3. 准备已关联 OneKey ID 的 Keyless Wallet，以及可执行主动/被动退出的环境。
+1. 准备未注册、已注册及已绑定 Google / Apple 的测试邮箱和账号，邮箱可接收验证码。
+2. 邮箱长度与中文域名场景使用对应的测试邮箱；网络异常在可控环境构造。
+3. 准备已关联 OneKey ID 的 Keyless Wallet，以及可在另一设备移除登录设备的账号。
 
-## 1. 登录与注册方式
-
-| 优先级 | 场景 | 操作步骤 | 预期结果 |
-| --- | --- | --- | --- |
-| ❗️❗️P0❗️❗️ | 1. 未注册邮箱<br>2. Google 或 Apple 账号可用 | 1. 选择 Google / Apple 登录<br>2. 使用未注册邮箱完成认证 | 1. 创建 OneKey ID<br>2. 进入 OneKey ID 体系 |
-| ❗️❗️P0❗️❗️ | 1. 已注册 OneKey ID 邮箱<br>2. Google / Apple 使用相同邮箱 | 1. 选择对应 Google / Apple 登录 | 自动绑定已有 OneKey ID，不创建重复账号 |
-| ❗️❗️P0❗️❗️ | 1. 已注册 OneKey ID 邮箱 | 1. 打开邮箱 OTP 入口<br>2. 完成 CAPTCHA<br>3. 输入正确 OTP | 登录已有 OneKey ID |
-| P1 | 1. 未注册邮箱 | 1. 打开邮箱 OTP 登录入口<br>2. 完成 CAPTCHA 并输入 OTP | 不通过邮箱 OTP 创建新账号；引导使用 Google / Apple 注册 |
-| P1 | 已进入登录页 | 1. 观察默认页面 | 邮箱 OTP 入口默认折叠，不直接展示 |
-
-## 2. CAPTCHA 与 OTP 异常
+## 1. 登录与注册
 
 | 优先级 | 场景 | 操作步骤 | 预期结果 |
 | --- | --- | --- | --- |
-| ❗️❗️P0❗️❗️ | 已注册邮箱，邮箱格式有效 | 1. 展开邮箱 OTP 登录<br>2. 未完成 CAPTCHA 时点击发送 OTP | 不发送 OTP，继续要求完成 CAPTCHA |
-| P1 | CAPTCHA 加载失败 | 1. 展开邮箱 OTP 登录<br>2. 等待 CAPTCHA 返回失败 | 显示错误提示；移动端显示网络诊断入口 |
-| P1 | CAPTCHA 长时间未完成 | 1. 保持页面不操作至超时 | 显示超时错误，不发送 OTP |
-| P1 | OTP 已发送 | 1. 等待 60 秒<br>2. 点击重发 | 60 秒后允许重新发送 OTP |
-| P1 | OTP 错误/过期 | 1. 输入错误或过期 OTP | 显示验证码错误提示，不完成登录 |
+| ❗️❗️P0❗️❗️ | Google / Apple 未注册邮箱 | 选择对应登录方式并完成认证 | 创建 OneKey ID，客户端显示本次账号 |
+| ❗️❗️P0❗️❗️ | 已注册 OneKey ID，Google / Apple 使用同一邮箱 | 选择对应登录方式并完成认证 | **登录并绑定原 OneKey ID，不创建重复账号** |
+| ❗️❗️P0❗️❗️ | 已注册邮箱 | 展开邮箱登录，完成 CAPTCHA 并输入有效验证码 | 验证码输入后自动提交，客户端显示对应 OneKey ID |
+| P1 | 未注册邮箱 | 展开邮箱登录，完成 CAPTCHA 并提交验证码 | 不通过邮箱验证码创建账号，显示 Google / Apple 注册引导 |
+| P1 | 未登录 | 打开 OneKey ID 登录页 | 显示 Google / Apple 登录方式，邮箱登录入口默认折叠 |
 
-## 3. Keyless Wallet 关联
-
-| 优先级 | 场景 | 操作步骤 | 预期结果 |
-| --- | --- | --- | --- |
-| P1 | Keyless Wallet 已关联 OneKey ID | 1. 先登录 Keyless Wallet | 自动登录关联 OneKey ID |
-| P1 | 先登录 OneKey ID | 1. 登录 OneKey ID<br>2. 查看 Keyless Wallet | 不自动创建对应 Keyless Wallet，不能登录其他 Keyless Wallet |
-| P1 | 主动退出/删除关联关系 | 1. 删除 Keyless Wallet 或主动退出 OneKey ID | 关联另一方同步退出或删除 |
-| P1 | 被其他设备移除 OneKey ID | 1. 在另一设备移除 OneKey ID<br>2. 查看本地 Keyless Wallet | OneKey ID 被动退出时不删除本地 Keyless Wallet |
-
-## 4. 多端与重复登录
+## 2. 邮箱输入
 
 | 优先级 | 场景 | 操作步骤 | 预期结果 |
 | --- | --- | --- | --- |
-| P1 | 同一邮箱多端登录 | 1. 在 iOS / Android / Desktop / Extension / Web 分别登录 | 各端允许同时登录，Prime 状态按同一 OneKey ID 同步 |
-| P1 | 已退出账号 | 1. 退出 OneKey ID<br>2. 再次进入登录流程 | 可重新接收 OTP 并完成登录 |
+| P1 | 有效邮箱为 6 / 74 字符，或使用中文域名 | 展开邮箱登录并输入对应邮箱，点击继续 | 按有效格式接受输入，后续仍需完成 CAPTCHA 才发送验证码 |
+| P1 | 空值 / user@domain / 包含 Emoji 的邮箱 | 输入对应内容并点击继续 | 不进入可发送验证码的流程，非法邮箱显示格式提示 |
+| P1 | 邮箱为 5 / 75 字符 | 输入对应长度的邮箱并点击继续 | **不提交超出 6～74 字符范围的邮箱值** |
+
+## 3. CAPTCHA 与验证码
+
+| 优先级 | 场景 | 操作步骤 | 预期结果 |
+| --- | --- | --- | --- |
+| ❗️❗️P0❗️❗️ | 已注册邮箱，尚未完成 CAPTCHA | 点击发送验证码 | 不发送验证码，仍需完成 CAPTCHA |
+| P1 | CAPTCHA 加载失败 / 验证超时 | 触发对应异常并查看提示 | 显示错误，未完成人机验证时不发送验证码；移动端提供网络诊断入口 |
+| P1 | 已发送验证码 | 1. 核对邮箱回显和倒计时<br>2. 等待 60 秒后重新发送 | 1. 回显与输入邮箱一致，倒计时内不可重发<br>2. 60 秒后可重新发送，验证码发至该邮箱 |
+| P1 | 错误 / 已过期验证码 | 输入对应验证码 | 显示验证码错误或失效提示，不完成登录 |
+
+## 4. Keyless Wallet 关联
+
+| 优先级 | 场景 | 操作步骤 | 预期结果 |
+| --- | --- | --- | --- |
+| P1 | Keyless Wallet 已关联 OneKey ID | 登录该 Keyless Wallet | 自动登录关联的 OneKey ID |
+| P1 | 已有 OneKey ID，尚未登录 Keyless Wallet | 登录 OneKey ID 后查看钱包 | 不自动创建 Keyless Wallet，不登录其他 Keyless Wallet |
+| P1 | Keyless Wallet 与 OneKey ID 已关联 | 删除该 Keyless Wallet / 主动退出 OneKey ID | 关联的另一方同步退出或移除，不保留对应已登录状态 |
+| P1 | 已关联的 OneKey ID 被另一设备移除 | 在另一设备移除当前登录设备，再查看本地状态 | OneKey ID 退出，**本地 Keyless Wallet 保留** |
+
+## 5. 多端与重新登录
+
+| 优先级 | 场景 | 操作步骤 | 预期结果 |
+| --- | --- | --- | --- |
+| P1 | 同一 OneKey ID | 在各支持端分别登录 | 各端可同时登录并显示同一账号；Prime 权益按各客户端自身生效资格显示 |
+| P1 | 已退出 OneKey ID | 重新通过邮箱验证码登录 | 可重新接收验证码，完成认证后显示原 OneKey ID |
+
+## 6. 浏览器跳转与环境域名
+
+本节适用于 Desktop 中实际打开浏览器登录完成页的 Google / Apple 流程；其他端保留各自原生、弹窗或回调流程。
+
+| 优先级 | 场景 | 操作步骤 | 预期结果 |
+| --- | --- | --- | --- |
+| ❗️❗️P0❗️❗️ | 生产 / 测试环境，Google / Apple 账号可用 | 1. 从客户端发起登录，完成浏览器认证<br>2. 查看浏览器最后的 OneKey 登录完成页，再返回发起客户端 | 1. 完成页**生产为 login.onekey.so，测试为 login.onekeytest.com**，均使用 HTTPS，核对完整主机名<br>2. 生产不进入测试完成页；客户端显示本次登录账号 |
+| P1 | 生产环境，Chrome 已启用 Phantom | 1. 保持扩展启用，使用 Google 登录 OneKey ID<br>2. 核对完成页并返回客户端 | 1. **完成页为 login.onekey.so**，不因误入测试域名触发风险拦截<br>2. 无需停用扩展或忽略警告，客户端显示已登录账号 |
+| P1 | 先测试后生产 / 先生产后测试 | 1. 在首个环境登录后退出<br>2. 切换到另一环境并重开客户端，再次登录 | **完成页随本次环境切换**，不沿用上一环境地址；重开后仍可回到本次发起的客户端 |
+| P1 | 浏览器认证尚未完成 | 1. 关闭浏览器 / 取消第三方授权后，取消客户端本次登录<br>2. 重新发起并完成登录 | 1. 取消后客户端仍未登录，可重新发起<br>2. 完成页与当前环境一致，返回后显示本次账号 |

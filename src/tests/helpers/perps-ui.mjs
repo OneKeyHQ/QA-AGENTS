@@ -1,3 +1,4 @@
+import {favoriteStarState} from '../shared/perps/favorite-state.mjs';
 import { waitForFavoriteSync } from '../shared/perps/favorite-sync.mjs';
 // Perps UI actions shared by Page Objects and all three desktop browser platforms.
 import {readFileSync} from 'node:fs';
@@ -37,9 +38,8 @@ export async function openPairs(page) {
 export async function searchPairs(page,text) {
   await openPairs(page);
   await typeInput(pairPopover(page).locator('input'),text);
-  // SearchBar commits the uncontrolled query after a 300 ms debounce.
-  // Keep existing callers past that window before they inspect rendered rows.
-  await page.waitForTimeout(500);
+  // This action only confirms the input. Callers wait for their own exact
+  // result set or target identity; a fixed delay cannot prove filtering ready.
 }
 export async function closePairs(page) {
   await dismissReleaseNotice(page);
@@ -128,15 +128,16 @@ async function waitFavoriteView(page) {
   // :text-is() extension is deliberately not passed to querySelectorAll().
   const tab=await locator(page,'perps.selector.primary_tabs').elementHandle();
   if(!tab)throw Error('Favorite primary tabs unavailable');
-  try {await page.waitForFunction(({tab,coherent})=>{
+  try {await page.waitForFunction(({tab,coherent,readStar})=>{
+    const favoriteStarState=Function(`return (${readStar})`)();
     const root=tab?.closest('[data-testid="TMPopover-ScrollView"]');
     if(!root)return false;
     const selected=[...tab.children].filter(n=>n.querySelector('span')?.classList.contains('_col-text')).map(n=>n.innerText.trim());
-    const stars=[...root.querySelectorAll('[data-testid^="perp-token-selector-row-"]')].map(e=>e.querySelector('[data-testid="perp-already-favorite-icon-btn"] svg')?.getAttribute('data-sentry-source-file')?.includes('/solid/')===true);
+    const stars=[...root.querySelectorAll('[data-testid^="perp-token-selector-row-"]')].map(e=>favoriteStarState(e.querySelector('[data-testid="perp-already-favorite-icon-btn"] svg')));
     const ready=Function(`return (${coherent})`)();
     const bar=document.querySelector('[data-rbd-droppable-id="favorites-bar"]');
     return ready({selected:selected.length===1?selected[0]:null,query:root.querySelector('input')?.value,stars,recommended:[...root.querySelectorAll('span')].some(e=>e.textContent==='添加到自选'),topCount:bar?bar.querySelectorAll('[data-rbd-draggable-id]').length:null});
-  },{tab,coherent:coherentFavoriteView.toString()},{timeout:10000,polling:'raf'});}
+  },{tab,coherent:coherentFavoriteView.toString(),readStar:favoriteStarState.toString()},{timeout:10000,polling:'raf'});}
   finally {await tab.dispose();}
 }
 export async function setFavorite(page, item, enabled) {
@@ -151,10 +152,11 @@ export async function setFavorite(page, item, enabled) {
     if((await row.innerText()).split('\n')[0].trim()!==item.name) continue;
     if(item.id && await row.getAttribute('data-testid')!==item.id) continue;
     const star=row.locator('[data-testid="perp-already-favorite-icon-btn"]');
-    const selected=await star.locator('svg').evaluate(svg=>svg.getAttribute('data-sentry-source-file')?.includes('/solid/')===true);
+    const selected=await star.locator('svg').evaluate(favoriteStarState);
+    if(selected===null)throw Error('Unreadable favorite star; refuse to toggle unknown state');
     if(selected!==enabled) await star.click();
     await waitForFavoriteSync(
-      async () => [await star.locator('svg').evaluate(svg=>svg.getAttribute('data-sentry-source-file')?.includes('/solid/')===true)],
+      async () => [await star.locator('svg').evaluate(favoriteStarState)],
       [enabled],
     );
     return;

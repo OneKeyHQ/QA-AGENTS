@@ -8,7 +8,8 @@ export function identifyMarketRow(rendered, catalog) {
     (r) =>
       r.id === rendered.id &&
       r.name === rendered.name &&
-      r.spot === rendered.spot,
+      r.spot === rendered.spot &&
+      (!rendered.spotCoin || r.coin === rendered.spotCoin),
   );
   assert.equal(
     matches.length,
@@ -42,15 +43,18 @@ export function marketCatalog(perps, spots, names) {
 // Read the actual name span. innerText line breaks are not stable on skipped
 // offscreen content and must never turn a perp row's '/' change separator into
 // a spot identity. The independent catalog still validates the full identity.
-export function marketRowDOM(e) {
+export function marketRowDOM(e, {readStar,readSpotCoin} = {}) {
   const leaves = [...e.querySelectorAll("span")].filter(
     (n) => !n.querySelector("span") && n.textContent.trim(),
   );
   if (!leaves.length)
     throw Error(`Missing market name span: ${e.dataset.testid}`);
   const name = leaves[0].textContent.trim();
+  const favorite=readStar?readStar(e.querySelector('[data-testid="perp-already-favorite-icon-btn"] svg')):null;
+  if(readStar&&favorite===null)throw Error('Unreadable market-row favorite star');
   return {
     id: e.dataset.testid,
+    spotCoin:name.includes('/')&&readSpotCoin?readSpotCoin(e):null,
     name,
     text: e.innerText,
     spot: name.includes("/"),
@@ -58,10 +62,20 @@ export function marketRowDOM(e) {
       e.querySelector('[data-testid$="-dex-badge"]')?.textContent.trim() ??
       null,
     selected: e.classList.contains("_bg-bgHover"),
-    favorite:
-      e
-        .querySelector('[data-testid="perp-already-favorite-icon-btn"] svg')
-        ?.getAttribute("data-sentry-source-file")
-        ?.includes("/solid/") === true,
+    favorite,
   };
+}
+
+// Called only with the resolved committed row branch. This reads the actual
+// raw market identity, not a filtered list or a new expected value. Name,
+// testid, quote and raw coin are still joined against independent metadata.
+export function projectSpotRowCoin(start) {
+  const coins=new Set();
+  for(let f=start;f;f=f.return) {
+    const coin=f.memoizedProps?.spotUniverse?.name;
+    if(typeof coin==='string'&&coin)coins.add(coin);
+    if((f.type?.name||f.type?.displayName)==='BasePerpTokenSelectorContent')break;
+  }
+  if(coins.size!==1)throw Error('Unique committed raw spot row identity required');
+  return [...coins][0];
 }

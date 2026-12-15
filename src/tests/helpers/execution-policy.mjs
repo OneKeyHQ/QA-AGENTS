@@ -4,6 +4,20 @@ export function redactExecutionText(text) {
   return typeof text === 'string' ? text.replace(sensitiveAssignment, '$1[REDACTED]') : text;
 }
 
+// Failure evidence may contain nested transport metadata as well as text.
+export function redactExecutionValue(value, seen = new WeakSet()) {
+  if (typeof value === 'string') return redactExecutionText(value);
+  if (!value || typeof value !== 'object') return value;
+  if (seen.has(value)) return '[Circular]';
+  seen.add(value);
+  const result = Array.isArray(value) ? value.map(item => redactExecutionValue(item, seen))
+    : Object.fromEntries(Object.entries(value).map(([key, item]) => [key,
+      /^(?:password|walletPassword|mnemonic|seed|privateKey|authorization|accessToken|refreshToken|apiKey)$/iu.test(key)
+        ? '[REDACTED]' : redactExecutionValue(item, seen)]));
+  seen.delete(value);
+  return result;
+}
+
 // A failed cleanup invalidates the baseline for every later case in this queue.
 export function mustStopAfterResult(result) {
   return Boolean(result?.fatalRestore || result?.steps?.some(step =>

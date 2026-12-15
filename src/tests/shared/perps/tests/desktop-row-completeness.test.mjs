@@ -152,3 +152,11 @@ test('an assertion failure takes precedence over incomplete and missing rows', a
   assert.deepEqual(Array.from(result.rowResults, row => row.status), ['passed', 'skipped', 'failed']);
   assert.ok(result.errors.some(error => error.includes('independent expected value mismatch')));
 });
+
+test('public oracle sample error codes stay blocked across module boundaries; assertion errors still fail',async()=>{
+  for(const code of ['PERPS_SAMPLE_UNAVAILABLE','ERR_ASSERTION']) {
+    const result=await runRows(()=>[{ids:['oracle'],name:'oracle',check:async()=>{throw Object.assign(Error('oracle unavailable or actual mismatch'),{code});}}]);
+    assert.equal(result.status,code==='PERPS_SAMPLE_UNAVAILABLE'?'skipped':'failed');
+    assert.equal(result.rowResults[0].status,result.status);
+  }
+});

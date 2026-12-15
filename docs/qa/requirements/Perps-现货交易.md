@@ -70,7 +70,7 @@
   - 永续 USDC：从 `perpsActiveAccountSummaryAtom.totalRawUsd` 追加一行，`type: 'perps'`
 - **稳定币识别**：USDC / USDT / USDB 视为稳定币，不计算 PNL
 - **PNL 计算**：`pnl = totalBN × midPrice − entryNtlBN`；`pnlPercent = pnl / entryNtlBN × 100`
-- **价格源**：优先使用 USDC 报价对（`quoteName === 'USDC'`）的 `markPx`；否则取任一 quote 的 markPx
+- **价格源**：优先使用有效 USDC 报价对的标记价；使用其他报价币时，再乘该报价币兑 USDC 的标记价。USDC 按 1 计价，其他稳定币同样使用当前报价，不固定按 1 美元。持有币种、实时账户及快照共用估值口径。来源：[PR #15060](https://github.com/OneKeyHQ/app-monorepo/pull/15060)，规则见 §23；稳定币盈亏不展示的规则保留。
 - **Available**：`max(total − hold, 0)`
 - **排序**：USDC（统一账户合并条目）固定在列表最顶部，不参与价值排序；其他资产按价值（USDC 计价）从高到低排序；值相等时按 `total` 降序兜底
 - **零余额过滤**：`total == 0` 的 token 不显示
