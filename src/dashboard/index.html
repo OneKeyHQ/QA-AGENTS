@@ -374,6 +374,11 @@
     <button class="mt-btn active" id="mtBtnAndroid" data-mt="android" onclick="setMobileTarget('android')">Android</button>
     <button class="mt-btn" id="mtBtnIos" data-mt="ios" onclick="setMobileTarget('ios')">iOS</button>
   </div>
+  <div id="swapApiEnvPicker" style="display:none; margin-left:auto; gap:8px; align-items:center;">
+    <span class="platform-label" style="font-size:12px;">Swap 域名</span>
+    <button class="mt-btn" id="swapEnvBtnTest" onclick="setSwapApiEnv('test')" title="https://swap.onekeytest.com">测试</button>
+    <button class="mt-btn" id="swapEnvBtnProd" onclick="setSwapApiEnv('prod')" title="https://swap.onekeycn.com">生产</button>
+  </div>
 </div>
 
 <div class="api-filter-bar" id="apiFilterBar">
@@ -568,6 +573,8 @@ function switchPlatform(platform) {
     picker.style.display = platform === 'mobile' ? 'flex' : 'none';
     console.log('[dashboard] mobile target picker:', platform === 'mobile' ? 'shown' : 'hidden');
   }
+  const swapPicker = document.getElementById('swapApiEnvPicker');
+  if (swapPicker) swapPicker.style.display = platform === 'api' ? 'flex' : 'none';
   const apiBar = document.getElementById('apiFilterBar');
   if (apiBar) apiBar.style.display = platform === 'api' ? 'flex' : 'none';
   // Filter registry and reset selection
@@ -597,6 +604,34 @@ async function loadMobileTarget() {
     const { platform } = await r.json();
     document.getElementById('mtBtnAndroid').classList.toggle('active', platform === 'android');
     document.getElementById('mtBtnIos').classList.toggle('active', platform === 'ios');
+  } catch {}
+}
+
+function applySwapApiEnvUi(env) {
+  const testBtn = document.getElementById('swapEnvBtnTest');
+  const prodBtn = document.getElementById('swapEnvBtnProd');
+  if (testBtn) testBtn.classList.toggle('active', env === 'test');
+  if (prodBtn) prodBtn.classList.toggle('active', env === 'prod');
+}
+
+async function setSwapApiEnv(env) {
+  if (state === 'running') return;
+  applySwapApiEnvUi(env);
+  try {
+    await fetch('/api/swap-api-env', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ env }),
+    });
+    await pollCdpStatus();
+  } catch (e) { console.error('setSwapApiEnv failed:', e); }
+}
+
+async function loadSwapApiEnv() {
+  try {
+    const r = await fetch('/api/swap-api-env');
+    const { env } = await r.json();
+    applySwapApiEnvUi(env === 'prod' ? 'prod' : 'test');
   } catch {}
 }
 
@@ -741,9 +776,12 @@ async function fetchRegistry() {
     renderTree();
     setConnection(true);
     loadMobileTarget();   // restore mobile target picker state
+    loadSwapApiEnv();
     // Initial visibility — hide picker if landing on a non-mobile tab.
     const picker = document.getElementById('mobileTargetPicker');
     if (picker) picker.style.display = currentPlatform === 'mobile' ? 'flex' : 'none';
+    const swapPicker = document.getElementById('swapApiEnvPicker');
+    if (swapPicker) swapPicker.style.display = currentPlatform === 'api' ? 'flex' : 'none';
     const apiBar = document.getElementById('apiFilterBar');
     if (apiBar) apiBar.style.display = currentPlatform === 'api' ? 'flex' : 'none';
   } catch (e) {
@@ -817,10 +855,15 @@ function renderCdpStatus() {
 
   // Show status for the currently selected platform
   if (currentPlatform === 'api') {
+    const swapHost = String(cdpStatus.swapApiBase || 'https://swap.onekeytest.com')
+      .replace(/^https?:\/\//, '')
+      .replace(/\/$/, '');
+    const isProd = cdpStatus.swapApiEnv === 'prod' || /onekeycn\.com$/i.test(swapHost);
+    applySwapApiEnvUi(isProd ? 'prod' : 'test');
     dot.className = 'conn-dot connected';
     label.className = 'conn-label connected';
-    label.textContent = 'API swap.onekeytest.com';
-    label.title = 'Swap quote / build-tx 直连 swap.onekeytest.com';
+    label.textContent = (isProd ? 'API 生产 ' : 'API 测试 ') + swapHost;
+    label.title = 'Swap quote / build-tx 直连 ' + (cdpStatus.swapApiBase || swapHost);
     return;
   }
   const platformMap = { desktop: 'desktop', web: 'web', extension: 'extension', mobile: 'mobile' };

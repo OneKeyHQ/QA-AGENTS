@@ -20,7 +20,8 @@
     "check:pr-preview-skill": "node scripts/pr-preview/check-skill.mjs",
     "clean": "node scripts/clean.mjs",
     "test:api:swap": "node src/tests/api/swap/run.mjs",
-    "test:api:swap:smoke": "node src/tests/api/swap/run.mjs --suite smoke"
+    "test:api:swap:smoke": "node src/tests/api/swap/run.mjs --suite smoke",
+    "test:api:market": "node src/tests/api/market/run.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.95.1",

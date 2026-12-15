@@ -9,6 +9,49 @@ const PORT = 5050;
 const PROJECT_ROOT = resolve(import.meta.dirname, '..', '..');
 loadDotenv({ path: join(PROJECT_ROOT, '.env') });
 const SHARED_DIR = join(PROJECT_ROOT, 'shared');
+const SWAP_API_ENVS = {
+  test: 'https://swap.onekeytest.com',
+  prod: 'https://swap.onekeycn.com',
+} as const;
+const MARKET_API_ENVS = {
+  test: 'https://utility.onekeytest.com',
+  prod: 'https://utility.onekeycn.com',
+} as const;
+type SwapApiEnv = keyof typeof SWAP_API_ENVS;
+
+function classifySwapApiEnv(baseUrl?: string): SwapApiEnv {
+  const host = String(baseUrl || process.env.SWAP_API_BASE || SWAP_API_ENVS.test)
+    .replace(/\/$/, '')
+    .toLowerCase();
+  return host.includes('onekeycn.com') ? 'prod' : 'test';
+}
+
+function currentSwapApiBase(): string {
+  return SWAP_API_ENVS[classifySwapApiEnv()];
+}
+
+function currentMarketApiBase(): string {
+  return MARKET_API_ENVS[classifySwapApiEnv()];
+}
+
+function upsertEnvLine(text: string, key: string, value: string): string {
+  const line = `${key}=${value}`;
+  return new RegExp(`^${key}=`, 'm').test(text)
+    ? text.replace(new RegExp(`^${key}=.*$`, 'm'), line)
+    : `${text.replace(/\s*$/, '')}\n${line}\n`;
+}
+
+function persistSwapApiEnv(env: SwapApiEnv): string {
+  const base = SWAP_API_ENVS[env];
+  const marketBase = MARKET_API_ENVS[env];
+  process.env.SWAP_API_BASE = base;
+  process.env.MARKET_API_BASE = marketBase;
+  const envPath = join(PROJECT_ROOT, '.env');
+  const text = existsSync(envPath) ? readFileSync(envPath, 'utf-8') : '';
+  const next = upsertEnvLine(upsertEnvLine(text, 'SWAP_API_BASE', base), 'MARKET_API_BASE', marketBase);
+  writeFileSync(envPath, next, 'utf-8');
+  return base;
+}
 const RECORDINGS_DIR = join(PROJECT_ROOT, 'midscene_run', 'recordings');
 const HTML_PATH = join(import.meta.dirname, 'index.html');
 const RECORDER_HTML_PATH = join(import.meta.dirname, 'recorder.html');
@@ -208,8 +251,47 @@ const server = createServer(async (req, res) => {
         }
       }),
     );
+    const swapApiBase = currentSwapApiBase();
+    const marketApiBase = currentMarketApiBase();
     res.writeHead(200, { 'Content-Type': 'application/json', ...cors });
-    res.end(JSON.stringify(results));
+    res.end(JSON.stringify({
+      ...results,
+      swapApiBase,
+      marketApiBase,
+      swapApiEnv: classifySwapApiEnv(swapApiBase),
+    }));
+    return;
+  }
+
+  if (url.pathname === '/api/swap-api-env' && req.method === 'GET') {
+    const swapApiBase = currentSwapApiBase();
+    res.writeHead(200, { 'Content-Type': 'application/json', ...cors });
+    res.end(JSON.stringify({
+      env: classifySwapApiEnv(swapApiBase),
+      baseUrl: swapApiBase,
+      marketApiBase: currentMarketApiBase(),
+    }));
+    return;
+  }
+  if (url.pathname === '/api/swap-api-env' && req.method === 'POST') {
+    let body = '';
+    req.on('data', (c) => (body += c));
+    req.on('end', () => {
+      try {
+        const { env } = JSON.parse(body || '{}') as { env?: string };
+        if (env !== 'test' && env !== 'prod') {
+          res.writeHead(400, { 'Content-Type': 'application/json', ...cors });
+          res.end(JSON.stringify({ error: 'env must be test or prod' }));
+          return;
+        }
+        const baseUrl = persistSwapApiEnv(env);
+        res.writeHead(200, { 'Content-Type': 'application/json', ...cors });
+        res.end(JSON.stringify({ ok: true, env, baseUrl }));
+      } catch (e: any) {
+        res.writeHead(400, { 'Content-Type': 'application/json', ...cors });
+        res.end(JSON.stringify({ error: e.message }));
+      }
+    });
     return;
   }
 
