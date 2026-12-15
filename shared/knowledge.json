@@ -1,6 +1,6 @@
 {
   "version": "2.4.3",
-  "lastUpdated": "2026-12-11",
+  "lastUpdated": "2026-12-15",
   "categoryIndex": {
     "_description": "按类别索引，AI 先看这里快速定位相关条目，不用扫全文",
     "locator": "K-001,K-017,K-047,K-048,K-050,K-051,K-059,K-072,K-074,K-101,K-106,K-111,K-113,K-115,K-130,K-134,K-141,K-142,K-146,K-164,K-170,K-183,K-186,K-190,K-191,K-194,K-213,K-217,K-223,K-233,K-235,K-244,K-245,K-258,K-262,K-272,K-276,K-281,K-282,K-285,K-286,K-292,K-293,K-297,K-300,K-306,K-314,K-322,K-328,K-361,K-414,K-554,K-557,K-560,K-576",
@@ -4770,6 +4770,38 @@
       "confidence": 1,
       "pattern": "Jira 加粗完整网址末尾斜线须核对渲染正文",
       "details": "2026-12-11 同步 OK-25005 时，加粗的完整 HTTPS 地址以斜线结束，原始 HTML 回读正确，但渲染正文将星号吞入网址；改成加粗内显式链接仍有解析异常。保留域名加粗和草绿色 #36B37E，将 HTTPS 单列为明确断言后，原始及渲染正文逐块、逐格、编号和真实换行核对通过：22 条、6 表、9 处换行、6 处草绿色加粗。不得放宽比较或删除关键强调来绕过失败。MCP 瞬时传输错误不等于既有授权失效；服务恢复后先重试已有 MCP，不能要求用户重复登录；浏览器登录与 MCP 授权属于不同连接。"
+    },
+    {
+      "id": "K-589",
+      "category": "assertion",
+      "platform": "api",
+      "confidence": 0.95,
+      "pattern": "Market Utility 账户接口用 accountAddress，不是 address",
+      "details": "GET /utility/v2/market/account/token/transactions 与 /account/portfolio 的必填字段是 accountAddress。portfolio 还要求带 tokenAddress（主币传空字符串）。token/list 的热门列表用 type=trending，sortBy 只能是 mc/v24hUSD/v24hChangePercent/liquidity/priceChangePercent/tradeCount。详情响应包在 data.token 下。生产域名是 utility.onekeycn.com，跟 Swap 的测试/生产开关一起切 MARKET_API_BASE。"
+    },
+    {
+      "id": "K-590",
+      "category": "assertion",
+      "platform": "api",
+      "confidence": 0.95,
+      "pattern": "Market token/list 以 App curl 为准，limit=20 不限制 list.length",
+      "details": "GET /utility/v2/market/token/list 以 App 实际 curl 为准：page=1&limit=20&minLiquidity=5000&type=trending&timeFrame=4&currency=usd，不强制 sortBy。limit=20 时 list.length 仍可能 50~100，不能按 ≤20 断言。全链遍历用 Apifox 那 9 条 networkId；zkSync evm--324 实测 code=30009。只断言 data.list 非空、有 total、首条 ITokenInfo 核心字段。"
+    },
+    {
+      "id": "K-591",
+      "category": "assertion",
+      "platform": "api",
+      "confidence": 0.95,
+      "pattern": "Market /search 分 symbol 与合约两套遍历",
+      "details": "GET /utility/v2/market/search?query=。data 可能是数组或 {list}。symbol：btc/sol/eth/bnb 只校验非空列表；sui/pump/索拉拉/ASTER/哈基米 必须命中指定 address（1¥ 已从 symbol 遍历去掉）。合约搜索 query 即合约，结果 address/tokenAddress 须等于自身。中文 query 要用 encodeURIComponent。"
+    },
+    {
+      "id": "K-592",
+      "category": "assertion",
+      "platform": "api",
+      "confidence": 0.9,
+      "pattern": "Market 详情/持仓榜按 token 列表 9 链各测一个 token",
+      "details": "MARKET_NETWORK_TOKENS 与 TOKEN_LIST_NETWORKS 对齐：sol TRUMP、BSC ASTER、eth SHIB、polygon WMATIC、base AERO、arb AAVE、avax JOE、op VELO、sui 0x2::sui::SUI。detail 断言 data.token 的 name/symbol/address/price。top-holders 只跑 sol/bsc/eth/base；list 缺失或为空用 MarketSkipError 标 skipped，不 fail。"
     }
   ]
 }

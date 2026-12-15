@@ -658,6 +658,21 @@
   - 当前网络 / 钱包不支持 Swap
   - 当前代币不支持 Pro Mode，提示用户回到 `Swap` 或 `Bridge`
 
+### 5.13 Swap TWAP 拆单（CoW TWAP）
+
+- 需求 [OK-65183](https://onekeyhq.atlassian.net/browse/OK-65183)，稿 [Figma node 27088-52698](https://www.figma.com/design/S2GLhYwpGWI9Z5BFXvbPgX/?node-id=27088-52698) 圈出的 TWAP 区域；配套 `docs/qa/requirements/Swap-TWAP.md`、用例 `docs/qa/testcases/cases/swap/2026-12-07_Swap-TWAP测试.md`。
+- Trade 顶部分类提供独立 **TWAP** Tab。限价与拆单并存，**不得用 TWAP 替换 Limit**。画板「1 合并 Limit」不在本条展开。
+- 渠道固定 CoW Swap TWAP；仅同链 `Ethereum / Base / Arbitrum`。未命中渠道或不支持网络时保持禁用 / 空态，不进入可下单态。
+- 用户设定总金额、拆分份数、时间间隔（总时长）；单份时长 = 总时长 ÷ 份数（只读）；每份卖出 / 每份买入只读均分。保护价与保护比例按稿校验。
+- 源币以 ERC20 为准；主币 From 按稿包装或拦截。未授权先授权，授权后保留表单参数。
+- 确认页、列表、详情同步：交易对、总量、份数、总时长 / 单份时长、保护价、每份数量、渠道、**partner fee 按份收取**。
+- 列表区分 Open 与 Order history；父单可展开各份。需展示下一份余额 / 授权不足、某份跳过及原因。
+- 取消、暂停、一键停止只作用于剩余未执行份；已成交份不回滚。
+- 保护价过宽按稿提示后才允许继续或拦截。
+- **C5a** 普通暂停：禁止新建，已有订单继续执行。**C5b** 安全事件：禁止新建，按稿停止功能并提示 revoke。
+- 不套用 Perps / Hyperliquid TWAP 规则。
+- HW 下单须在设备上展示可核对的 TWAP 关键字段（总量、份数、时长、保护价、合约 / 订单类型），与 App 确认页一致。
+
 ---
 
 ## 🌐 多链测试覆盖规则
@@ -1514,6 +1529,9 @@ Swap 支持将兑换后的代币发送到**自定义接收地址**（而非当�
 ---
 
 ## 📅 变更记录
+
+### 2026-12-07
+- 新增 §5.13 Swap TWAP 拆单：Trade 独立 TWAP Tab，渠道 CoW，同链 Ethereum / Base / Arbitrum；总量 / 份数 / 总时长 / 保护价；partner fee 按份；取消 / 暂停 / 一键停止；C5a / C5b 暂停新建。配套需求 `docs/qa/requirements/Swap-TWAP.md`、用例 `docs/qa/testcases/cases/swap/2026-12-07_Swap-TWAP测试.md`。本批不覆盖画板「1 合并 Limit」。
 
 ### 2026-11-24
 - 新增 §4.5 BTC 交易 Live Activity：iOS 原生 BTC 订单灵动岛 / 锁屏；广播成功后创建；ETA、95% 进度、Almost done、退款反向箭头与终态图标。配套需求 `docs/qa/requirements/Swap-BTC交易灵动岛.md`、用例 `docs/qa/testcases/cases/swap/2026-11-24_Swap-BTC交易灵动岛.md`。

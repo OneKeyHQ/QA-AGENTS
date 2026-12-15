@@ -156,6 +156,7 @@
 - 风控：高滑点提醒、合约风险提示、最小收到保护
 - Gas 赞助申请：后台渠道配置 + 无授权 + 非自定义 RPC；获批展示「Gas 赞助」
 - Dust Sweep：钱包内小额代币批量兑成链 gas token；需二次确认的单笔情形批量一律跳过
+- TWAP：Trade 独立 Tab，CoW 同链拆单（总量 / 份数 / 间隔）；不替换 Limit；安全暂停见 `docs/qa/requirements/Swap-TWAP.md`
 - BTC Live Activity：iOS 原生 BTC Swap/Bridge 在广播成功后展示灵动岛 / 锁屏进度；Android 不实现
 - **详细规则**：`docs/qa/rules/swap-rules.md`
 - **网络特性**：`docs/qa/rules/swap-network-features.md`
