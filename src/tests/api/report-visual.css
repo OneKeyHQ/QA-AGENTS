@@ -1,0 +1,117 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f4f6f7,#151919);
+  --paper: light-dark(#fff,#202525);
+  --ink: light-dark(#18252b,#f0f5f4);
+  --dim: light-dark(#5f6f78,#adbfbe);
+  --line: light-dark(#e6edee,#374342);
+  --green: light-dark(#10a47c,#47cdaa);
+  --amber: light-dark(#f4b24f,#ffc966);
+  --red: light-dark(#e55558,#ff8585);
+  --grey: light-dark(#8b99ad,#adb3bd);
+  font: 15px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background: var(--bg);
+}
+* { box-sizing: border-box }
+.deposit td:last-child { text-align: left; width: 53% }
+.deposit td { vertical-align: top; white-space: normal }
+body, h1, h2, p, ul { margin: 0 }
+main { max-width: 960px; margin: 4vw auto; background: var(--paper); border-radius: 20px; overflow-wrap: anywhere }
+article { padding: 36px 40px 26px; background: var(--paper); border-radius: inherit }
+header, header div, .meta, footer, .distribution, .notice { display: flex; align-items: center; gap: 14px }
+header, .meta, .distribution { justify-content: space-between }
+header div, .meta, footer { flex-wrap: wrap }
+h1 { font-size: 27px; letter-spacing: -.03em }
+h2 { font-size: 17px; font-weight: 600; margin-bottom: 20px }
+.brand { flex: none; white-space: nowrap; font-size: 21px; font-weight: 750; letter-spacing: -.04em }
+.env { padding: 3px 10px; border-radius: 6px; font-size: 13px; color: light-dark(#087456,#8ae9c9); background: color-mix(in srgb,var(--green) 10%,transparent) }
+.meta, footer { gap: 4px 18px; color: var(--dim); font-size: 14px }
+.meta { margin: 8px 0 0; padding-bottom: 22px; border-bottom: 1px solid var(--line) }
+.charts { display: grid; grid-template-columns: 1fr 1.08fr; gap: 36px; padding: 28px 0 }
+.charts section { min-width: 0 }
+.ring { width: 51%; max-width: 204px; position: relative }
+.ring svg { display: block; transform: rotate(-90deg); fill: none; stroke-width: 13; width: 100% }
+.ring circle { stroke: var(--color,var(--line)) }
+.ring div { position: absolute; inset: 0; display: grid; place-content: center; text-align: center }
+.ring b { font-size: 42px; letter-spacing: -.04em; line-height: 1.18 }
+.ring span, .legend span, .reasons p { color: var(--dim); font-size: 14px }
+.passed { --color: var(--green) }
+.skipped { --color: var(--amber) }
+.failed { --color: var(--red) }
+.blocked { --color: var(--grey) }
+ul { list-style: none; padding: 0; display: grid }
+.legend { width: 43%; gap: 15px }
+.legend li { display: grid; grid-template-columns: 10px auto 1fr 53px; gap: 9px; align-items: center }
+.legend i { background: var(--color); border-radius: 50%; width: 10px; height: 10px }
+.legend strong, .legend span, .reasons strong { text-align: right }
+.legend strong { font-size: 18px; font-weight: 600 }
+.reasons { padding-left: 36px; border-left: 1px solid var(--line) }
+.reasons ul { gap: 12px }
+.reasons li { display: grid; grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr) 34px; column-gap: 12px; align-items: center }
+.reasons li div { background: color-mix(in srgb,var(--line) 68%,transparent); height: 8px; border-radius: 4px }
+.reasons i { display: block; background: var(--amber); border-radius: inherit; height: 100% }
+.notice, .alert { border-radius: 10px; padding: 15px 18px; background: color-mix(in srgb,var(--color,var(--amber)) 9%,transparent) }
+.alert, .notice + .notice { margin-top: 14px }
+.notice b { flex-shrink: 0; color: color-mix(in srgb,var(--color) 68%,var(--ink)) }
+footer { margin-top: 20px; justify-content: center; gap: 4px 0 }
+footer span + span::before { content: '·'; padding: 0 14px }
+details { margin: 0 40px; border-top: 1px solid var(--line); font-size: 14px }
+details[open] { padding-bottom: 20px }
+summary { color: var(--dim); cursor: pointer; padding: 16px 0 }
+.failures > summary { color: color-mix(in srgb,var(--red) 68%,var(--ink)); font-weight: 600 }
+.failure-case { margin: 0; overflow-wrap: anywhere }
+.failure-case > summary { color: var(--ink); padding: 13px 0 }
+.failure-case dl { margin: 0 0 14px; display: grid; grid-template-columns: auto minmax(0,1fr); gap: 6px 16px }
+.failure-case dt, .trace-note, .failure-trace h4 { color: var(--dim) }
+.failure-case dd { margin: 0; white-space: pre-wrap }
+.failure-trace + .failure-trace { border-top: 1px solid var(--line); margin-top: 18px }
+.failure-trace h4 { margin: 14px 0 5px; font-size: 13px; font-weight: 500 }
+.failure-trace code { font: 13px/1.65 ui-monospace, monospace; overflow-wrap: anywhere }
+.failure-trace pre { margin: 0; padding: 12px 14px; background: var(--bg); border-radius: 8px;
+  white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2; unicode-bidi: plaintext }
+.trace-note { margin-top: 8px; font-size: 13px }
+table { width: 100%; border-collapse: collapse }
+th, td { padding: 7px 2px; text-align: right; border-bottom: 1px solid var(--line) }
+th:first-child { text-align: left }
+h3 { margin: 20px 0 6px; font-size: 15px }
+@media (max-width: 920px) {
+  main { margin: 0; border-radius: 0 }
+  article { padding: 24px }
+  details { margin: 0 24px }
+  .charts { gap: 18px }
+  .reasons { padding-left: 18px }
+  .reasons li { grid-template-columns: minmax(0, 1.65fr) 1fr 26px; gap: 6px; font-size: 14px }
+  .legend { width: 48%; gap: 12px }
+  .legend li { gap: 6px; font-size: 14px }
+  .ring { width: 48% }
+}
+@media (max-width: 735px) {
+  article { padding: 22px 18px }
+  header { align-items: baseline }
+  header div { gap: 6px 10px }
+  h1 { font-size: 22px }
+  .brand { font-size: 16px }
+  .env, .meta, footer { font-size: 12px }
+  .meta, .notice, footer { align-items: flex-start; flex-direction: column; gap: 5px }
+  .charts { grid-template-columns: 1fr; gap: 24px; padding: 20px 0 }
+  .distribution { justify-content: space-evenly; gap: 10px }
+  .legend { min-width: 136px; max-width: 185px }
+  .legend li { grid-template-columns: 8px auto 1fr 45px }
+  .legend i { width: 8px; height: 8px }
+  .legend strong { font-size: 16px }
+  .ring b { font-size: 31px }
+  .legend span, .ring span { font-size: 12px }
+  h2 { margin-bottom: 14px }
+  .reasons { border: 0; padding: 0 }
+  footer span + span::before { content: none }
+  details { margin: 0 18px }
+  table { table-layout: fixed; font-size: 12px }
+  th:first-child { width: 39% }
+}
+@media print {
+  :root { color-scheme: light; print-color-adjust: exact }
+  main { margin: 0 }
+  details:not([open]) { display: none }
+}

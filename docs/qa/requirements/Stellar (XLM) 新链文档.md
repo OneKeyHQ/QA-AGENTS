@@ -76,7 +76,7 @@ Memo (备注) 逻辑：
 
 转出 Contract Token：
 
-前置条件：无特殊要求（无需对方激活）。
+接收方无需建立该 Contract Token 的 Trustline。以已存在的收款账户验证，Asset 包装按底层 Asset 规则处理。
 
 3.3 手续费 (Fees)
 普通交易：费用极低（默认约 100 stroops）。
@@ -94,24 +94,26 @@ Token 占用：
 
 每激活（Add Trustline）一个 Stellar Asset Token，必须锁定 0.5 XLM。
 
-示例：账户持有 10 个 Asset Token，则有 5 XLM 被锁定不可转出。
+按[账户储备金说明](https://onekeyhq.atlassian.net/wiki/spaces/ONEKEY/pages/1531904048)，无其他占用和代付时，10 条 Trustline 额外占用 5 XLM，含基础保留共 6 XLM。以仍生效的 Trustline 计数，代币转空后检查该条是否仍存在。
+
+XLM 转账 Max 从可用额中扣除尚未预留的本笔费用。总额中已扣出的保留额不再从可用额扣减。按链上实际转出额和实扣费用核对剩余总额。
 
 激活测试：
 
 在 App 内点击“添加/激活” Asset Token。
 
-未激活过：发起一笔链上交易（扣 Gas），成功后占用 0.5 XLM 额度。
+未激活过：可用余额须覆盖新增的 0.5 XLM 和本笔手续费。激活后总余额仅扣实付费用，可用余额还减少 0.5 XLM。
 
-已激活过：直接显示成功。
+已激活过：直接显示已激活，不重复签名、扣费或占用额度。
 
 5. 硬件钱包支持 (Hardware)
-请针对所有型号硬件进行回归测试。
+按型号、App 版本、固件分别核实适用范围。下表为 App 内置入口，网页 Aqua Swap 见第 6 节。
 
 功能	支持情况	备注
 XLM 转账	✅ 支持	
 Asset Token 转账	✅ 支持	
 Contract Token 转账	❌ 不支持	需验证是否有正确报错或屏蔽
-Swap	❌ 不支持	
+App 内置 Swap	❌ 不支持
 Soroban Token	❌ 不支持	图表里标记 Soroban 的即为 Contract Token
 
 Export to Sheets
@@ -129,7 +131,9 @@ Export to Sheets
 
 进行连接、签名、Swap 交易测试。
 
-注意：Swap 功能目前在 App 原生端不支持，只能通过 dApp 网页进行。
+按[接入检查清单第 7、8 项](https://onekeyhq.atlassian.net/wiki/spaces/ONEKEY/pages/1572241409)区分 App 内置 Swap 和网页 Aqua。硬件合约调用的验收范围按后续 [OK-52943](https://onekeyhq.atlassian.net/browse/OK-52943) 与 [OK-34728](https://onekeyhq.atlassian.net/browse/OK-34728) 更新，限 `aqua.network/swap` 专项。按 [Classic 1S](https://onekeyhq.atlassian.net/browse/OK-52968)、[Pro](https://onekeyhq.atlassian.net/browse/OK-52969) 各自固件任务核实版本，不以任务存在推定全部型号或版本已支持。
+
+支持该调用的硬件组合覆盖 XLM 与 Asset 双向兑换、拒签和 XLM Max。设备盲签核对 Swap 类型、合约地址与请求一致、内容排版清晰。拒签不提交。仅签名不代表成交，广播后核对链上结果、实际到账、费用及合约交互历史。该范围不扩大到直接发送 Contract Token 或任意 DApp 调用。
 
 7. 账号与私钥测试
 私钥导出：

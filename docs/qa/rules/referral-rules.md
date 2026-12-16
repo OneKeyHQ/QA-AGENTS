@@ -6,6 +6,8 @@
 
 ## 1. 模块概述
 
+[按业务合并和更新规则](qa-workflow-rules.md#用户纠正自动沉淀机制强制)。销售码、BTC 兑换码、硬件奖励与合约返佣按各自的功能章节维护，保留既有 REF 编号。
+
 返佣模块包含以下核心功能：
 - 返佣绑定与生效
 - 返佣累计与结算
@@ -18,6 +20,8 @@
 - DeFi 奖励（见 §6.8）
 - 福利中心（见 §6.7）
 - 封禁与解封（见 §6.9）
+
+`API-REBATE-001` 仅核对公开健康接口的业务结果。服务可用不能证明绑定、奖励、结算或发放已通过。
 
 ---
 
@@ -41,18 +45,13 @@
 |---------|----------|--------|
 | REF-010 | 输入框为空时，Redeem 按钮必须置灰不可点击 | P0 |
 | REF-011 | 输入框有内容时，Redeem 按钮可点击 | P0 |
-| REF-012 | 无效/不存在的兑换码提示 `Whoops! Invalid redemption code` | P0 |
 | REF-013 | 网络请求超时显示加载失败，提供重试按钮 | P1 |
 | REF-014 | 输入框支持粘贴兑换码 | P1 |
 | REF-015 | 输入框前后空格自动 Trim | P2 |
 
 #### 2.1.3 业务前置条件校验
 
-| 规则 ID | 规则描述 | 优先级 |
-|---------|----------|--------|
-| REF-020 | 用户已有返佣记录提示 `Redemption code is for new OneKey ID only` | P0 |
-| REF-021 | 用户已是黄金或更高级别提示 `Your account isn't eligible for this code` | P0 |
-| REF-022 | 用户已使用过销售码提示 `You've already redeemed a similar reward` | P0 |
+按 [§2.2](#22-销售码错误码映射表) 的账户与销售码条件核对 REF-020 至 REF-022。只对销售码适用，BTC 兑换码见 §2.5。
 
 #### 2.1.4 兑换成功流程
 
@@ -76,37 +75,24 @@
 
 ---
 
-## 3. 错误码映射表
+<a id="3-错误码映射表"></a>
 
-| 错误码 Key | 用户提示文案 | 触发场景 |
-|------------|--------------|----------|
-| redemption::invalid_code_error | Whoops! Invalid redemption code | 无效/不存在的兑换码 |
-| redemption::error_old_account | Redemption code is for new OneKey ID only | 用户已有返佣记录 |
-| redemption::error_not_eligible | Your account isn't eligible for this code | 用户已是黄金或更高级别 |
-| redemption::error_already_reedem | You've already redeemed a similar reward | 用户已使用过销售码 |
+### 2.2 销售码错误码映射表
 
----
+| 规则 ID | 适用条件 | 错误码 Key | 用户提示文案 | 优先级 |
+| --- | --- | --- | --- | --- |
+| REF-012 | 码不存在或已禁用 | redemption::invalid_code_error | Whoops! Invalid redemption code | P0 |
+| REF-020 | 用户已有返佣记录 | redemption::error_old_account | Redemption code is for new OneKey ID only | P0 |
+| REF-021 | 用户已是黄金或更高级别 | redemption::error_not_eligible | Your account isn't eligible for this code | P0 |
+| REF-022 | 用户已使用过同类销售码 | redemption::error_already_reedem | You've already redeemed a similar reward | P0 |
 
-## 4. 测试数据准备
+<a id="4-测试数据准备"></a>
+<a id="41-账户类型"></a>
+<a id="42-兑换码类型"></a>
 
-### 4.1 账户类型
+### 2.3 销售码测试数据准备
 
-| 账户类型 | 说明 | 用途 |
-|----------|------|------|
-| 新注册账户 | 无返佣记录，未使用过销售码 | 正向流程测试 |
-| 已有返佣记录账户 | 有返佣历史 | 验证 `error_old_account` |
-| 黄金及以上级别账户 | 已是高级别 | 验证 `error_not_eligible` |
-| 已使用过销售码账户 | 已兑换过同类福利 | 验证 `error_already_reedem` |
-
-### 4.2 兑换码类型
-
-| 兑换码类型 | 说明 | 用途 |
-|------------|------|------|
-| 有效兑换码 | 未被禁用、未过期 | 正向流程测试 |
-| 无效兑换码 | 不存在的码 | 验证 `invalid_code_error` |
-| 已禁用兑换码 | 被后台禁用的码 | 验证 `invalid_code_error` |
-
----
+正向使用无返佣记录、未使用过销售码的新注册账户和未禁用、未过期的有效销售码。负向按 §2.2 每次只改变一项条件。其他返佣样本见 §7。
 
 ## 2.5 BTC 兑换码（OneKey BTC Reward）功能规则
 
@@ -626,6 +612,7 @@ REF-HOME-016～020 的当前首页口径依据 OK-68859 / PR #15092（2026-12-10
 
 | 日期 | 版本 | 变更内容 |
 |------|------|----------|
+| 2026-12-16 | — | 销售码错误码与样本归入 §2，保留硬件奖励 §3 和合约返佣 §4。 |
 | 2026-01-16 | v1.0 | 新增销售码追踪功能测试规则 |
 | 2026-02-09 | v2.0 | 新增硬件销售奖励、链上奖励：合约（Perps）、通用 Header 规则 |
 | 2026-02-09 | v2.1 | 更新硬件等级返佣比例：铜 10%、银 15%、金 18%、钻 20% |

@@ -1,5 +1,7 @@
 /** Samples from Apifox Market v2 export + well-known natives for Kline examples. */
 
+const JOE_ADDRESS = '0x6e84a6216eA6dACC71eE8E6b0a5B7322EEbC0fDd';
+
 export const TRUMP = {
   symbol: 'TRUMP',
   tokenAddress: '6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN',
@@ -58,7 +60,7 @@ export const MARKET_NETWORK_TOKENS = [
   { label: 'Polygon', networkId: 'evm--137', symbol: 'WMATIC', tokenAddress: '0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270' },
   { label: 'Base', networkId: 'evm--8453', symbol: 'AERO', tokenAddress: '0x940181a94A35A4569E4529A3CDfB74e38FD98631' },
   { label: 'Arbitrum', networkId: 'evm--42161', symbol: 'AAVE', tokenAddress: '0xba5DdD1f9d7F570dc94a51479a000E3BCE967196' },
-  { label: 'Avalanche', networkId: 'evm--43114', symbol: 'JOE', tokenAddress: '0x6e84fCa917BdE20F05d271018b4C9B7B5290FF18' },
+  { label: 'Avalanche', networkId: 'evm--43114', symbol: 'JOE', tokenAddress: JOE_ADDRESS },
   { label: 'Optimism', networkId: 'evm--10', symbol: 'VELO', tokenAddress: '0x9560e827aF36c94D2Ac33a39bCE1Fe78631088Db' },
   { label: 'Sui', networkId: 'sui--mainnet', symbol: 'SUI', tokenAddress: '0x2::sui::SUI' },
 ];
@@ -141,7 +143,7 @@ export const KLINE_TOKENS = [
   { name: 'Base-ETH', pair: 'ETH/ETH', network: 'evm--8453', tokenAddress: '0x4200000000000000000000000000000000000006', interval: '1H' },
   { name: 'Arbitrum-AAVE', pair: 'AAVE/ETH', network: 'evm--42161', tokenAddress: '0xba5DdD1f9d7F570dc94a51479a000E3BCE967196', interval: '1H' },
   { name: 'Arbitrum-ETH', pair: 'ETH/ETH', network: 'evm--42161', tokenAddress: '0x82aF49447D8a07e3bd95BD0d56f35241523fBab1', interval: '1H' },
-  { name: 'Avalanche-JOE', pair: 'JOE/AVAX', network: 'evm--43114', tokenAddress: '0x6e84fCa917BdE20F05d271018b4C9B7B5290FF18', interval: '1H' },
+  { name: 'Avalanche-JOE', pair: 'JOE/AVAX', network: 'evm--43114', tokenAddress: JOE_ADDRESS, interval: '1H' },
   { name: 'Avalanche-AVAX', pair: 'AVAX/AVAX', network: 'evm--43114', tokenAddress: '0xB31f66AA3C1e785363F0875A1B74E27b85FD66c7', interval: '1H' },
   { name: 'Optimism-VELO', pair: 'VELO/ETH', network: 'evm--10', tokenAddress: '0x9560e827aF36c94D2Ac33a39bCE1Fe78631088Db', interval: '1H' },
   { name: 'Optimism-ETH', pair: 'ETH/ETH', network: 'evm--10', tokenAddress: '0x4200000000000000000000000000000000000006', interval: '1H' },

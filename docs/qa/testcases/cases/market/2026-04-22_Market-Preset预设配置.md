@@ -144,7 +144,7 @@
 | ❗️❗️P0❗️❗️ | 1. Ethereum 的 P1 Priority fee = Custom 5 Gwei（Tier A，Gwei 单位）<br>2. Solana 的 P1 Priority fee = Custom 0.01 SOL（Tier A，SOL 单位） | 1. 在 Ethereum 与 Solana 代币详情之间来回切换 | 1. Ethereum 下 P1 单位 = Gwei、值 = 5<br>2. Solana 下 P1 单位 = SOL、值 = 0.01<br>3. 数值与单位互不污染 |
 | ❗️❗️P0❗️❗️ | 1. Solana 下 P1 已配置 Priority fee = Custom 0.01 SOL | 1. 切换到 SUI 代币详情（Tier B，Priority fee 不支持） | 1. P1 Slippage 按 SUI 能力渲染（可配）<br>2. P1 Priority fee 区域退回 `Auto` 只读<br>3. Solana 侧已存的 Custom 值**不被删除**（切回 Solana 时仍可见 0.01 SOL） |
 | ❗️❗️P0❗️❗️ | 1. Solana 下 P1 已配置完整自定义（Slippage + Priority fee） | 1. 切换到 Dashboard 未打开网络（Tier C） | 1. Slippage 与 Priority fee 均退回 `Auto` 只读<br>2. 底部按钮仅显示 OK<br>3. 切回 Solana 时，P1 仍显示已保存的自定义值 |
-| ❗️❗️P0❗️❗️ | 1. Ethereum 下 P1 已配置 Custom Slippage 0.5 | 1. 同账户下打开以下入口并查看 P1：<br>- Desktop 交易面板<br>- 移动端 Market Detail<br>- Swap Pro - Market | 1. 三个入口下 Ethereum 的 P1 Buy Slippage 均 = Custom 0.5<br>2. 任一入口修改并 Confirm 后，其他入口打开时即时同步（同一网络共享一份） |
+| ❗️❗️P0❗️❗️ | 1. Ethereum 下 P1 已配置 Custom Slippage 0.5 | 1. 在同一账户下分别打开 Desktop 交易面板、移动端 Market Detail、Swap Pro - Market<br>2. 在三个入口分别查看 P1 | 1. 三个入口下 Ethereum 的 P1 Buy Slippage 均 = Custom 0.5<br>2. 任一入口修改并 Confirm 后，其他入口打开时即时同步（同一网络共享一份） |
 | P1 | 1. 同一网络（Ethereum）下 P1 已自定义<br>2. 在 Ethereum 下点击 Reset | 1. 点击当前档位的 Reset | 1. Ethereum 下 P1 回到默认值<br>2. Solana 等其他网络下的 P1 自定义不受影响 |
 
 ---
@@ -167,22 +167,6 @@
 | P1 | 1. 非 SOL / EVM 的 Custom 单位从交易确认页读取<br>2. 交易确认页估算尚未就绪 | 1. 打开 Edit presets<br>2. 切换 Priority fee 到 Custom | 1. 单位占位符显示 loading 或回退为 `Auto`<br>2. 估算就绪后单位刷新为实际值 |
 | P1 | 1. 弹窗打开时，Dashboard 配置被后台更新 | 1. 关闭弹窗后再次打开 | 1. Slippage / Priority fee 的可用档位与能力标记按 Dashboard 下发的最新配置展示<br>2. 已自定义的 P1 / P2 / P3 在能力仍然允许时保留；能力收紧时（例如从 Tier A 收紧到 Tier B）Priority fee 显示为 `Auto` 只读 |
 | P2 | 1. Slippage Custom 输入框聚焦状态下切换档位 Tab（P1 → P2） | 1. 在输入中途切换 Tab | 1. 未 Confirm 的输入不保存<br>2. 切回 P1 后恢复切换前的已保存值 |
-
----
-
-## 产品体验建议（QA 视角）
-
-> 以下建议基于测试体验，非功能缺陷，供产品/设计参考。
-
-### 易用性
-- 【建议】P1 / P2 / P3 被自定义后，在档位切换器上加视觉角标（如小圆点）并在弹窗内标注「已自定义」，便于用户快速辨识哪些档位已被自己修改。
-- 【建议】Tier B（SUI / TRON / APT）下 Priority fee 只读 `Auto` 的右侧可加一个问号 Tooltip，解释「该网络当前不支持自定义优先费」，避免用户误以为是 UI Bug。
-
-### 操作效率
-- 【建议】Priority fee 的 Market / Fast / Turbo 档位可同时展示该档的实时估算数值（而非仅文字标签），帮助用户在不进入确认页前就对比档位差异。
-
-### 信息层级
-- 【建议】Custom 单位在 SOL / Gwei 固定单位网络可直接硬编码展示，在其他网络走交易确认页动态读取；当读取未就绪时统一用占位符避免出现单位缺失的视觉跳动。
 
 ---
 

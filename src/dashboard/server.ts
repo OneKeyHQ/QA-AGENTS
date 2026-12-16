@@ -3,55 +3,15 @@ import { createServer } from 'node:http';
 import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve, extname } from 'node:path';
 import { getTestRegistry } from './test-registry.js';
-import { startRun, stopRun, resumeRun, restartRun, resetRun, getState, onEvent, type RunEvent } from './test-executor.js';
+import { startRun, startApiRun, getApiEvidence, stopRun, resumeRun, restartRun, resetRun, getState, isRunActive, onEvent, isReadOnlySelection, type RunEvent } from './test-executor.js';
+import { createApiPlanner } from './api-plan.js';
+import { apiRevision, apiSource } from './api-source.js';
+import { fileURLToPath } from 'node:url';
 
 const PORT = 5050;
 const PROJECT_ROOT = resolve(import.meta.dirname, '..', '..');
 loadDotenv({ path: join(PROJECT_ROOT, '.env') });
 const SHARED_DIR = join(PROJECT_ROOT, 'shared');
-const SWAP_API_ENVS = {
-  test: 'https://swap.onekeytest.com',
-  prod: 'https://swap.onekeycn.com',
-} as const;
-const MARKET_API_ENVS = {
-  test: 'https://utility.onekeytest.com',
-  prod: 'https://utility.onekeycn.com',
-} as const;
-type SwapApiEnv = keyof typeof SWAP_API_ENVS;
-
-function classifySwapApiEnv(baseUrl?: string): SwapApiEnv {
-  const host = String(baseUrl || process.env.SWAP_API_BASE || SWAP_API_ENVS.test)
-    .replace(/\/$/, '')
-    .toLowerCase();
-  return host.includes('onekeycn.com') ? 'prod' : 'test';
-}
-
-function currentSwapApiBase(): string {
-  return SWAP_API_ENVS[classifySwapApiEnv()];
-}
-
-function currentMarketApiBase(): string {
-  return MARKET_API_ENVS[classifySwapApiEnv()];
-}
-
-function upsertEnvLine(text: string, key: string, value: string): string {
-  const line = `${key}=${value}`;
-  return new RegExp(`^${key}=`, 'm').test(text)
-    ? text.replace(new RegExp(`^${key}=.*$`, 'm'), line)
-    : `${text.replace(/\s*$/, '')}\n${line}\n`;
-}
-
-function persistSwapApiEnv(env: SwapApiEnv): string {
-  const base = SWAP_API_ENVS[env];
-  const marketBase = MARKET_API_ENVS[env];
-  process.env.SWAP_API_BASE = base;
-  process.env.MARKET_API_BASE = marketBase;
-  const envPath = join(PROJECT_ROOT, '.env');
-  const text = existsSync(envPath) ? readFileSync(envPath, 'utf-8') : '';
-  const next = upsertEnvLine(upsertEnvLine(text, 'SWAP_API_BASE', base), 'MARKET_API_BASE', marketBase);
-  writeFileSync(envPath, next, 'utf-8');
-  return base;
-}
 const RECORDINGS_DIR = join(PROJECT_ROOT, 'midscene_run', 'recordings');
 const HTML_PATH = join(import.meta.dirname, 'index.html');
 const RECORDER_HTML_PATH = join(import.meta.dirname, 'recorder.html');
@@ -147,6 +107,9 @@ function normalizeChecklist(input: any, existing?: Checklist): Checklist | { err
   const platform = typeof input?.platform === 'string' ? input.platform : '';
   if (!VALID_PLATFORMS.has(platform)) return { error: `platform must be one of ${[...VALID_PLATFORMS].join(', ')}` };
   const items = Array.isArray(input?.items) ? input.items.map(normalizeChecklistItem).filter((it: ChecklistItem) => it.label) : [];
+  if (items.some((item:ChecklistItem)=>item.caseIds.some(id=>/^API-PERPS-02[01]$/.test(id)))) {
+    return {error:'Perps 充值操作不可加入只读清单'};
+  }
   const now = new Date().toISOString();
   const id = (typeof input?.id === 'string' && input.id.trim()) ? input.id.trim() : slugify(name);
   return {
@@ -211,6 +174,40 @@ function buildAPIResponse() {
 // Registry cache — null means needs refresh. Reset on each server start.
 let registryCache: Awaited<ReturnType<typeof getTestRegistry>> | null = null;
 
+type ApiSnapshot = {
+  version:string;
+  groups:Awaited<ReturnType<typeof getTestRegistry>>;
+  planner:Awaited<ReturnType<typeof createApiPlanner>>;
+};
+let snapshot:ApiSnapshot | undefined;
+let loading:Promise<ApiSnapshot> | undefined;
+async function loadSnapshot():Promise<ApiSnapshot> {
+  const source=apiSource();
+  if (snapshot?.version===source.version) return snapshot;
+  // Invalidate the previous preview even if the replacement fails validation.
+  snapshot=undefined;
+  const groups=await getTestRegistry('api',source);
+  const planner=await createApiPlanner(groups,source);
+  if (apiRevision()!==source.revision) throw new Error('接口用例正在更新，请重新预览');
+  registryCache=null;
+  return snapshot={groups,planner,version:source.version};
+}
+
+async function currentPlanner() {
+  // Never replace the request handlers or in-memory evidence of a live run.
+  if (snapshot && isRunActive()) return snapshot;
+  loading ??= loadSnapshot().finally(()=>{loading=undefined;});
+  return loading;
+}
+
+function localRequest(req:import('node:http').IncomingMessage) {
+  const host=req.headers.host;
+  return !!host && /^(localhost|127\.0\.0\.1|\[::1\]):\d+$/.test(host) &&
+    ['::1','127.0.0.1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress??'') &&
+    (!req.headers.origin || req.headers.origin==='http://'+host) &&
+    (!req.headers['sec-fetch-site'] || ['same-origin','none'].includes(req.headers['sec-fetch-site']));
+}
+
 const MIME: Record<string, string> = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
@@ -219,11 +216,46 @@ const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
 };
 
-const server = createServer(async (req, res) => {
+export const server = createServer(async (req, res) => {
   const url = new URL(req.url ?? '/', `http://localhost:${PORT}`);
   const cors = { 'Access-Control-Allow-Origin': '*' };
 
   // ── Test Execution APIs ──
+  const reply=(status:number,body:unknown)=>{
+    res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});
+    res.end(JSON.stringify(body));
+  };
+  const confirmable=()=>localRequest(req) && !!req.headers.origin &&
+    req.headers['content-type']?.split(';')[0].trim()==='application/json';
+  if (url.pathname==='/api/api-sync' && req.method==='GET') {
+    if (!localRequest(req)) return reply(403,{error:'接口清单仅限本机访问'});
+    const previous=url.searchParams.get('version');
+    if (previous && isRunActive()) return reply(200,{deferred:true});
+    try {
+      const {version,groups,planner}=await currentPlanner();
+      return reply(200,previous===version ? {version} : {version,groups,options:planner.options});
+    } catch { return reply(409,{error:'接口清单更新失败，请检查本地用例登记'}); }
+  }
+  if (url.pathname==='/api/api-options' && req.method==='GET') {
+    if (!localRequest(req)) return reply(403,{error:'接口清单仅限本机访问'});
+    try { return reply(200,(await currentPlanner()).planner.options); }
+    catch { return reply(409,{error:'接口登记不完整，请核对本地用例'}); }
+  }
+  if (url.pathname==='/api/api-preview' && req.method==='POST') {
+    if (!confirmable()) return reply(403,{error:'请在本机面板确认'});
+    try {
+      const data=JSON.parse(await readBody(req));
+      const {planner}=await currentPlanner();
+      return reply(200,planner.preview(data,getState()));
+    } catch (err) {
+      return reply(400,{error:err instanceof Error && !(err instanceof SyntaxError) ? err.message : '请核对预览范围'});
+    }
+  }
+  if (url.pathname==='/api/api-evidence' && req.method==='GET') {
+    if (!localRequest(req)) return reply(403,{error:'仅限本机查看'});
+    const traces=getApiEvidence(url.searchParams.get('runId')??'',url.searchParams.get('id')??'');
+    return traces ? reply(200,{traces}) : reply(404,{error:'本轮无可用证据'});
+  }
 
   if (url.pathname === '/api/cdp-status') {
     // 桌面 / Web 端口固定（我们自己启动）；插件端用户自己启 Chrome，端口不定 → 扫进程取真实端口
@@ -251,47 +283,8 @@ const server = createServer(async (req, res) => {
         }
       }),
     );
-    const swapApiBase = currentSwapApiBase();
-    const marketApiBase = currentMarketApiBase();
     res.writeHead(200, { 'Content-Type': 'application/json', ...cors });
-    res.end(JSON.stringify({
-      ...results,
-      swapApiBase,
-      marketApiBase,
-      swapApiEnv: classifySwapApiEnv(swapApiBase),
-    }));
-    return;
-  }
-
-  if (url.pathname === '/api/swap-api-env' && req.method === 'GET') {
-    const swapApiBase = currentSwapApiBase();
-    res.writeHead(200, { 'Content-Type': 'application/json', ...cors });
-    res.end(JSON.stringify({
-      env: classifySwapApiEnv(swapApiBase),
-      baseUrl: swapApiBase,
-      marketApiBase: currentMarketApiBase(),
-    }));
-    return;
-  }
-  if (url.pathname === '/api/swap-api-env' && req.method === 'POST') {
-    let body = '';
-    req.on('data', (c) => (body += c));
-    req.on('end', () => {
-      try {
-        const { env } = JSON.parse(body || '{}') as { env?: string };
-        if (env !== 'test' && env !== 'prod') {
-          res.writeHead(400, { 'Content-Type': 'application/json', ...cors });
-          res.end(JSON.stringify({ error: 'env must be test or prod' }));
-          return;
-        }
-        const baseUrl = persistSwapApiEnv(env);
-        res.writeHead(200, { 'Content-Type': 'application/json', ...cors });
-        res.end(JSON.stringify({ ok: true, env, baseUrl }));
-      } catch (e: any) {
-        res.writeHead(400, { 'Content-Type': 'application/json', ...cors });
-        res.end(JSON.stringify({ error: e.message }));
-      }
-    });
+    res.end(JSON.stringify(results));
     return;
   }
 
@@ -327,6 +320,10 @@ const server = createServer(async (req, res) => {
   }
 
   if (url.pathname === '/api/tests') {
+    if (url.searchParams.get('platform')==='api') {
+      try { return reply(200,(await currentPlanner()).groups); }
+      catch { return reply(409,{error:'接口登记不完整，请核对本地用例'}); }
+    }
     // Always re-scan to pick up code changes (skipSteps etc.)
     registryCache = await getTestRegistry();
     res.writeHead(200, { 'Content-Type': 'application/json', ...cors });
@@ -432,22 +429,44 @@ const server = createServer(async (req, res) => {
     return;
   }
 
-  if (url.pathname === '/api/run' && req.method === 'POST') {
-    let body = '';
-    req.on('data', chunk => { body += chunk; });
-    req.on('end', async () => {
-      try {
-        const { cases } = JSON.parse(body);
-        if (!registryCache) registryCache = await getTestRegistry();
-        await startRun(cases, registryCache);
-        res.writeHead(200, { 'Content-Type': 'application/json', ...cors });
-        res.end(JSON.stringify({ ok: true }));
-      } catch (e: any) {
-        res.writeHead(400, { 'Content-Type': 'application/json', ...cors });
-        res.end(JSON.stringify({ error: e.message }));
+  if (['/api/run','/api/resume','/api/restart'].includes(url.pathname) && req.method==='POST') {
+    const action=url.pathname.slice(5) as 'run'|'resume'|'restart';
+    const strict=url.searchParams.has('readOnly');
+    try {
+      const data=JSON.parse((await readBody(req))||'{}');
+      if (!data || typeof data!=='object' || (data.action!==undefined && data.action!==action)) {
+        return reply(400,{error:'执行操作与预览不一致'});
       }
-    });
-    return;
+      const suppliedPlan=data.mode!==undefined || data.environment!==undefined || data.token!==undefined;
+      if (suppliedPlan || strict || (action!=='run' && getState().apiRun)) {
+        if (!confirmable()) return reply(403,{error:'请在本机面板预览并确认'});
+        const {planner,groups}=await currentPlanner();
+        // No await between checking the live queue and consuming the confirmation.
+        const plan=planner.consume({...data,action},getState());
+        if ((strict || plan.mode==='readonly') &&
+            (plan.mode!=='readonly' || !isReadOnlySelection(plan.cases,groups))) {
+          return reply(409,{error:'只读执行不允许构建或申请充值地址'});
+        }
+        startApiRun(plan,action,planner.runDashboard);
+        return reply(200,{ok:true,runId:plan.runId,apiRun:getState().apiRun});
+      }
+      if (action==='run') {
+        const {cases}=data;
+        if (!Array.isArray(cases) || !cases.length || cases.some(id=>typeof id!=='string')) {
+          return reply(400,{error:'缺少有效用例'});
+        }
+        if (!registryCache) registryCache=await getTestRegistry();
+        const ids=new Set(cases);
+        if (registryCache.some(g=>g.platform==='api' && g.cases.some(c=>ids.has(c.id)))) {
+          return reply(409,{error:'请从接口页预览并确认执行范围'});
+        }
+        await startRun(cases,registryCache);
+      } else if (action==='resume') resumeRun();
+      else restartRun();
+      return reply(200,{ok:true});
+    } catch (err) {
+      return reply(400,{error:err instanceof Error && !(err instanceof SyntaxError) ? err.message : '无效的执行请求'});
+    }
   }
 
   if (url.pathname === '/api/stop' && req.method === 'POST') {
@@ -457,21 +476,8 @@ const server = createServer(async (req, res) => {
     return;
   }
 
-  if (url.pathname === '/api/resume' && req.method === 'POST') {
-    resumeRun();
-    res.writeHead(200, { 'Content-Type': 'application/json', ...cors });
-    res.end(JSON.stringify({ ok: true }));
-    return;
-  }
-
-  if (url.pathname === '/api/restart' && req.method === 'POST') {
-    restartRun();
-    res.writeHead(200, { 'Content-Type': 'application/json', ...cors });
-    res.end(JSON.stringify({ ok: true }));
-    return;
-  }
-
   if (url.pathname === '/api/reset' && req.method === 'POST') {
+    if (isRunActive()) return reply(409,{error:'执行中无法重置队列'});
     resetRun();
     res.writeHead(200, { 'Content-Type': 'application/json', ...cors });
     res.end(JSON.stringify({ ok: true }));
@@ -582,7 +588,7 @@ const server = createServer(async (req, res) => {
   res.end('Not found');
 });
 
-server.listen(PORT, () => {
+if (process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)) server.listen(PORT, () => {
   console.log(`\n  OneKey Agent Dashboard: http://localhost:${PORT}`);
   console.log(`  Recorder Monitor:      http://localhost:${PORT}/recorder`);
   console.log(`  Press Ctrl+C to stop\n`);

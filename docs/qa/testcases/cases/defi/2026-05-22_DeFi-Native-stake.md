@@ -45,7 +45,7 @@
 
 | 优先级 | 场景 | 操作步骤 | 预期结果 |
 | --- | --- | --- | --- |
-| ❗️❗️P0❗️❗️ | 在详情页 | 点击 APY 数值旁的信息图标 | 弹窗显示：<br>1. 原生 APY（正值）<br>2. 币种加成（如 `USDT +X.XX%`）<br>3. 业绩费（负值）+ 说明：`利润的 10%（OneKey 10% + 金库管理者 0%）`、`仅对利润收费，不收取本金`<br>4. 最近一天 / 最近一周 / 最近一月 三档收益 |
+| ❗️❗️P0❗️❗️ | 在详情页 | 点击 APY 数值旁的信息图标 | 1. 弹窗显示原生 APY（正值）<br>2. 币种加成（如 `USDT +X.XX%`）<br>3. 业绩费（负值）+ 说明：`利润的 10%（OneKey 10% + 金库管理者 0%）`、`仅对利润收费，不收取本金`<br>4. 最近一天 / 最近一周 / 最近一月 三档收益 |
 | P1 | 关闭弹窗 | 点击弹窗外或关闭按钮 | 弹窗关闭，详情页位置不变 |
 
 ---
@@ -59,7 +59,7 @@
 | ❗️❗️P0❗️❗️ | 完整存入流程 | 1. 点击「Approve and Deposit」<br>2. 签名授权交易<br>3. 等待授权上链<br>4. 自动唤起存入签名弹窗并确认 | 1. 授权交易上链后步骤条第 1 步置为完成<br>2. 存入交易立即上链<br>3. 显示成功提示或跳转至历史记录 |
 | ❗️❗️P0❗️❗️ | 资产变化 | 完成存入后查看钱包余额与 Native 持仓 | 钱包 USDT 减少 100（含 Gas），Native 持仓 Active 增加 100 USDT |
 | P1 | 快捷比例 | 点击 25% / 50% / 75% / Max | 输入框按余额比例填充 |
-| ❗️❗️P0❗️❗️ | 金额过小触发交易损耗确认 | 1. 输入金额过小（按当前 APY 与 Gas 估算，预估收益短期难以覆盖网络费）<br>2. 点击底部主按钮 | 弹出「交易损耗」确认弹窗：<br>1. 标题：`交易损耗`<br>2. 主文案：`按当前预估收益率计算，大约需要 X 年，收益才能弥补损失。`（年数橙色高亮）<br>3. 附加：`预估网络费用: $X.XX`<br>4. 底部「取消」/「确认」按钮 |
+| ❗️❗️P0❗️❗️ | 金额过小触发交易损耗确认 | 1. 输入金额过小（按当前 APY 与 Gas 估算，预估收益短期难以覆盖网络费）<br>2. 点击底部主按钮 | 1. 弹出确认弹窗，标题为 `交易损耗`<br>2. 主文案：`按当前预估收益率计算，大约需要 X 年，收益才能弥补损失。`（年数橙色高亮）<br>3. 附加：`预估网络费用: $X.XX`<br>4. 底部「取消」/「确认」按钮 |
 | P1 | 交易损耗弹窗交互 | 弹窗内分别点击「取消」与「确认」 | 1. 取消：弹窗关闭，返回认购面板，金额保留<br>2. 确认：继续进入授权 → 存入流程 |
 | P1 | 余额不足 | 输入金额 > 钱包 USDT 余额 | 1. 显示余额不足警告<br>2. 主按钮禁用<br>3. 显示「Trade / Buy」引导入口 |
 | P1 | 金额为 0 或空 | 输入 0 或清空 | 预估年收益显示 0，主按钮禁用 |
@@ -93,7 +93,7 @@
 | --- | --- | --- | --- |
 | ❗️❗️P0❗️❗️ | 已有 Active 持仓 | 1. 点击「Withdraw」<br>2. 输入 100 | 弹出赎回面板，显示输入金额、美元估值与 Max 余额 |
 | ❗️❗️P0❗️❗️ | 默认选项展示 | 输入金额后查看赎回方式区 | 1. 默认选中「立即赎回」<br>2. 显示扣费后到账金额（如 99.97 USDT）<br>3. 显示手续费比例（如 0.03%） |
-| ❗️❗️P0❗️❗️ | 打开赎回方式弹窗 | 点击赎回方式入口 | 弹窗显示两个选项：<br>1. Instant withdrawal — `Receive immediately`、`X.XX% withdrawal fee`<br>2. Queued withdrawal — `Available in ~9 days`、`No withdrawal fee`<br>3. 底部 Cancel / Confirm 按钮 |
+| ❗️❗️P0❗️❗️ | 打开赎回方式弹窗 | 点击赎回方式入口 | 1. 弹窗显示两个选项，Instant withdrawal 显示 `Receive immediately`、`X.XX% withdrawal fee`<br>2. Queued withdrawal 显示 `Available in ~9 days`、`No withdrawal fee`<br>3. 底部 Cancel / Confirm 按钮 |
 | ❗️❗️P0❗️❗️ | 立即赎回完整流程 | 1. 选 Instant withdrawal 并 Confirm<br>2. 点击「Withdraw」<br>3. 签名确认 | 1. 面板回显立即赎回标识与到账金额<br>2. 交易上链后 Active 持仓减少<br>3. 钱包余额增加（按扣费后金额） |
 | ❗️❗️P0❗️❗️ | 切换方式金额刷新 | 1. 选 Instant 记录到账金额 A<br>2. 切到 Queued 记录金额 B<br>3. 切回 Instant | 1. 面板到账金额、手续费按当前选项更新<br>2. Instant 扣费（A < 输入金额）<br>3. Queued 免费（B = 输入金额） |
 | P1 | 超出 Active 持仓 | 输入金额 > 当前 Active | 显示余额不足，主按钮禁用 |
@@ -109,7 +109,7 @@
 | ❗️❗️P0❗️❗️ | 在赎回面板 | 1. 打开赎回方式弹窗<br>2. 选 Queued withdrawal 并 Confirm | 1. 面板回显排队赎回标识<br>2. 到账金额 = 输入金额（免手续费）<br>3. 显示 `Available in ~9 days` |
 | ❗️❗️P0❗️❗️ | 完整流程 | 1. 输入 40 USDT，切到 Queued 并 Confirm<br>2. 点击「Withdraw」<br>3. 完成 receipt token 授权签名<br>4. 完成赎回签名 | 1. 全部上链后立即返回成功状态<br>2. Active 减少 40，Withdrawal requested 增加 40 |
 | ❗️❗️P0❗️❗️ | Positions 展示 | 完成排队赎回后进入 Positions | 1. 显示 `40 USDT Withdrawal requested`<br>2. 旁边有信息图标 ⓘ<br>3. 行尾有 Cancel 链接 |
-| ❗️❗️P0❗️❗️ | 排队详情弹窗 | 点击 ⓘ 图标 | 弹窗显示：<br>1. 排队金额（如 40 USDT）<br>2. 剩余倒计时（如 `9 days left`）<br>3. 提示：`After the above time period, then your staked assets will be available to claim.` |
+| ❗️❗️P0❗️❗️ | 排队详情弹窗 | 点击 ⓘ 图标 | 1. 弹窗显示排队金额（如 40 USDT）<br>2. 剩余倒计时（如 `9 days left`）<br>3. 提示：`After the above time period, then your staked assets will be available to claim.` |
 | ❗️❗️P0❗️❗️ | 倒计时与到期 | 等待倒计时归零（或使用临近到期账户） | 1. 倒计时随时间递减<br>2. 归零后状态变为可领取<br>3. Positions 行从 Withdrawal requested 转为 Claimable |
 | ❗️❗️P0❗️❗️ | 已有 pending 的排队赎回 | 在赎回面板再次打开赎回方式弹窗 | 1. Queued 选项灰显<br>2. 弹窗下方显示黄色提示：`由于您已有待处理的请求，无法使用排队提现。请取消后再发起新的请求。`<br>3. 提示右侧有「取消」入口 |
 | P1 | Queued 提示中的取消入口 | 点击黄色提示中的「取消」 | 跳转至取消排队赎回流程（详见 §8） |
@@ -157,7 +157,7 @@
 | 优先级 | 场景 | 操作步骤 | 预期结果 |
 | --- | --- | --- | --- |
 | ❗️❗️P0❗️❗️ | 同时存在 Active、排队中、可领取的账户 | 进入 Positions，查看 Native 分组 | 1. 顶部显示 `Native` + 总 Deposit 美元价值<br>2. 列依次为：Deposits、Est. 24h earnings、Asset status、Claimable、Manage |
-| ❗️❗️P0❗️❗️ | 多状态共存 | 同一代币行三种状态并存 | Asset status 列依次显示：<br>1. `50 USDT Active`<br>2. `40 USDT Withdrawal requested` + ⓘ + Cancel 链接<br>3. Claimable 列：`10 USDT ($10.01) Claim` |
+| ❗️❗️P0❗️❗️ | 多状态共存 | 查看同一代币行的三种状态 | 1. Asset status 列第一项为 `50 USDT Active`<br>2. 同列第二项为 `40 USDT Withdrawal requested` + ⓘ + Cancel 链接<br>3. Claimable 列：`10 USDT ($10.01) Claim` |
 | ❗️❗️P0❗️❗️ | Manage 入口 | 点击行尾「Manage」 | 跳转至该代币管理面板，含存入 / 赎回 / 领取入口 |
 | ❗️❗️P0❗️❗️ | 跨入口一致性 | 在 Positions、详情页、Manage 面板分别查看 | 三处本金、Active、Withdrawal requested、Claimable、美元估值均一致 |
 | P1 | 空状态 | 当前账户无 Native 持仓 | 不显示 Native 分组或显示空状态 |

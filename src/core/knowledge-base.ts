@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 import { readJSON, writeJSON } from '../utils/file-utils.js';
-import type { AgentRole } from '../types/task.js';
+import { buildIndex, queryIndex, type Catalog } from '../../scripts/qa/knowledge-index.mjs';
 import type { KnowledgeEntry, KnowledgeFile } from '../types/knowledge.js';
 
 const PROJECT_ROOT = resolve(import.meta.dirname, '..', '..');
@@ -12,33 +12,35 @@ export interface SearchOptions {
 }
 
 export class KnowledgeBase {
-  private data: KnowledgeFile;
-  private filePath: string;
+  constructor(private readonly filePath = resolve(PROJECT_ROOT, 'shared', 'knowledge.json')) {}
 
-  constructor(filePath?: string) {
-    this.filePath = filePath ?? resolve(PROJECT_ROOT, 'shared', 'knowledge.json');
-    this.data = this.loadFromDisk();
-  }
-
-  private loadFromDisk(): KnowledgeFile {
+  private loadFromDisk(): KnowledgeFile | Catalog {
     try {
-      return readJSON<KnowledgeFile>(this.filePath);
-    } catch {
+      return readJSON<KnowledgeFile | Catalog>(this.filePath);
+    } catch (error) {
+      // A malformed catalog must never be replaced by an empty legacy file.
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
       return { version: '1.0.0', lastUpdated: '', entries: [] };
     }
   }
 
-  private reload(): void {
-    this.data = this.loadFromDisk();
+  // Mutators only support the old entries format. The shared patterns catalog is curated separately.
+  private writable(): KnowledgeFile {
+    const data = this.loadFromDisk();
+    if ('patterns' in data || !Array.isArray(data.entries) ||
+        resolve(this.filePath) === resolve(PROJECT_ROOT, 'shared', 'knowledge.json')) {
+      throw new Error('Use Knowledge Builder to maintain shared/knowledge.json');
+    }
+    return data;
   }
 
-  private save(): void {
-    this.data.lastUpdated = new Date().toISOString();
-    writeJSON(this.filePath, this.data);
+  private save(data: KnowledgeFile): void {
+    data.lastUpdated = new Date().toISOString();
+    writeJSON(this.filePath, data);
   }
 
-  private nextId(): string {
-    const maxNum = this.data.entries.reduce((max, entry) => {
+  private nextId(data: KnowledgeFile): string {
+    const maxNum = data.entries.reduce((max, entry) => {
       const match = entry.id.match(/^K-(\d+)$/);
       return match ? Math.max(max, parseInt(match[1], 10)) : max;
     }, 0);
@@ -46,19 +48,24 @@ export class KnowledgeBase {
   }
 
   addEntry(entry: Omit<KnowledgeEntry, 'id'>): KnowledgeEntry {
-    this.reload();
+    const data = this.writable();
     const newEntry: KnowledgeEntry = {
-      id: this.nextId(),
+      id: this.nextId(data),
       ...entry,
     };
-    this.data.entries.push(newEntry);
-    this.save();
+    data.entries.push(newEntry);
+    this.save(data);
     return newEntry;
   }
 
   search(options: SearchOptions): KnowledgeEntry[] {
-    this.reload();
-    return this.data.entries.filter((entry) => {
+    const data = this.loadFromDisk();
+    if ('patterns' in data) {
+      const { result, errors } = queryIndex(buildIndex(data), options);
+      if (errors.length) throw new Error(errors.join(', '));
+      return result.map(p => ({ ...p, description: p.details }));
+    }
+    return data.entries.filter((entry) => {
       if (options.category && entry.category !== options.category) return false;
       if (options.platform && entry.platform !== options.platform && entry.platform !== 'all') {
         return false;
@@ -74,34 +81,41 @@ export class KnowledgeBase {
   }
 
   getEntry(id: string): KnowledgeEntry | undefined {
-    this.reload();
-    return this.data.entries.find((e) => e.id === id);
+    const data = this.loadFromDisk();
+    if ('patterns' in data) {
+      const { current, entries } = buildIndex(data);
+      const p = entries.get(current.get(id) ?? id);
+      return p && { ...p, description: p.details };
+    }
+    return data.entries.find((e) => e.id === id);
   }
 
   updateConfidence(id: string, delta: number): KnowledgeEntry | undefined {
-    this.reload();
-    const entry = this.data.entries.find((e) => e.id === id);
+    const data = this.writable();
+    const entry = data.entries.find((e) => e.id === id);
     if (!entry) return undefined;
     entry.confidence = Math.max(0, Math.min(1, entry.confidence + delta));
-    this.save();
+    this.save(data);
     return entry;
   }
 
   incrementUsage(id: string): KnowledgeEntry | undefined {
-    this.reload();
-    const entry = this.data.entries.find((e) => e.id === id);
+    const data = this.writable();
+    const entry = data.entries.find((e) => e.id === id);
     if (!entry) return undefined;
-    entry.usageCount += 1;
+    entry.usageCount = (entry.usageCount ?? 0) + 1;
     entry.lastUsed = new Date().toISOString();
-    this.save();
+    this.save(data);
     return entry;
   }
 
   getTopPatterns(category: KnowledgeEntry['category'], limit: number = 10): KnowledgeEntry[] {
-    this.reload();
-    return this.data.entries
+    const data = this.loadFromDisk();
+    // The maintained catalog records no usage counts. Hits are not evidence of adoption.
+    if ('patterns' in data) return [];
+    return data.entries
       .filter((e) => e.category === category)
-      .sort((a, b) => b.confidence * b.usageCount - a.confidence * a.usageCount)
+      .sort((a, b) => b.confidence * (b.usageCount ?? 0) - a.confidence * (a.usageCount ?? 0))
       .slice(0, limit);
   }
 }

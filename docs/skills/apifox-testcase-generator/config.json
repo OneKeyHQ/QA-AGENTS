@@ -4,7 +4,7 @@
   "defaults": {
     "baseUrl": "https://api.onekey.so",
     "responseTimeout": 3000,
-    "outputDir": "docs/testcases/api"
+    "outputDir": "docs/skills/apifox-testcase-generator/output"
   },
   "networks": {
     "solana": {
@@ -104,8 +104,8 @@
     }
   },
   "mcpTools": {
-    "readOas": "mcp_API__read_project_oas_qpu5ak",
-    "readRef": "mcp_API__read_project_oas_ref_resources_qpu5ak",
-    "refreshOas": "mcp_API__refresh_project_oas_qpu5ak"
+    "readOas": "read_project_oas",
+    "readRef": "read_project_oas_ref_resources",
+    "refreshOas": "refresh_project_oas"
   }
 }
