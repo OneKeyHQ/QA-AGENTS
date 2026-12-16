@@ -2,16 +2,29 @@
 import { readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { apiSource, type ApiSource } from './api-source.js';
 
 const TESTS_DIR = join(import.meta.dirname, '..', 'tests');
 
-interface TestCase {
+export interface TestCase {
   id: string;
   name: string;
+  readOnly?: boolean;
+  apiModule?: string;
+  walletGroup?: string;
+  walletNetwork?: string;
+  executable?: boolean;
+  productionOnly?: boolean;
+  perpsAction?: boolean;
+  skipBuild?: boolean;
+  channel?: string;
+  network?: string;
+  pair?: string;
+  amount?: string;
   skipSteps?: string[];  // Steps that will be skipped (shown before execution)
 }
 
-interface TestGroup {
+export interface TestGroup {
   file: string;       // relative path from src/tests/, e.g. "perps/favorites.test.mjs"
   group: string;      // display name (Chinese), e.g. "收藏"
   category: string;   // top-level directory (Chinese), e.g. "合约"
@@ -96,6 +109,9 @@ function findTestFiles(dir: string, base: string = dir): string[] {
       // Discover executable suites without importing helper/self-test modules.
       // Mobile formal entries use `test/`; plural `tests/` is auxiliary.
       if (dir === base && !['desktop', 'web', 'extension', 'mobile', 'api'].includes(rel)) continue;
+      // The standalone Market CLI groups are expanded and deduplicated in
+      // api/modules/market.test.mjs. Loading both also collides with desktop search IDs.
+      if (rel === join('api', 'market')) continue;
       if (['tests', '__tests__', 'fixtures', 'helpers'].includes(entry)) continue;
       results.push(...findTestFiles(full, base));
     } else if (entry.endsWith('.test.mjs')) {
@@ -105,13 +121,21 @@ function findTestFiles(dir: string, base: string = dir): string[] {
   return results;
 }
 
-export async function getTestRegistry(): Promise<TestGroup[]> {
-  const files = findTestFiles(TESTS_DIR, TESTS_DIR);
+export async function getTestRegistry(only?: 'api', source?: ApiSource): Promise<TestGroup[]> {
+  // Some legacy UI modules treat a missing entry filename (stdin / node -e)
+  // as permission to start their standalone runner at import time.
+  if (!process.argv[1] && only!=='api') {
+    throw new Error('全平台注册表需要独立脚本入口。仅查看接口请用 getTestRegistry("api")');
+  }
+  const files = findTestFiles(only ? join(TESTS_DIR,only) : TESTS_DIR, TESTS_DIR);
   const groups: TestGroup[] = [];
+  if (only==='api' && files.length && !source) source=apiSource();
 
   for (const file of files) {
     try {
-      const mod = await import(`${pathToFileURL(file).href}?t=${Date.now()}`);
+      const api=file.startsWith(join(TESTS_DIR,'api') + '/');
+      const mod = api && source ? await source.load(file)
+        : await import(`${pathToFileURL(file).href}?t=${api ? statSync(file).mtimeMs : Date.now()}`);
       if (!mod.testCases || !Array.isArray(mod.testCases)) continue;
 
       const rel = relative(TESTS_DIR, file);
@@ -157,6 +181,11 @@ export async function getTestRegistry(): Promise<TestGroup[]> {
         if (featureSeg) warnMissingZh('group', featureSeg, featureFallback);
       }
 
+      const swap = rel.startsWith('api/swap/');
+      const channels = swap && mod.testCases.some((c:any)=>c.channel)
+        ? (source ? await source.load(join(TESTS_DIR,'api/swap/data/channels.mjs'))
+          : await import(pathToFileURL(join(TESTS_DIR,'api/swap/data/channels.mjs')).href)).CHANNELS
+        : null;
       groups.push({
         file: rel,
         group,
@@ -165,6 +194,13 @@ export async function getTestRegistry(): Promise<TestGroup[]> {
         cases: mod.testCases.map((c: any) => ({
           id: c.id,
           name: c.name,
+          ...(platform === 'api' ? { apiModule: swap ? 'swap' : c.apiModule || moduleSeg,
+            executable:typeof c.fn==='function',
+            ...(c.apiModule==='wallet' ? {walletGroup:c.walletGroup,walletNetwork:c.walletNetwork} : {}),
+            ...(c.productionOnly ? {productionOnly:true} : {}),
+            ...(c.perpsAction ? {perpsAction:true,readOnly:false} : {}),
+            ...(channels?.[c.channel] ? {skipBuild: !!channels[c.channel].skipBuild} : {}) } : {}),
+          ...(platform === 'api' && c.readOnly === true ? { readOnly: true } : {}),
           ...(c.skipSteps?.length > 0 ? { skipSteps: c.skipSteps } : {}),
           ...(c.channel ? { channel: c.channel } : {}),
           ...(c.network ? { network: c.network } : {}),
@@ -175,9 +211,25 @@ export async function getTestRegistry(): Promise<TestGroup[]> {
         })),
       });
     } catch (e) {
+      if (only==='api') throw new Error('无法加载接口用例 '+relative(TESTS_DIR,file));
       console.error(`[registry] Failed to load ${file}:`, (e as Error).message);
     }
   }
 
+  // New read-only modules registered in the shared case list need no second
+  // test file. Existing wrappers remain checked against their real exports.
+  if (source && groups.some(g=>g.platform==='api')) {
+    const dir=join(TESTS_DIR,'api/modules');
+    const [{cases},{createModuleCases}]=await Promise.all([
+      source.load(join(dir,'index.mjs')),source.load(join(dir,'dashboard.mjs')),
+    ]);
+    for (const module of new Set<string>(cases.map((tc:TestCase & {module:string})=>tc.module))) {
+      if (groups.some(g=>g.file==='api/modules/'+module+'.test.mjs')) continue;
+      groups.push({platform:'api',file:'api/modules/index.mjs',category:module,group:module,
+        cases:createModuleCases(module).map(({id,name,apiModule,fn}:TestCase & {fn:unknown})=>({
+          id,name,apiModule,readOnly:true,executable:typeof fn==='function',
+        }))});
+    }
+  }
   return groups.sort((a, b) => a.file.localeCompare(b.file));
 }

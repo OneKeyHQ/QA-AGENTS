@@ -19,6 +19,9 @@
     "test:pr-preview": "node --test scripts/pr-preview/*.test.mjs",
     "check:pr-preview-skill": "node scripts/pr-preview/check-skill.mjs",
     "clean": "node scripts/clean.mjs",
+    "test:api:offline": "node --test scripts/qa/api-*.test.mjs scripts/qa/daily-*.test.mjs scripts/qa/apifox-*.test.mjs",
+    "test:api:catalog": "node src/tests/api/catalog.mjs",
+    "test:api:daily": "node src/tests/api/daily.mjs",
     "test:api:swap": "node src/tests/api/swap/run.mjs",
     "test:api:swap:smoke": "node src/tests/api/swap/run.mjs --suite smoke",
     "test:api:market": "node src/tests/api/market/run.mjs"

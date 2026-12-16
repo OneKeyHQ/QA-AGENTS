@@ -7,51 +7,92 @@
 //
 // Usage: node src/recorder/generate.mjs [recording_dir] [--apply]
 
-import { readFileSync, writeFileSync, existsSync } from 'fs';
-import { resolve, basename, relative } from 'path';
+import { existsSync, readFileSync, realpathSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
+import { basename, dirname, relative, resolve } from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { isDeepStrictEqual, parseArgs } from 'node:util';
 
 const REPO_ROOT = resolve(import.meta.dirname, '../..');
-const SHARED_DIR = resolve(import.meta.dirname, '../../shared');
-const cliArgs = process.argv.slice(2);
+const SHARED_DIR = resolve(REPO_ROOT, 'shared');
 
-function getFlagValue(name) {
-  const exact = cliArgs.find((arg) => arg.startsWith(`${name}=`));
-  if (exact) return exact.slice(name.length + 1);
-  const idx = cliArgs.indexOf(name);
-  if (idx >= 0 && cliArgs[idx + 1] && !cliArgs[idx + 1].startsWith('--')) return cliArgs[idx + 1];
-  return null;
+function readArgs() {
+  const names = ['scenario-id', 'case-id', 'title', 'platform', 'priority', 'id-prefix', 'test-cases-file'];
+  const { values, positionals, tokens } = parseArgs({
+    allowPositionals: true, tokens: true,
+    options: { apply: { type: 'boolean' }, ...Object.fromEntries(names.map(k => [k, { type: 'string' }])) },
+  });
+  const flags = tokens.filter(t => t.kind === 'option').map(t => t.name);
+  if (flags.length !== new Set(flags).size || positionals.length > 1 ||
+      [...positionals, ...Object.values(values)].some(v => typeof v === 'string' && !v.trim())) {
+    throw new Error('Expected one recording directory, unique flags and non-empty values');
+  }
+  return { values, positionals };
 }
 
-const positionalArgs = cliArgs.filter((arg, idx) => {
-  if (!arg.startsWith('--')) {
-    const prev = cliArgs[idx - 1];
-    if (prev && ['--scenario-id', '--case-id', '--title', '--platform', '--priority', '--id-prefix', '--test-cases-file'].includes(prev)) {
-      return false;
-    }
-    return true;
-  }
-  return false;
-});
-
-const RECORDING_DIR = positionalArgs[0]
-  ? resolve(positionalArgs[0])
-  : resolve(import.meta.dirname, '../../shared/results/recording');
-const shouldApply = cliArgs.includes('--apply');
-const applyScenarioId = getFlagValue('--scenario-id');
-const applyCaseId = getFlagValue('--case-id');
-const applyTitle = getFlagValue('--title');
-const applyPlatform = getFlagValue('--platform') || 'desktop';
-const applyPriority = getFlagValue('--priority') || 'P1';
-const applyIdPrefix = (getFlagValue('--id-prefix') || 'DRAFT').toUpperCase();
-const testCasesPath = resolve(getFlagValue('--test-cases-file') || resolve(SHARED_DIR, 'test_cases.json'));
+const { values: flags, positionals } = readArgs();
+const RECORDING_DIR = resolve(positionals[0] ?? resolve(SHARED_DIR, 'results/recording'));
+const shouldApply = flags.apply;
+const applyScenarioId = flags['scenario-id'];
+const applyCaseId = flags['case-id'];
+const applyTitle = flags.title;
+const applyPlatform = flags.platform ?? 'desktop';
+const applyPriority = flags.priority ?? 'P1';
+const applyIdPrefix = (flags['id-prefix'] ?? 'DRAFT').toUpperCase();
+const testCasesPath = resolve(flags['test-cases-file'] ?? resolve(SHARED_DIR, 'test_cases.json'));
 
 const stepsFile = resolve(RECORDING_DIR, 'steps.json');
+const outputPath = resolve(RECORDING_DIR, 'generated.json');
 if (!existsSync(stepsFile)) {
   console.error(`No steps.json at ${stepsFile}. Run listen.mjs first.`);
   process.exit(1);
 }
 
-const steps = JSON.parse(readFileSync(stepsFile, 'utf-8'));
+// Conflict reports also write generated.json. Check aliases before either the
+// preview or apply path can touch an existing source, proposal or library.
+const paths = new Set();
+const files = new Set();
+for (const file of [stepsFile, outputPath, testCasesPath]) {
+  const stat = statSync(file, { bigint: true, throwIfNoEntry: false });
+  const path = stat ? realpathSync(file) : resolve(realpathSync(dirname(file)), basename(file));
+  const identity = stat && `${stat.dev}:${stat.ino}`;
+  if (paths.has(path) || (identity && files.has(identity))) {
+    throw new Error('steps.json, generated.json and the case library must be separate files');
+  }
+  paths.add(path);
+  if (identity) files.add(identity);
+}
+
+function readRecording() {
+  const source = readFileSync(stepsFile, 'utf8');
+  try {
+    return JSON.parse(source);
+  } catch {
+    // Parser diagnostics can include the offending raw field.
+    throw new Error('Invalid recording JSON in steps.json');
+  }
+}
+
+const steps = readRecording();
+if (!Array.isArray(steps) || steps.some(s => !s || typeof s !== 'object' || Array.isArray(s))) {
+  throw new Error('steps.json must be an array of recorded actions');
+}
+
+// Inspect every edit before merging consecutive inputs, printing diagnostics
+// or building a proposal. Never include recorded values in the rejection.
+const sensitiveFields = [
+  /password|passwd|pass[ _-]?(?:code|phrase)|mnemonic|private[ _-]?key|(?:recovery|seed)[ _-]?phrase/i,
+  /secret|api[ _-]?key|(?:access|refresh)[ _-]?token|one[ _-]?time[ _-]?code|verification[ _-]?code/i,
+  /(?:^|\W|_)(?:pin|otp|pwd|seed)(?:$|\W|_)|密码|密碼|私钥|私鑰|助记词|助記詞|验证码|驗證碼/i,
+];
+for (const [index, step] of steps.entries()) {
+  const fields = [step.testid, step.placeholder, step.inputType, step.input_type, step.autocomplete,
+    step.autoComplete, step.name, step.label, step.ariaLabel];
+  const hasInput = step.type === 'input' || step.value != null;
+  if (step.sensitive || (hasInput && fields.some(field =>
+    typeof field === 'string' && sensitiveFields.some(pattern => pattern.test(field))))) {
+    throw new Error(`Sensitive input at step ${index + 1}. Remove it from the source recording first.`);
+  }
+}
 const uiMap = JSON.parse(readFileSync(resolve(SHARED_DIR, 'ui-map.json'), 'utf-8'));
 const semanticMap = JSON.parse(readFileSync(resolve(SHARED_DIR, 'ui-semantic-map.json'), 'utf-8'));
 const testIdIndex = JSON.parse(readFileSync(resolve(SHARED_DIR, 'generated/app-monorepo-testid-index.json'), 'utf-8'));
@@ -88,7 +129,12 @@ for (const [semanticKey, config] of Object.entries(semanticElements)) {
 }
 
 function classifyAction(action) {
+  // A control may emit clicks and edits. An edit must not compile to a click.
+  if (action.type === 'scroll' || action.type === 'navigation') {
+    return { intent: action.type, action, semanticKey: inferSemanticKey(action.testid, action) };
+  }
   for (const rule of INTENT_RULES) {
+    if (action.type === 'input' && rule.intent !== 'search_network') continue;
     if (rule.testid && !rule.testid.test(action.testid || '')) continue;
     if (rule.text && !rule.text.test(action.text || '')) continue;
     if (rule.tag && action.tag !== rule.tag) continue;
@@ -317,7 +363,7 @@ function nextCaseId(cases, prefix) {
   const nums = cases
     .map((c) => c.id || '')
     .filter((id) => id.startsWith(`${prefix}-`))
-    .map((id) => Number(id.split('-')[1]))
+    .map((id) => Number(id.slice(prefix.length + 1)))
     .filter((n) => Number.isFinite(n));
   const next = (nums.length ? Math.max(...nums) : 0) + 1;
   return `${prefix}-${String(next).padStart(3, '0')}`;
@@ -365,7 +411,8 @@ const actions = [];
 let inputBuffer = null;
 for (const step of steps) {
   if (step.type === 'input') {
-    if (inputBuffer && inputBuffer.testid === step.testid) {
+    if (inputBuffer && step.testid && inputBuffer.testid === step.testid &&
+        inputBuffer.placeholder === step.placeholder && inputBuffer.frameOrigin === step.frameOrigin) {
       inputBuffer.value = step.value;
       inputBuffer.rawSteps.push(step.step);
     } else {
@@ -405,7 +452,7 @@ for (const s of steps) {
   if (!known && !newTestids.has(s.testid)) {
     newTestids.set(s.testid, {
       tag: s.tag,
-      text: (s.text || '').substring(0, 40),
+      text: s.type === 'input' ? '' : (s.text || '').substring(0, 40),
       count: 0,
       recommendedSemanticKey: inferSemanticKey(s.testid, s),
     });
@@ -429,7 +476,7 @@ flows.forEach((flow, fi) => {
   for (const c of flow) {
     const a = c.action;
     const tid = a.testid ? `[${a.testid}]` : '';
-    const detail = a.type === 'input' ? `"${a.value}"` : (a.text ? `"${a.text.substring(0, 30)}"` : '');
+    const detail = a.type === 'input' ? '[input]' : (a.text ? `"${a.text.substring(0, 30)}"` : '');
     const semantic = c.semanticKey ? ` → ${c.semanticKey}` : '';
     console.log(`    ${c.intent.padEnd(28)} ${tid} ${detail}${semantic}`);
   }
@@ -448,6 +495,12 @@ for (const c of classified) {
   let step = null;
 
   switch (c.intent) {
+    case 'navigation':
+      step = { order: stepOrder, action: 'navigation', target: a.url };
+      break;
+    case 'scroll':
+      step = { order: stepOrder, action: 'scroll', raw_testid: a.testid, deltaX: a.deltaX, deltaY: a.deltaY };
+      break;
     case 'dismiss_overlay':
       step = { order: stepOrder, action: 'dismiss_overlays', semantic_element: c.semanticKey, ui_element: c.uiElement, raw_testid: a.testid };
       break;
@@ -464,7 +517,7 @@ for (const c of classified) {
       step = { order: stepOrder, action: 'open_network_selector', semantic_element: c.semanticKey, ui_element: c.uiElement, raw_testid: a.testid };
       break;
     case 'search_network':
-      step = { order: stepOrder, action: 'search_network', semantic_element: c.semanticKey, ui_element: c.uiElement, raw_testid: a.testid, value: a.value || a.text || '' };
+      step = { order: stepOrder, action: 'search_network', semantic_element: c.semanticKey, ui_element: c.uiElement, raw_testid: a.testid, value: a.value ?? a.text ?? '' };
       break;
     case 'click_send':
       step = { order: stepOrder, action: 'click_send', semantic_element: c.semanticKey, ui_element: c.uiElement, raw_testid: a.testid, text: '发送' };
@@ -473,13 +526,13 @@ for (const c of classified) {
       step = { order: stepOrder, action: 'click_receive', semantic_element: c.semanticKey, ui_element: c.uiElement, raw_testid: a.testid, text: '接收' };
       break;
     case 'select_in_modal':
-      step = { order: stepOrder, action: 'select_token', semantic_element: c.semanticKey, ui_element: c.uiElement, raw_testid: a.testid, param: a.text?.substring(0, 20) };
+      step = { order: stepOrder, action: 'select_token', semantic_element: c.semanticKey, ui_element: c.uiElement, raw_testid: a.testid, param: a.text };
       break;
     case 'open_contacts':
       step = { order: stepOrder, action: 'open_contacts', semantic_element: c.semanticKey, ui_element: c.uiElement, raw_testid: a.testid };
       break;
     case 'contacts_popover_action':
-      step = { order: stepOrder, action: 'select_from_contacts', semantic_element: c.semanticKey, ui_element: c.uiElement, raw_testid: a.testid, text: a.text?.substring(0, 20) };
+      step = { order: stepOrder, action: 'select_from_contacts', semantic_element: c.semanticKey, ui_element: c.uiElement, raw_testid: a.testid, text: a.text };
       break;
     case 'click_amount_input':
       step = { order: stepOrder, action: 'focus_amount', semantic_element: c.semanticKey, ui_element: c.uiElement, raw_testid: a.testid };
@@ -498,7 +551,10 @@ for (const c of classified) {
       step = { order: stepOrder, action: 'click_max', semantic_element: c.semanticKey, ui_element: c.uiElement, raw_testid: a.testid };
       break;
     case 'click_preview_or_confirm':
-      step = { order: stepOrder, action: 'click_preview', semantic_element: c.semanticKey, ui_element: c.uiElement, raw_testid: a.testid };
+      // Preview and final submission share the same footer. Never infer the
+      // non-submitting action solely from its test ID.
+      step = { order: stepOrder, action: /^(预览|preview)$/i.test(a.text?.trim()) ? 'click_preview' : c.intent,
+        semantic_element: c.semanticKey, ui_element: c.uiElement, raw_testid: a.testid, raw_text: a.text };
       break;
     case 'click_cancel':
       step = { order: stepOrder, action: 'click_cancel', semantic_element: c.semanticKey, ui_element: c.uiElement, raw_testid: a.testid };
@@ -516,10 +572,12 @@ for (const c of classified) {
         semantic_element: c.semanticKey,
         ui_element: c.uiElement,
         raw_testid: a.testid,
-        raw_text: a.text?.substring(0, 30),
+        raw_text: a.text,
       };
   }
 
+  if (a.frameOrigin) step.frameOrigin = a.frameOrigin;
+  if (a.type === 'input' && a.placeholder) step.placeholder = a.placeholder;
   const compiled = compileStepLocator(step);
   step.resolution = compiled.resolution;
   step.compiled_locator = compiled.compiled_locator;
@@ -528,7 +586,7 @@ for (const c of classified) {
   const semanticStr = step.semantic_element ? ` semantic="${step.semantic_element}"` : '';
   const resolutionStr = step.resolution?.strategy ? ` via=${step.resolution.strategy}` : '';
   const uiStr = step.ui_element ? ` ui="${step.ui_element}"` : (step.raw_testid ? ` raw="${step.raw_testid}"` : '');
-  const paramStr = step.param ? ` param="${step.param}"` : (step.value ? ` value="${step.value}"` : (step.text ? ` text="${step.text}"` : ''));
+  const paramStr = step.param ? ` param="${step.param}"` : (step.value ? ' [input]' : (step.text ? ` text="${step.text}"` : ''));
   console.log(`    ${String(step.order).padStart(3)}.  ${step.action.padEnd(24)}${semanticStr}${uiStr}${paramStr}${resolutionStr}`);
 }
 
@@ -588,64 +646,143 @@ const output = {
   route: classified.map((c) => ({ intent: c.intent, semanticKey: c.semanticKey || null, testid: c.action.testid || null })),
 };
 
-const outputPath = resolve(RECORDING_DIR, 'generated.json');
-writeFileSync(outputPath, JSON.stringify(output, null, 2));
-console.log(`  Generated: ${outputPath}`);
-
-if (shouldApply) {
-  console.log('');
-  console.log(`  --apply: Writing to ${testCasesPath} ...`);
-
-  const testCasesData = JSON.parse(readFileSync(testCasesPath, 'utf-8'));
-  const cases = testCasesData.cases || [];
-  let existingIndex = -1;
-  if (applyCaseId && applyScenarioId) {
-    const byCaseId = cases.findIndex((c) => c.id === applyCaseId);
-    const byScenarioId = cases.findIndex((c) => c.scenarioId === applyScenarioId);
-    if (byCaseId < 0 || byScenarioId < 0 || byCaseId !== byScenarioId) {
-      console.error(`--case-id (${applyCaseId}) and --scenario-id (${applyScenarioId}) must refer to the same existing case`);
-      process.exit(1);
-    }
-    existingIndex = byCaseId;
-  } else if (applyCaseId) {
-    existingIndex = cases.findIndex((c) => c.id === applyCaseId);
-  } else if (applyScenarioId) {
-    existingIndex = cases.findIndex((c) => c.scenarioId === applyScenarioId);
-  }
-
-  if (existingIndex >= 0) {
-    const existing = cases[existingIndex];
-    const updated = {
-      ...existing,
-      steps: proposedSteps.map((step) => ({
-        ...step,
-        description: step.description || existing.steps?.find((s) => s.order === step.order)?.description || `Updated from recording: ${step.action}`,
-      })),
-      recording: {
-        ...(existing.recording || {}),
-        source: relative(REPO_ROOT, resolve(RECORDING_DIR, 'steps.json')),
-        generated: relative(REPO_ROOT, resolve(RECORDING_DIR, 'generated.json')),
-        date: new Date().toISOString().slice(0, 10),
-        rawSteps: String(steps.length),
-        applyMode: 'updated-from-recording',
-      },
-    };
-    cases[existingIndex] = updated;
-    testCasesData.lastUpdated = new Date().toISOString();
-    writeFileSync(testCasesPath, JSON.stringify(testCasesData, null, 2));
-    console.log(`  Updated existing case: ${updated.id} (${updated.scenarioId})`);
-  } else if (applyCaseId) {
-    console.error(`Case not found for --case-id: ${applyCaseId}`);
-    process.exit(1);
-  } else {
-    const draftCase = buildDraftCase({ cases, recordingDir: RECORDING_DIR, proposedSteps, rawStepsCount: steps.length });
-    cases.push(draftCase);
-    testCasesData.cases = cases;
-    testCasesData.lastUpdated = new Date().toISOString();
-    writeFileSync(testCasesPath, JSON.stringify(testCasesData, null, 2));
-    console.log(`  Appended draft case: ${draftCase.id} (${draftCase.scenarioId})`);
+// A failed serialization or interrupted write must not truncate the old case library.
+function writeJSON(path, data) {
+  const tmp = resolve(dirname(path), '.recording-' + randomUUID());
+  try {
+    writeFileSync(tmp, JSON.stringify(data, null, 2), {
+      flag: 'wx', mode: existsSync(path) ? statSync(path).mode & 0o777 : 0o600,
+    });
+    renameSync(tmp, path);
+  } finally {
+    if (existsSync(tmp)) unlinkSync(tmp);
   }
 }
+
+function rejectApply(...reasons) {
+  // Report positions and field names, never raw input values.
+  output.applyConflicts = reasons;
+  writeJSON(outputPath, output);
+  console.error(`Not applied. Review ${outputPath}:\n${reasons.join('\n')}`);
+  process.exit(1);
+}
+
+function validateRecording() {
+  if (!steps.length) rejectApply('Empty recording: no actions to apply');
+  const ambiguous = proposedSteps.find(step => step.action === 'click_preview_or_confirm');
+  if (ambiguous) rejectApply(`Step ${ambiguous.order}: verify footer action before applying`);
+  const sequenceKeys = ['step', 'order'].filter(key => steps.some(s => Object.hasOwn(s, key)));
+  for (const [index, step] of steps.entries()) {
+    if (sequenceKeys.some(key => step[key] !== index + 1)) rejectApply(`Invalid recording order at step ${index + 1}`);
+    if (!['click', 'input', 'navigation', 'scroll'].includes(step.type) ||
+        (step.type === 'input' && typeof step.value !== 'string') ||
+        (step.type === 'navigation' && !step.url) ||
+        (step.type === 'scroll' && !Number.isFinite(step.deltaX) && !Number.isFinite(step.deltaY))) {
+      rejectApply(`Unsupported or incomplete recording at step ${index + 1}`);
+    }
+  }
+}
+
+function mergeSteps(existing) {
+  const before = existing.steps;
+  if (!Array.isArray(before) || before.length !== proposedSteps.length) {
+    rejectApply(`Step count changed: ${before?.length ?? 0} → ${proposedSteps.length}. Check omitted assertions and dependencies.`);
+  }
+  const hasText = value => typeof value === 'string' && !!value.trim();
+  const hasChecks = items => Array.isArray(items) && items.some(hasText);
+  const draft = Array.isArray(existing.tags) && existing.tags.includes('draft');
+  if (!draft && !hasChecks(existing.expected) &&
+      !before.some(s => hasText(s?.assertion) || hasChecks(s?.assertions))) {
+    rejectApply('Existing case has no usable assertions or expected results');
+  }
+
+  const conflicts = [];
+  let offset = 0;
+  const merged = proposedSteps.map((next, i) => {
+    const old = before[i];
+    const count = actions[i].rawSteps.length;
+    const raw = steps.slice(offset, offset + count);
+    offset += count;
+    const conflict = field => conflicts.push(`Step ${i + 1}: missing, changed or ambiguous ${field}`);
+    if (!old || old.order !== next.order || old.action !== next.action) {
+      conflict('order/action');
+      return;
+    }
+
+    // The recorder does not emit business assertions. Preserve them on verified
+    // one-to-one matches only. Neither order alone nor a shared button is an ID.
+    const keys = ['raw_testid', 'semantic_element', 'ui_element'];
+    const anchors = keys.filter(key => hasText(old[key]));
+    for (const key of anchors) if (old[key] !== next[key]) conflict(key);
+    const explicitNavigation = next.action === 'navigation' && hasText(old.target) && old.target === next.target;
+    if (!anchors.length && !explicitNavigation &&
+        (!draft || ['unknown_click', 'input_text', 'scroll', 'click_preview'].includes(next.action))) {
+      conflict('target');
+    }
+    for (const key of ['target', 'param', 'value', 'text', 'raw_text', 'frameOrigin', 'deltaX', 'deltaY']) {
+      if ((old[key] ?? null) !== (next[key] ?? null)) conflict(key);
+    }
+    if (old.placeholder && old.placeholder !== next.placeholder) conflict('placeholder');
+    if (old.compiled_locator?.primary && !next.compiled_locator?.primary) conflict('compiled_locator');
+    for (const item of raw) {
+      for (const key of ['target', 'param', 'dependsOn', 'depends_on', 'dependencies', 'preconditions', 'assertion', 'assertions', 'expected']) {
+        if (Object.hasOwn(item, key) && !isDeepStrictEqual(item[key], old[key])) conflict(key);
+      }
+    }
+    return { ...old, ...next };
+  });
+  if (conflicts.length) rejectApply(...conflicts);
+  return merged;
+}
+
+if (shouldApply) {
+  validateRecording();
+  const original = readFileSync(testCasesPath, 'utf8');
+  const library = JSON.parse(original);
+  const cases = library?.cases;
+  if (!Array.isArray(cases)) rejectApply('Case library must have a cases array');
+
+  function match(key, value) {
+    if (!value) return undefined;
+    const found = cases.filter(c => c[key] === value);
+    if (found.length > 1) rejectApply(`Ambiguous ${key}: more than one case`);
+    return found[0];
+  }
+  const byId = match('id', applyCaseId);
+  const byScenario = match('scenarioId', applyScenarioId);
+  if (applyCaseId && !byId) rejectApply('Case not found for --case-id');
+  if (applyCaseId && applyScenarioId && byId !== byScenario) {
+    rejectApply('--case-id and --scenario-id must refer to the same existing case');
+  }
+  const existing = byId ?? byScenario;
+  if (existing) {
+    if (flags.platform && flags.platform !== existing.platform) rejectApply('Platform differs from original case');
+    existing.steps = mergeSteps(existing);
+    existing.recording = {
+      ...existing.recording,
+      source: relative(REPO_ROOT, stepsFile),
+      generated: relative(REPO_ROOT, outputPath),
+      date: new Date().toISOString().slice(0, 10),
+      rawSteps: String(steps.length),
+      applyMode: 'updated-from-recording',
+    };
+  } else {
+    const draft = buildDraftCase({ cases, recordingDir: RECORDING_DIR, proposedSteps, rawStepsCount: steps.length });
+    if (match('id', draft.id) || match('scenarioId', draft.scenarioId)) {
+      rejectApply('Draft already exists. Specify --case-id or a unique --scenario-id.');
+    }
+    cases.push(draft);
+  }
+
+  library.lastUpdated = new Date().toISOString();
+  writeJSON(outputPath, output);
+  if (readFileSync(testCasesPath, 'utf8') !== original) rejectApply('Case library changed during generation');
+  writeJSON(testCasesPath, library);
+  console.log(existing ? `  Updated existing case: ${existing.id}` : `  Appended draft case: ${cases.at(-1).id}`);
+} else {
+  writeJSON(outputPath, output);
+}
+console.log(`  Generated: ${outputPath}`);
 
 console.log('');
 console.log('  Selector compile order:');

@@ -63,6 +63,8 @@
   .progress-bar { flex: 1; height: 8px; background: var(--surface2); border-radius: 4px; overflow: hidden; display: flex; }
   .progress-bar .seg-pass { background: var(--green); transition: width 0.3s; }
   .progress-bar .seg-fail { background: var(--red); transition: width 0.3s; }
+  .progress-bar .seg-skip { background:var(--yellow); }
+  .progress-bar .seg-block { background:var(--purple); }
   .progress-bar .seg-pending { background: var(--border); transition: width 0.3s; }
   .progress-text { font-size: 11px; color: var(--text2); min-width: 60px; text-align: right; }
 
@@ -329,6 +331,107 @@
   .editor-case-row .case-name { font-size: 11px; color: var(--text2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .editor-empty-cases { font-size: 11px; color: var(--text2); text-align: center; padding: 16px; }
 
+  /* API shares the runner's controls, tree and status panel. */
+  .api-view { display:grid; grid-template-columns:clamp(184px,16vw,233px) minmax(0,1fr);
+    grid-template-rows:auto auto auto auto minmax(0,1fr); grid-template-areas:"header header" "tabs tabs" "modules filters" "modules controls" "modules results";
+    --text2:#a7adc1; font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif; }
+  .api-view .header { grid-area:header; }
+  .api-view #settingsBtn { display:none; }
+  .api-view .platform-bar { grid-area:tabs; flex-wrap:wrap; }
+  .api-view .control-bar { grid-area:controls; flex-wrap:wrap; gap:12px; }
+  .api-view .ctrl-buttons, .api-view .summary-bar { flex-wrap:wrap; }
+  .api-view .progress-container { min-width:135px; }
+  .api-view .main { grid-area:results; }
+  .api-view [hidden], #apiShortcuts[hidden], #apiFilterBar[hidden] { display:none !important; }
+  .api-view button:disabled { opacity:.5; cursor:not-allowed; }
+  .api-view button:focus-visible, .api-view input:focus-visible { outline:2px solid var(--cyan); }
+  #apiShortcuts, #apiEnvironment, .api-tools, .api-title, .api-total, .api-legend button, .api-module {
+    display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  #apiShortcuts { margin-left:auto; gap:14px; }
+  #apiEnvironment button.active { color:var(--cyan); border-color:var(--cyan); }
+  #apiEnvironment [data-env=production].active, .api-warning { color:var(--orange); border-color:var(--orange); }
+  #apiDaily, #apiQuotes { color:#c3c9ff; border-color:#48518a; }
+  #apiNav { grid-area:modules; overflow:auto; background:var(--surface); border-right:1px solid var(--border); padding:15px 10px; }
+  #apiNav h2 { font-size:12px; color:var(--text2); padding:0 10px 10px; font-weight:500; }
+  .api-module { justify-content:space-between; background:none; border:1px solid transparent; width:100%; text-align:left;
+    border-radius:6px; padding:9px 10px; color:var(--text); font:inherit; cursor:pointer; margin-bottom:2px; }
+  .api-module span { font-size:12px; color:var(--text2); font-variant-numeric:tabular-nums; }
+  .api-module:hover, .api-legend button:hover { background:var(--surface2); }
+  .api-module.active { background:#2a3050; border-color:#48518a; color:#d7dbff; font-weight:600; }
+  #apiNav .checklists-section { border-top:1px solid var(--border); padding-top:12px; margin-top:12px; border-bottom:none; }
+  #apiNav .checklists-header { padding:2px 5px 8px; }
+  #apiNav .checklists-header h2 { padding:0; }
+  #apiNav .checklists-list { padding:0; max-height:none; }
+  #apiNav .checklist-platform-pill { display:none; }
+  .api-view .api-filter-bar { grid-area:filters; display:block; padding:15px 22px; }
+  .api-title { justify-content:space-between; margin-bottom:10px; }
+  .api-title h2 { font-size:18px; }
+  .api-tools input, .api-tools select { background:var(--bg); border:1px solid var(--border); border-radius:6px; padding:8px 12px; color:var(--text); font:inherit; }
+  .api-tools input { flex:auto; min-width:125px; max-width:480px; }
+  .api-tools input::placeholder { color:var(--text2); }
+  #walletNetwork { max-width:min(260px,100%); }
+  .api-view .api-filter-group { padding:4px 0 4px 56px; position:relative; }
+  .api-view .api-filter-group .platform-label { position:absolute; left:0; top:8px; }
+  .api-view .api-chip { font-size:12px; padding:4px 10px; }
+  .api-view .api-chip:hover { color:var(--cyan); }
+  .api-view .left-panel { width:57%; min-width:0; }
+  .api-view .right-panel { min-width:0; }
+  .api-view .category-children:not(.collapsed), .api-view .group-cases:not(.collapsed) { max-height:none !important; }
+  .api-view .case-item { display:grid; grid-template-columns:16px minmax(0,1fr) auto auto; gap:4px 10px;
+    border-bottom:1px solid var(--border); padding:9px 14px 9px 49px; }
+  .api-view .case-checkbox { grid-row:1/3; }
+  .api-view .case-name { grid-row:1; grid-column:2; color:var(--text); font-size:13px; white-space:normal; overflow-wrap:anywhere; }
+  .api-view .case-id { grid-row:2; grid-column:2/-1; overflow-wrap:anywhere; font:11px/1.5 ui-monospace,monospace; }
+  .api-view .case-item.unavailable { cursor:not-allowed; opacity:.72; }
+  .api-view .group-header { padding-block:9px; }
+  .api-view .group-name { font-size:13px; }
+  .api-tag { color:var(--text2); font-size:11px; background:var(--surface2); padding:3px 6px; border-radius:5px; }
+  .api-tag.prod { color:#ffc183; background:#3a2c20; }
+  #apiSyncNotice { font-size:12px; line-height:1.6; }
+  #apiSyncNotice:not(:empty) { margin-top:8px; }
+  #apiPreview { margin:auto; color:var(--text); width:min(540px,92vw); background:var(--surface); border:1px solid var(--border); border-radius:12px; }
+  #apiPreview::backdrop { background:rgba(0,0,0,.65); }
+  #apiPreview p, #apiPreview details, #apiPreview pre, .api-trace { margin:10px 0 0; line-height:1.65; white-space:pre-wrap; overflow-wrap:anywhere; }
+  #apiPreview summary { color:var(--cyan); cursor:pointer; }
+  #apiPreview pre, .api-trace { font:12px/1.7 ui-monospace,monospace; background:var(--bg); padding:12px; max-height:26vh; overflow:auto; }
+  .api-total { padding:18px; gap:20px; }
+  .api-ring, .api-ring strong { display:grid; place-content:center; border-radius:50%; width:96px; height:96px; text-align:center; }
+  .api-ring strong { width:78px; height:78px; background:var(--bg); font-size:18px; }
+  .api-ring small { color:var(--text2); font-size:11px; font-weight:normal; }
+  .api-legend { flex:1; min-width:110px; }
+  .api-legend button { width:100%; padding:4px 8px; background:none; border:0; border-radius:4px; font:inherit; color:var(--text); cursor:pointer; }
+  .api-legend button b { margin-left:auto; }
+  .api-legend i { width:8px; height:8px; border-radius:3px; }
+  .api-legend [aria-pressed=true] { background:var(--surface2); }
+  .api-overview { padding:0 16px 14px; color:var(--text2); line-height:1.7; overflow-wrap:anywhere; }
+  .api-overview h3 { color:var(--text); font-size:13px; margin:12px 0 4px; }
+  .api-overview button { margin-top:8px; }
+  .api-view .status-row-main { flex-wrap:wrap; gap:6px; }
+  .api-view .status-case-id, .api-view .step-log { overflow-wrap:anywhere; }
+  .api-view .status-case-name { flex-basis:100%; white-space:normal; overflow-wrap:anywhere; }
+  .api-view .status-summary { margin:0; }
+  @media (max-width:960px), (max-height:620px) {
+    body.api-view { height:auto; min-height:100vh; overflow:auto; grid-template-rows:auto auto auto auto 1fr; }
+    .api-view .main { flex-direction:column; overflow:visible; }
+    .api-view .left-panel, .api-view .right-panel { width:100%; min-height:205px; flex:none; border-right:none; }
+    .api-view .tree-container, .api-view .status-container { max-height:50vh; min-height:155px; overflow:auto; }
+    .api-view .empty-state { min-height:155px; }
+    .api-view .header, .api-view .header > div, .api-view .platform-tabs { flex-wrap:wrap; gap:8px !important; }
+    .api-view .platform-tab { padding:5px 10px; }
+    .api-view #apiShortcuts { margin-left:0; }
+    .api-view .summary-bar { position:static; }
+  }
+  @media (max-width:760px) {
+    body.api-view { display:block; }
+    #apiNav { border-bottom:1px solid var(--border); padding:10px 14px; }
+    #apiNav h2:not(.checklists-header h2) { display:none; }
+    #apiModules { display:flex; flex-wrap:wrap; gap:4px; }
+    #apiNav .checklists-section { margin-top:5px; padding-top:5px; }
+    #apiNav .checklists-list { max-height:85px; }
+    .api-module { width:auto; padding:5px 8px; }
+    .api-view .case-item { padding-left:18px; }
+    .api-view .header, .api-view .platform-bar, .api-view .control-bar, .api-view .api-filter-bar { padding:10px 14px; }
+  }
 </style>
 </head>
 <body>
@@ -374,14 +477,39 @@
     <button class="mt-btn active" id="mtBtnAndroid" data-mt="android" onclick="setMobileTarget('android')">Android</button>
     <button class="mt-btn" id="mtBtnIos" data-mt="ios" onclick="setMobileTarget('ios')">iOS</button>
   </div>
-  <div id="swapApiEnvPicker" style="display:none; margin-left:auto; gap:8px; align-items:center;">
-    <span class="platform-label" style="font-size:12px;">Swap 域名</span>
-    <button class="mt-btn" id="swapEnvBtnTest" onclick="setSwapApiEnv('test')" title="https://swap.onekeytest.com">测试</button>
-    <button class="mt-btn" id="swapEnvBtnProd" onclick="setSwapApiEnv('prod')" title="https://swap.onekeycn.com">生产</button>
+  <div id="apiShortcuts" hidden>
+    <div id="apiEnvironment">
+      <span class="platform-label">本轮环境</span>
+      <button data-env="test" class="header-btn" onclick="setApiEnvironment('test')">测试</button>
+      <button data-env="production" class="header-btn" onclick="setApiEnvironment('production')">生产</button>
+    </div>
+    <button id="apiDaily" class="header-btn" onclick="startRun('daily')">每日巡检 · 生产</button>
   </div>
 </div>
 
-<div class="api-filter-bar" id="apiFilterBar">
+<nav id="apiNav" aria-label="接口模块" hidden>
+  <h2>接口用例 · 按模块</h2>
+  <div id="apiModules"></div>
+</nav>
+<div class="api-filter-bar" id="apiFilterBar" hidden>
+  <div class="api-title">
+    <h2 id="apiTitle"></h2>
+    <span class="platform-label" id="apiScope"></span>
+    <button id="apiQuotes" class="header-btn" onclick="startRun('quotes')">三渠道只读抽查</button>
+  </div>
+  <div id="apiSyncNotice" role="status" aria-live="polite"></div>
+  <div class="api-tools" id="apiTools">
+    <input type="search" id="apiSearch" aria-label="搜索用例名称或编号" placeholder="搜索用例名称或编号" oninput="refreshApiSelection()">
+    <select id="walletGroup" aria-label="Wallet 查询类型" hidden onchange="refreshApiSelection()"></select>
+    <select id="walletNetwork" aria-label="Wallet 网络" hidden onchange="refreshApiSelection()"></select>
+    <select id="apiKind" aria-label="执行类型" onchange="setApiKindFilter(this.value)">
+      <option value="all">全部类型</option>
+      <option value="readonly">只读查询</option>
+      <option value="quote">仅询价</option>
+      <option value="build">条件构建</option>
+    </select>
+  </div>
+  <div id="apiSwapFilters">
   <div class="api-filter-group" id="apiKindFilters">
     <span class="platform-label">类型</span>
     <button class="api-chip active" data-api-kind="all" onclick="setApiKindFilter('all')">全部</button>
@@ -390,7 +518,22 @@
   </div>
   <div class="api-filter-group" id="apiPairFilters"></div>
   <div class="api-filter-group" id="apiNetworkFilters"></div>
+  </div>
 </div>
+
+<dialog id="apiPreview" aria-labelledby="apiPreviewTitle">
+  <div class="modal-body">
+    <h2 id="apiPreviewTitle"></h2>
+    <p id="apiPlanSummary"></p>
+    <p id="apiPlanDescription"></p>
+    <details><summary>查看本轮用例编号</summary><pre id="apiPlanCases"></pre></details>
+    <p class="api-warning" id="apiPlanWarning"></p>
+  </div>
+  <div class="modal-actions">
+    <button id="apiCancel" class="modal-btn" autofocus>取消</button>
+    <button id="apiConfirm" class="modal-btn primary">确认执行</button>
+  </div>
+</dialog>
 
 <!-- Control Bar -->
 <div class="control-bar">
@@ -404,6 +547,8 @@
     <div class="progress-bar" id="progressBar">
       <div class="seg-pass" id="segPass" style="width:0"></div>
       <div class="seg-fail" id="segFail" style="width:0"></div>
+      <div class="seg-skip" id="segSkip" style="width:0"></div>
+      <div class="seg-block" id="segBlock" style="width:0"></div>
       <div class="seg-pending" id="segPending" style="width:0"></div>
     </div>
     <span class="progress-text" id="progressText">0/0</span>
@@ -549,10 +694,30 @@ let statusFilter = 'all'; // all | failed | skipped
 let expandedGroups = new Set();
 let allSelected = false;
 let connectedSSE = false;
-let currentPlatform = 'desktop'; // 'desktop' | 'web' | 'extension' | 'mobile' | 'api'
+const viewParams = new URLSearchParams(window.location.search);
+let apiOnly = viewParams.get('platform') === 'api';
+let currentPlatform = apiOnly ? 'api' : 'desktop';
 let apiPairFilter = '';
 let apiNetworkFilter = '';
-let apiKindFilter = 'all'; // all | same | cross
+let apiKindFilter = 'all';
+let apiModule = 'all';
+let apiEnvironment = 'test';
+let apiRun = null;
+let apiStopping = false;
+const apiCaseIndex = new Map();
+let queueRevision = 0;
+let apiOptions = {dailyIds: [], quoteIds: []};
+let apiVersion = '', apiSyncing = false, apiSyncFailed = false;
+const apiReady = () => !!apiVersion && !apiSyncFailed;
+const knownApiLabels = {all:'全部用例', market:'Market', perps:'Perps', swap:'Swap', borrow:'Borrow',
+  wallet:'Wallet', browser:'Browser', defi:'DeFi', rebate:'返佣'};
+let apiLabels = Object.assign(Object.create(null), knownApiLabels);
+const apiModes = {daily:'每日巡检', standard:'常规用例', readonly:'只读查询', quotes:'三渠道只读抽查', manual:'历史生产操作'};
+const byId = id => document.getElementById(id);
+const apiLocked = () => state === 'running' || runActionPending;
+const isApi = () => currentPlatform === 'api';
+const envLabel = env => env === 'production' ? '生产环境' : '测试环境';
+let runActionPending = false;
 let evtSource = null;
 let runStartTime = null;
 let runElapsed = 0;
@@ -560,8 +725,24 @@ let timerInterval = null;
 
 // ---- Platform Switcher ----
 function switchPlatform(platform) {
-  if (state === 'running') return; // Don't switch while running
+  if (state === 'running' || runActionPending) return;
+  if (apiOnly && platform !== 'api') {
+    apiOnly = false;
+    void fetchRegistry();
+    void fetchRuntimeConfig();
+  }
+  displayPlatform(platform);
+}
+
+function displayPlatform(platform) {
   currentPlatform = platform;
+  document.body.classList.toggle('api-view', isApi());
+  for (const id of ['apiNav', 'apiShortcuts', 'apiFilterBar']) byId(id).hidden = !isApi();
+  const lists = document.querySelector('.checklists-section');
+  if (isApi()) byId('apiNav').append(lists);
+  else document.querySelector('.left-panel').prepend(lists);
+  activeChecklistId = null;
+  renderChecklistsList();
   // Update tab UI
   document.querySelectorAll('.platform-tab').forEach(tab => {
     tab.classList.toggle('active', tab.dataset.platform === platform);
@@ -573,16 +754,14 @@ function switchPlatform(platform) {
     picker.style.display = platform === 'mobile' ? 'flex' : 'none';
     console.log('[dashboard] mobile target picker:', platform === 'mobile' ? 'shown' : 'hidden');
   }
-  const swapPicker = document.getElementById('swapApiEnvPicker');
-  if (swapPicker) swapPicker.style.display = platform === 'api' ? 'flex' : 'none';
-  const apiBar = document.getElementById('apiFilterBar');
-  if (apiBar) apiBar.style.display = platform === 'api' ? 'flex' : 'none';
   // Filter registry and reset selection
   applyPlatformFilter();
   selected.clear();
   renderTree();
   renderControls();
+  renderStatus();
   renderCdpStatus();
+  if (isApi()) void syncApiCatalog();
 }
 
 async function setMobileTarget(target) {
@@ -607,69 +786,175 @@ async function loadMobileTarget() {
   } catch {}
 }
 
-function applySwapApiEnvUi(env) {
-  const testBtn = document.getElementById('swapEnvBtnTest');
-  const prodBtn = document.getElementById('swapEnvBtnProd');
-  if (testBtn) testBtn.classList.toggle('active', env === 'test');
-  if (prodBtn) prodBtn.classList.toggle('active', env === 'prod');
-}
-
-async function setSwapApiEnv(env) {
-  if (state === 'running') return;
-  applySwapApiEnvUi(env);
-  try {
-    await fetch('/api/swap-api-env', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ env }),
-    });
-    await pollCdpStatus();
-  } catch (e) { console.error('setSwapApiEnv failed:', e); }
-}
-
-async function loadSwapApiEnv() {
-  try {
-    const r = await fetch('/api/swap-api-env');
-    const { env } = await r.json();
-    applySwapApiEnvUi(env === 'prod' ? 'prod' : 'test');
-  } catch {}
-}
-
 function applyPlatformFilter() {
   registry = registryAll.filter(g => g.platform === currentPlatform);
   if (currentPlatform === 'api') {
-    rebuildApiFilterChips();
+    renderApiFilters(registry.flatMap(g => g.cases));
+    const search = byId('apiSearch').value.trim().toLowerCase();
+    const walletGroup = byId('walletGroup').value;
+    const walletNetwork = byId('walletNetwork').value;
     registry = registry.map(g => ({
       ...g,
-      cases: (g.cases || []).filter(c => {
-        if (apiKindFilter === 'same' && isCrossApiCase(c)) return false;
-        if (apiKindFilter === 'cross' && !isCrossApiCase(c)) return false;
-        if (apiPairFilter && apiPairFamily(c.pair) !== apiPairFilter) return false;
-        if (apiNetworkFilter && c.network !== apiNetworkFilter) return false;
-        return true;
+      category: apiModule === 'swap' ? 'Swap 渠道' : apiLabels[g.cases[0]?.apiModule] || g.category || g.group,
+      cases: g.cases.filter(c => {
+        if (apiModule !== 'all' && c.apiModule !== apiModule) return false;
+        if (c.apiModule === 'swap' && !g.file.startsWith('api/swap/')) return false;
+        if (!matchesApiKind(c)) return false;
+        if (apiModule === 'wallet') {
+          return (!walletGroup || c.walletGroup === walletGroup) && (!walletNetwork || c.walletNetwork === walletNetwork) &&
+            `${c.id} ${c.name} ${c.walletGroup || ''} ${c.walletNetwork || ''}`.toLowerCase().includes(search);
+        }
+        if (apiModule !== 'swap') return `${c.id} ${c.name}`.toLowerCase().includes(search);
+        return (!apiPairFilter || apiPairFamily(c.pair) === apiPairFilter) &&
+          (!apiNetworkFilter || c.network === apiNetworkFilter);
       }),
-    })).filter(g => (g.cases || []).length);
+    })).filter(g => g.cases.length);
   }
   expandedGroups.clear();
   new Set(registry.map((g) => g.category || g.group)).forEach((cat) => {
     expandedGroups.add('cat_' + cat);
   });
+  if (isApi()) {
+    if (apiModule !== 'swap' && (apiModule !== 'all' || byId('apiSearch').value.trim())) {
+      registry.forEach(g => expandedGroups.add(g.file));
+    }
+    byId('treeContainer').scrollTop = 0;
+  }
   updateCaseCount();
+}
+
+function renderApiFilters(cases) {
+  const swap = apiModule === 'swap';
+  byId('apiTitle').textContent = apiLabels[apiModule];
+  byId('apiTools').hidden = swap;
+  byId('apiSwapFilters').hidden = !swap;
+  byId('apiQuotes').hidden = !swap;
+  byId('apiKind').value = apiKindFilter;
+  for (const [field, title] of [['walletGroup','全部查询'],['walletNetwork','全部网络']]) {
+    const select = byId(field);
+    select.hidden = apiModule !== 'wallet';
+    if (select.hidden) continue;
+    const values = [...new Set(cases.filter(c => c.apiModule === 'wallet').map(c => c[field]).filter(Boolean))];
+    if (field === 'walletNetwork') values.sort((a,b) => a.localeCompare(b,'en'));
+    if (select.options.length === values.length+1 && values.every((v,i) => select.options[i+1].value === v)) continue;
+    const previous = select.value;
+    select.replaceChildren(new Option(title,''), ...values.map(v => new Option(v,v)));
+    if (values.includes(previous)) select.value = previous;
+  }
+  for (const option of byId('apiKind').options) {
+    option.hidden = apiModule !== 'all' && ['quote','build'].includes(option.value);
+  }
+  const totals = Object.assign(Object.create(null), {all:cases.length});
+  for (const c of cases) totals[c.apiModule] = (totals[c.apiModule] || 0) + 1;
+  byId('apiModules').replaceChildren(...Object.keys(apiLabels).map(key => {
+    const button = document.createElement('button');
+    button.className = 'api-module' + (apiModule === key ? ' active' : '');
+    button.setAttribute('aria-pressed', String(apiModule === key));
+    button.dataset.apiModule = key;
+    button.textContent = apiLabels[key];
+    const count = document.createElement('span');
+    count.textContent = totals[key] || 0;
+    button.append(count);
+    button.onclick = () => setApiModule(key);
+    return button;
+  }));
+  if (swap) rebuildApiFilterChips();
+}
+
+function renderApiEnvironment() {
+  // The immutable queue environment can differ from the next selection
+  // (for instance a daily production run opened from the test view).
+  const running = apiRun && state === 'running';
+  const environment = running ? apiRun.environment : apiEnvironment;
+  for (const btn of document.querySelectorAll('[data-env]')) {
+    btn.classList.toggle('active', btn.dataset.env === environment);
+    btn.setAttribute('aria-pressed', btn.dataset.env === environment);
+  }
+  byId('apiScope').textContent = apiModule === 'swap' ? '当前域名  ' + (environment === 'production' ? 'swap.onekeycn.com' : 'swap.onekeytest.com')
+    : environment==='production' && registry.some(g => g.cases.some(c => c.perpsAction))
+      ? 'Perps 可申请真实充值地址，充值构建可能生成待支付订单'
+    : registry.some(g => g.cases.some(c => c.productionOnly)) && environment === 'test'
+      ? '仅生产用例在测试环境不可选' : '';
+}
+
+function setApiModule(key) {
+  if (apiLocked() || !Object.hasOwn(apiLabels, key)) return;
+  apiModule = key;
+  byId('apiSearch').value = '';
+  byId('walletGroup').value = '';
+  byId('walletNetwork').value = '';
+  setApiKindFilter('all');
+}
+
+function setApiEnvironment(environment) {
+  if (apiLocked() || !['test','production'].includes(environment) || apiEnvironment === environment) return;
+  apiEnvironment = environment;
+  refreshApiSelection();
+}
+
+function selectable(c) {
+  return !isApi() || (!(c.productionOnly || c.perpsAction) || apiEnvironment === 'production');
 }
 
 function isCrossApiCase(c) {
   return String(c.pair || '').startsWith('x-') || String(c.network || '').includes('->');
 }
 
+function matchesApiKind(c) {
+  if (apiKindFilter === 'readonly') return c.readOnly === true && !c.perpsAction;
+  if (apiKindFilter === 'quote') return c.apiModule === 'swap' && c.skipBuild === true;
+  if (apiKindFilter === 'build') return (c.apiModule === 'swap' && c.skipBuild === false) ||
+    (c.perpsAction && c.id === 'API-PERPS-021');
+  if (apiKindFilter === 'same') return !c.readOnly && !isCrossApiCase(c);
+  if (apiKindFilter === 'cross') return !c.readOnly && isCrossApiCase(c);
+  return true;
+}
+
+function isReadOnlyView(platform = currentPlatform) {
+  return platform === 'api' && apiKindFilter === 'readonly';
+}
+
+// Check all IDs against the full registry, including hidden Checklist items.
+// A missing or ambiguous ID cannot establish that a case is read-only.
+function allowReadOnlyCases(items) {
+  const files = new Map();
+  for (const group of registryAll) {
+    for (const c of group.cases || []) {
+      const eligible = group.platform === 'api' && group.file?.startsWith('api/modules/') &&
+        c.readOnly === true && !c.perpsAction && !files.has(c.id);
+      files.set(c.id, eligible ? group.file : null);
+    }
+  }
+  if (items.length && items.every(item => {
+    const file = files.get(typeof item === 'string' ? item : item?.id);
+    return file && (!item?.file || item.file === file);
+  })) return true;
+  alert(registryAll.length
+    ? '只读查询仅允许已登记的只读用例。请检查清单或队列，移除非只读、失效或重复登记的用例。'
+    : '用例列表尚未加载，无法确认只读范围。请稍后重试。');
+  return false;
+}
+
+// A checklist must resolve in full. Filtering away hidden or invalid IDs would
+// silently change its scope, so reject it before changing the current selection.
+function validApiIds(ids, visible = true) {
+  const scope = visible ? registry : registryAll.filter(g => g.platform === 'api');
+  const allowed = new Set(scope.flatMap(g => g.cases.filter(c => c.apiModule && (!visible || selectable(c))).map(c => c.id)));
+  const seen = new Set();
+  for (const g of registryAll) for (const c of g.cases) {
+    if (seen.has(c.id)) allowed.delete(c.id);
+    seen.add(c.id);
+  }
+  if (ids.length && ids.length === new Set(ids).size && ids.every(id => allowed.has(id))) return true;
+  alert('用例为空、重复、已失效或不在当前可执行范围内。请检查模块、环境与筛选条件。');
+  return false;
+}
+
 function apiCasesForKind() {
   return registryAll
-    .filter(g => g.platform === 'api')
+    .filter(g => g.platform === 'api' && g.file.startsWith('api/swap/'))
     .flatMap(g => g.cases || [])
-    .filter(c => {
-      if (apiKindFilter === 'same') return !isCrossApiCase(c);
-      if (apiKindFilter === 'cross') return isCrossApiCase(c);
-      return true;
-    });
+    .filter(matchesApiKind);
 }
 
 const API_PAIR_FAMILY = {
@@ -701,39 +986,53 @@ function networkChipLabel(network) {
   return String(network).includes('->') ? String(network).replace('->', ' - ') : network;
 }
 
+function refreshApiSelection() {
+  if (apiLocked()) return;
+  selected.clear();
+  if (activeChecklistId) {
+    activeChecklistId = null;
+    renderChecklistsList();
+  }
+  applyPlatformFilter();
+  renderTree();
+  renderControls();
+  renderCdpStatus();
+}
+
 function setApiKindFilter(kind) {
+  if (state === 'running' || runActionPending) return;
+  if (kind === 'same' || kind === 'cross') apiModule = 'swap';
   apiKindFilter = kind || 'all';
   document.querySelectorAll('[data-api-kind]').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.apiKind === apiKindFilter);
   });
   apiPairFilter = '';
   apiNetworkFilter = '';
-  selected.clear();
-  applyPlatformFilter();
-  renderTree();
+  refreshApiSelection();
 }
 
 function setApiPairFilter(pair) {
+  if (state === 'running' || runActionPending) return;
   apiPairFilter = pair;
   document.querySelectorAll('[data-api-pair]').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.apiPair === pair);
   });
-  selected.clear();
-  applyPlatformFilter();
-  renderTree();
+  refreshApiSelection();
 }
 
 function setApiNetworkFilter(network) {
+  if (state === 'running' || runActionPending) return;
   apiNetworkFilter = network;
   document.querySelectorAll('[data-api-network]').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.apiNetwork === network);
   });
-  selected.clear();
-  applyPlatformFilter();
-  renderTree();
+  refreshApiSelection();
 }
 
 function rebuildApiFilterChips() {
+  for (const id of ['apiPairFilters', 'apiNetworkFilters']) {
+    document.getElementById(id).style.display = apiKindFilter === 'readonly' ? 'none' : '';
+  }
   rebuildApiPairChips();
   rebuildApiNetworkChips();
 }
@@ -746,7 +1045,7 @@ function rebuildApiPairChips() {
   if (apiPairFilter && !families.includes(apiPairFilter)) apiPairFilter = '';
   host.innerHTML = '<span class="platform-label">交易对</span>'
     + `<button class="api-chip${apiPairFilter ? '' : ' active'}" data-api-pair="" onclick="setApiPairFilter('')">全部</button>`
-    + families.map(p => `<button class="api-chip${apiPairFilter === p ? ' active' : ''}" data-api-pair="${escAttr(p)}" onclick="setApiPairFilter('${escAttr(p)}')">${escHtml(API_PAIR_FAMILY_LABELS[p] || p)}</button>`).join('');
+    + families.map(p => `<button class="api-chip${apiPairFilter === p ? ' active' : ''}" data-api-pair="${escAttr(p)}" onclick="setApiPairFilter(this.dataset.apiPair)">${escHtml(API_PAIR_FAMILY_LABELS[p] || p)}</button>`).join('');
 }
 
 function rebuildApiNetworkChips() {
@@ -756,35 +1055,118 @@ function rebuildApiNetworkChips() {
   if (apiNetworkFilter && !networks.includes(apiNetworkFilter)) apiNetworkFilter = '';
   host.innerHTML = '<span class="platform-label">网络</span>'
     + `<button class="api-chip${apiNetworkFilter ? '' : ' active'}" data-api-network="" onclick="setApiNetworkFilter('')">全部</button>`
-    + networks.map(n => `<button class="api-chip${apiNetworkFilter === n ? ' active' : ''}" data-api-network="${escAttr(n)}" onclick="setApiNetworkFilter('${escAttr(n)}')">${escHtml(networkChipLabel(n))}</button>`).join('');
+    + networks.map(n => `<button class="api-chip${apiNetworkFilter === n ? ' active' : ''}" data-api-network="${escAttr(n)}" onclick="setApiNetworkFilter(this.dataset.apiNetwork)">${escHtml(networkChipLabel(n))}</button>`).join('');
 }
 
 function updateCaseCount() {
   // 用例代码已在三端共用，按当前选中平台显示该端的总用例数
   const total = registry.reduce((n, g) => n + (g.cases?.length || 0), 0);
   const el = document.getElementById('caseCount');
-  if (el) el.textContent = total > 0 ? `(${total})` : '';
+  if (el) el.textContent = isApi() ? `${registry.flatMap(g => g.cases).filter(selectable).length} 可选 / ${total} 项`
+    : total > 0 ? `(${total})` : '';
 }
+
+function indexApiGroups() {
+  apiCaseIndex.clear();
+  apiLabels = Object.assign(Object.create(null), knownApiLabels);
+  for (const group of registryAll) if (group.platform === 'api') {
+    for (const c of group.cases) {
+      apiCaseIndex.set(c.id, c);
+      if (c.apiModule) apiLabels[c.apiModule] ??= c.apiModule;
+    }
+  }
+  if (!Object.hasOwn(apiLabels,apiModule)) {
+    apiModule = 'all';
+    apiKindFilter = 'all';
+  }
+}
+
+// A snapshot includes both the selectable IDs and presets for that revision.
+// Never replace a pending confirmation, in-flight run or paused queue.
+function canSyncApi() {
+  return isApi() && !apiLocked() && !editorState && !['paused','stopped'].includes(state) &&
+    document.visibilityState !== 'hidden';
+}
+
+async function syncApiCatalog() {
+  if (!isApi() || apiSyncing || (apiVersion && !canSyncApi())) return;
+  apiSyncing = true;
+  const revision = queueRevision;
+  const usable = () => isApi() && (!apiVersion || (canSyncApi() && revision === queueRevision));
+  const notice = byId('apiSyncNotice');
+  try {
+    const res = await fetch('/api/api-sync?version=' + encodeURIComponent(apiVersion),
+      {cache:'no-store', signal:AbortSignal.timeout?.(15000)});
+    const data = res.ok && await res.json();
+    if (!usable() || data?.deferred) return;
+    if (!data || typeof data.version !== 'string' || !data.version) throw new Error();
+    if (data.version === apiVersion) {
+      if (apiSyncFailed) {
+        apiSyncFailed = false;
+        notice.textContent = '';
+        renderControls();
+      }
+      return;
+    }
+    const {groups,options} = data;
+    if (!Array.isArray(groups) || !groups.length ||
+        groups.some(g => g?.platform !== 'api' || !Array.isArray(g.cases)) ||
+        !Array.isArray(options?.dailyIds) || !Array.isArray(options?.quoteIds)) throw new Error();
+    const changed = !!apiVersion;
+    registryAll = [...registryAll.filter(g => g.platform !== 'api'), ...groups];
+    apiOptions = options;
+    apiVersion = data.version;
+    apiSyncFailed = false;
+    indexApiGroups();
+    if (!changed && apiOnly && Object.hasOwn(apiLabels,viewParams.get('module'))) {
+      apiModule = viewParams.get('module');
+    }
+    selected.clear();
+    activeChecklistId = null;
+    notice.textContent = changed ? '接口用例已同步，请重新选择执行范围。' : '';
+    notice.className = '';
+    renderChecklistsList();
+    applyPlatformFilter();
+    renderTree();
+    renderControls();
+  } catch {
+    if (!usable()) return;
+    apiSyncFailed = true;
+    notice.className = 'api-warning';
+    notice.textContent = '接口清单同步失败，已暂停提交。请检查本地用例，面板将自动重试同步。';
+    renderControls();
+  } finally {
+    apiSyncing = false;
+  }
+}
+
+setInterval(syncApiCatalog, 5000);
+window.addEventListener('focus', syncApiCatalog);
+document.addEventListener('visibilitychange', syncApiCatalog);
 
 // ---- Fetch Registry ----
 async function fetchRegistry() {
   try {
     const res = await fetch('/api/tests');
-    registryAll = await res.json();
+    const groups = res.ok && await res.json();
+    if (!Array.isArray(groups) || groups.some(g => !Array.isArray(g?.cases))) throw new Error('用例列表加载失败');
+    registryAll = apiVersion ? [...groups.filter(g=>g.platform!=='api'),...registryAll.filter(g=>g.platform==='api')] : groups;
+    indexApiGroups();
     applyPlatformFilter();
-    updateCaseCount();
     renderTree();
+    if (isApi()) {
+      renderControls();
+      renderStatus();
+    }
     setConnection(true);
-    loadMobileTarget();   // restore mobile target picker state
-    loadSwapApiEnv();
+    if (!apiOnly) loadMobileTarget();
     // Initial visibility — hide picker if landing on a non-mobile tab.
     const picker = document.getElementById('mobileTargetPicker');
     if (picker) picker.style.display = currentPlatform === 'mobile' ? 'flex' : 'none';
-    const swapPicker = document.getElementById('swapApiEnvPicker');
-    if (swapPicker) swapPicker.style.display = currentPlatform === 'api' ? 'flex' : 'none';
-    const apiBar = document.getElementById('apiFilterBar');
-    if (apiBar) apiBar.style.display = currentPlatform === 'api' ? 'flex' : 'none';
   } catch (e) {
+    if (apiVersion && isApi()) return;
+    registryAll = registryAll.filter(g=>g.platform==='api');
+    registry = [];
     document.getElementById('treeContainer').innerHTML =
       '<div class="empty-state" style="color:var(--red)">无法加载用例列表</div>';
     setConnection(false);
@@ -794,15 +1176,21 @@ async function fetchRegistry() {
 // ---- Restore run state ----
 async function fetchRunState() {
   try {
-    const res = await fetch('/api/run-state');
+    const revision = queueRevision;
+    const res = await fetch('/api/run-state', {cache:'no-store'});
     if (!res.ok) return;
     const data = await res.json();
+    if (revision !== queueRevision) return;
     if (data && data.state && data.state !== 'idle') {
+      apiRun = data.apiRun || null;
+      apiStopping = Boolean(apiRun && data.running && data.stopRequested);
       state = data.state;
+      if (apiRun && !isApi()) displayPlatform('api');
+      if (data.running && apiRun) clearSubmittedSelection(apiRun);
       if (data.queue) {
         queueItems = data.queue;
       }
-      if (data.selected) {
+      if (!apiRun && data.selected) {
         selected = new Set(data.selected);
       }
       if (data.startTime) {
@@ -813,6 +1201,8 @@ async function fetchRunState() {
       renderStatus();
     } else {
       // Server restarted or idle — clear stale results
+      apiRun = null;
+      apiStopping = false;
       state = 'idle';
       queueItems = [];
       statusFilter = 'all';
@@ -839,6 +1229,7 @@ function setConnection(connected) {
 // ---- CDP Status ----
 let cdpStatus = {};
 async function pollCdpStatus() {
+  if (isApi()) return;
   try {
     const resp = await fetch('/api/cdp-status');
     cdpStatus = await resp.json();
@@ -855,20 +1246,17 @@ function renderCdpStatus() {
 
   // Show status for the currently selected platform
   if (currentPlatform === 'api') {
-    const swapHost = String(cdpStatus.swapApiBase || 'https://swap.onekeytest.com')
-      .replace(/^https?:\/\//, '')
-      .replace(/\/$/, '');
-    const isProd = cdpStatus.swapApiEnv === 'prod' || /onekeycn\.com$/i.test(swapHost);
-    applySwapApiEnvUi(isProd ? 'prod' : 'test');
-    dot.className = 'conn-dot connected';
-    label.className = 'conn-label connected';
-    label.textContent = (isProd ? 'API 生产 ' : 'API 测试 ') + swapHost;
-    label.title = 'Swap quote / build-tx 直连 ' + (cdpStatus.swapApiBase || swapHost);
+    dot.className = 'conn-dot';
+    label.className = 'conn-label';
+    const running = state === 'running' && apiRun;
+    const env = running ? apiRun.environment : apiEnvironment;
+    label.textContent = 'API ' + envLabel(env) + (running ? ' · ' + apiModes[apiRun.mode] : isReadOnlyView() ? ' · 只读' : '');
+    label.title = '本轮环境不会修改全局配置';
     return;
   }
   const platformMap = { desktop: 'desktop', web: 'web', extension: 'extension', mobile: 'mobile' };
   const key = platformMap[currentPlatform] || 'desktop';
-  const info = cdpStatus[key];
+  const info = cdpStatus[key] || {};
   const ok = info && info.ok;
 
   dot.className = 'conn-dot ' + (ok ? 'connected' : 'disconnected');
@@ -890,8 +1278,14 @@ pollCdpStatus();
 // ---- Render Tree (two-level: category → group → cases) ----
 function renderTree() {
   const container = document.getElementById('treeContainer');
+  if (isApi() && activeChecklistId && !matchesAppliedChecklist()) {
+    activeChecklistId = null;
+    renderChecklistsList();
+  }
+  updateToggleAllBtn();
+  updateSelectedCount();
   if (!registry.length) {
-    container.innerHTML = '<div class="empty-state">暂无测试用例</div>';
+    container.innerHTML = '<div class="empty-state">' + (isApi() ? '没有匹配的用例' : '暂无测试用例') + '</div>';
     return;
   }
 
@@ -909,18 +1303,18 @@ function renderTree() {
     const allCatCases = groups.flatMap(g => g.cases || []);
     const catTotal = allCatCases.length;
     const isCatExpanded = expandedGroups.has(catKey);
-    const allCatSelected = catTotal > 0 && allCatCases.every(c => selected.has(c.id));
-    const someCatSelected = allCatCases.some(c => selected.has(c.id));
+    const eligible = allCatCases.filter(selectable);
+    const allCatSelected = eligible.length && eligible.every(c => selected.has(c.id));
 
     // Category header
     html += `<div class="category">
-      <div class="category-header" onclick="toggleGroup('${catKey}')">
+      <div class="category-header" data-key="${escAttr(catKey)}" onclick="toggleGroup(this.dataset.key)">
         <span class="category-chevron ${isCatExpanded ? 'expanded' : ''}">&#9654;</span>
         <input type="checkbox" class="category-checkbox" data-cat="${escAttr(catKey)}"
-          ${allCatSelected ? 'checked' : ''}
-          onclick="event.stopPropagation(); toggleCategorySelect('${escAttr(catKey)}', this.checked)" />
+          ${allCatSelected ? 'checked' : ''} ${eligible.length ? '' : 'disabled'}
+          onclick="event.stopPropagation(); toggleCategorySelect(this.dataset.cat, this.checked)" />
         <span class="category-name">${escHtml(catName)}</span>
-        <span class="category-badge">${catTotal}</span>
+        <span class="category-badge">${isApi() && apiModule === 'swap' ? groups.length + ' 个渠道 · ' : ''}${catTotal}</span>
       </div>
       <div class="category-children ${isCatExpanded ? '' : 'collapsed'}" style="max-height:${isCatExpanded ? (catTotal * 34 + groups.length * 30 + 20) + 'px' : '0'}">`;
 
@@ -929,22 +1323,27 @@ function renderTree() {
       const groupKey = group.file || group.group;
       const cases = group.cases || [];
       const isExpanded = expandedGroups.has(groupKey);
-      const allInGroupSelected = cases.length > 0 && cases.every(c => selected.has(c.id));
-      const someInGroupSelected = cases.some(c => selected.has(c.id));
+      const available = cases.filter(selectable);
+      const allInGroupSelected = available.length && available.every(c => selected.has(c.id));
 
       html += `<div class="group">
-        <div class="group-header" onclick="toggleGroup('${escAttr(groupKey)}')">
+        <div class="group-header" data-key="${escAttr(groupKey)}" onclick="toggleGroup(this.dataset.key)">
           <span class="group-chevron ${isExpanded ? 'expanded' : ''}">&#9654;</span>
           <input type="checkbox" class="group-checkbox" data-group="${escAttr(groupKey)}"
-            ${allInGroupSelected ? 'checked' : ''}
-            onclick="event.stopPropagation(); toggleGroupSelect('${escAttr(groupKey)}', this.checked)" />
+            ${allInGroupSelected ? 'checked' : ''} ${available.length ? '' : 'disabled'}
+            onclick="event.stopPropagation(); toggleGroupSelect(this.dataset.group, this.checked)" />
           <span class="group-name">${escHtml(group.group || groupKey)}</span>
           <span class="group-badge">${cases.length}</span>
         </div>
         <div class="group-cases ${isExpanded ? '' : 'collapsed'}" style="max-height:${isExpanded ? cases.length * 34 + 'px' : '0'}">`;
 
-      cases.forEach(c => {
+      // Swap's full matrix contains hundreds of cases. Build collapsed channel
+      // contents lazily so changing filters never builds a hidden second list.
+      if (!isApi() || isExpanded || group.cases[0]?.apiModule !== 'swap') cases.forEach(c => {
         const isSelected = selected.has(c.id);
+        const enabled = selectable(c);
+        const kind = c.perpsAction ? (c.id === 'API-PERPS-020' ? '仅生产 · 申请充值地址' : '仅生产 · 可能创建订单')
+          : c.productionOnly ? '仅生产' : c.readOnly ? '只读' : c.skipBuild ? '仅询价' : '条件构建';
         const hasSkip = c.skipSteps && c.skipSteps.length > 0;
         const skipBadge = hasSkip
           ? `<span class="skip-badge" title="${escAttr(c.skipSteps.join(', '))}">${c.skipSteps.length} skip</span>`
@@ -952,12 +1351,13 @@ function renderTree() {
         const amountBadge = c.amount
           ? `<span class="amount-badge" title="fromTokenAmount">${escHtml(c.amount)}</span>`
           : '';
-        html += `<div class="case-item" onclick="toggleCase('${c.id}')">
-          <input type="checkbox" class="case-checkbox" ${isSelected ? 'checked' : ''}
-            onclick="event.stopPropagation(); toggleCase('${c.id}')" />
+        html += `<div class="case-item${enabled ? '' : ' unavailable'}" data-case="${escAttr(c.id)}" onclick="toggleCase(this.dataset.case)">
+          <input type="checkbox" class="case-checkbox" ${isSelected ? 'checked' : ''} ${enabled ? '' : 'disabled'}
+            onclick="event.stopPropagation(); toggleCase(this.parentElement.dataset.case)" />
           <span class="case-id">${escHtml(c.id)}</span>
           <span class="case-name">${escHtml(c.name || c.title || '')}</span>
           ${amountBadge}
+          ${isApi() ? `<span class="api-tag${c.productionOnly ? ' prod' : ''}">${kind}</span>` : ''}
           ${skipBadge}
         </div>`;
       });
@@ -976,7 +1376,7 @@ function renderTree() {
     const catGroups = [];
     const catName = catKey.replace('cat_', '');
     registry.forEach(g => { if ((g.category || g.group) === catName) catGroups.push(g); });
-    const allCases = catGroups.flatMap(g => g.cases || []);
+    const allCases = catGroups.flatMap(g => g.cases || []).filter(selectable);
     const allSel = allCases.length > 0 && allCases.every(c => selected.has(c.id));
     const someSel = allCases.some(c => selected.has(c.id));
     cb.indeterminate = someSel && !allSel;
@@ -985,21 +1385,20 @@ function renderTree() {
     const groupKey = cb.dataset.group;
     const group = registry.find(g => (g.file || g.group) === groupKey);
     if (!group) return;
-    const cases = group.cases || [];
+    const cases = (group.cases || []).filter(selectable);
     const allSel = cases.length > 0 && cases.every(c => selected.has(c.id));
     const someSel = cases.some(c => selected.has(c.id));
     cb.indeterminate = someSel && !allSel;
   });
 
-  updateToggleAllBtn();
-  updateSelectedCount();
 }
 
 function toggleCategorySelect(catKey, checked) {
+  if (isApi() && apiLocked()) return;
   const catName = catKey.replace('cat_', '');
   registry.forEach(group => {
     if ((group.category || group.group) === catName) {
-      (group.cases || []).forEach(c => {
+      (group.cases || []).filter(selectable).forEach(c => {
         if (checked) selected.add(c.id); else selected.delete(c.id);
       });
     }
@@ -1009,7 +1408,7 @@ function toggleCategorySelect(catKey, checked) {
 }
 
 function escHtml(s) {
-  return (s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
 function formatDuration(ms) {
@@ -1021,11 +1420,12 @@ function formatDuration(ms) {
 }
 
 function escAttr(s) {
-  return (s || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+  return escHtml(s).replace(/"/g, '&quot;').replace(/'/g,'&#39;');
 }
 
 // ---- Fail / Skip Detail Modal ----
 function caseSkipReason(item) {
+  if (item.reason) return item.reason;
   if (item.error) return item.error;
   const skipped = (item.steps || []).filter((s) => s.status === 'skipped');
   if (skipped.length) {
@@ -1034,9 +1434,10 @@ function caseSkipReason(item) {
   return '';
 }
 
-function showFailDetail(id) {
+async function showFailDetail(id) {
   const item = queueItems.find(q => q.id === id);
   if (!item) return;
+  if (apiRun) return showApiDetail(item);
   const skipped = item.status === 'skipped';
   const duration = item.duration != null ? formatDuration(item.duration) : '-';
   const reason = skipped ? (caseSkipReason(item) || '无跳过原因') : (item.error || '无错误信息');
@@ -1051,14 +1452,59 @@ function showFailDetail(id) {
   document.getElementById('modalOverlay').classList.add('visible');
 }
 
+async function showApiDetail(item) {
+  byId('modalTitle').textContent = apiStatusLabels[apiStatus(item)] + '详情 · ' + item.id;
+  byId('modalDot').className = item.status === 'failed' ? 'fail-dot' : 'skip-dot';
+  const body = byId('modalBody');
+  body.replaceChildren();
+  function field(label, value, trace = false) {
+    const row = document.createElement('div');
+    row.className = 'modal-field';
+    const title = document.createElement('div');
+    title.className = 'modal-label';
+    title.textContent = label;
+    const content = document.createElement(trace ? 'pre' : 'div');
+    content.className = trace ? 'api-trace' : 'modal-value';
+    content.textContent = value;
+    row.append(title, content);
+    body.append(row);
+    return content;
+  }
+  field('用例', item.name || item.id);
+  if (item.expected) field('预期', item.expected);
+  field('结果', [apiOperation(item), item.reason || item.error].filter(Boolean).join(' · '));
+  if (item.steps?.length) field('步骤', item.steps.map(s =>
+    `${s.name} · ${apiStatusLabels[s.status] || s.status}  ${s.detail || ''}`).join('\n'), true);
+  byId('modalOverlay').classList.add('visible');
+  const evidence = field('脱敏请求与响应', '本项没有可用的响应记录。', true);
+  if (!item.evidence || !apiRun.runId) return;
+  evidence.textContent = '读取中…';
+  try {
+    const query = new URLSearchParams({runId:apiRun.runId,id:item.id});
+    const response = await fetch('/api/api-evidence?' + query, {cache:'no-store'});
+    const {traces} = response.ok && await response.json();
+    if (!traces?.length) throw new Error();
+    // This element belongs only to this opening of the detail view.
+    evidence.textContent = traces.map(trace => [
+      [trace.method, trace.path, /^[1-5]\d{2}$/.test(trace.status)
+        ? 'HTTP ' + trace.status : '未收到完整 HTTP 响应' + (trace.status ? ' · ' + trace.status : ''),
+        trace.ms != null ? trace.ms + ' ms' : ''].filter(Boolean).join('  '),
+      trace.query && JSON.stringify(trace.query, null, 2), trace.note || trace.body || '无响应正文',
+    ].filter(Boolean).join('\n')).join('\n\n');
+  } catch {
+    evidence.textContent = '未取得脱敏响应，记录可能已失效。未重新发送请求。';
+  }
+}
+
 function closeModal(e) {
   if (e && e.target !== document.getElementById('modalOverlay')) return;
   document.getElementById('modalOverlay').classList.remove('visible');
+  byId('modalBody').replaceChildren();
 }
 
 // Close modal on Escape key
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') document.getElementById('modalOverlay').classList.remove('visible');
+  if (e.key === 'Escape') closeModal();
 });
 
 // ---- Global click fallback (fix: start button not clickable) ----
@@ -1067,7 +1513,7 @@ document.addEventListener('keydown', (e) => {
 document.addEventListener('click', (e) => {
   try {
     const btn = document.getElementById('startBtn');
-    if (!btn || btn.disabled) return;
+    if (isApi() || !btn || btn.disabled) return;
     const r = btn.getBoundingClientRect();
     const x = e.clientX;
     const y = e.clientY;
@@ -1091,9 +1537,10 @@ function toggleGroup(groupKey) {
 
 // ---- Selection ----
 function toggleGroupSelect(groupKey, checked) {
+  if (isApi() && apiLocked()) return;
   const group = registry.find(g => (g.file || g.group) === groupKey);
   if (!group) return;
-  (group.cases || []).forEach(c => {
+  (group.cases || []).filter(selectable).forEach(c => {
     if (checked) selected.add(c.id);
     else selected.delete(c.id);
   });
@@ -1102,6 +1549,7 @@ function toggleGroupSelect(groupKey, checked) {
 }
 
 function toggleCase(id) {
+  if (isApi() && (apiLocked() || !registry.some(g => g.cases.some(c => c.id === id && selectable(c))))) return;
   if (selected.has(id)) selected.delete(id);
   else selected.add(id);
   renderTree();
@@ -1109,7 +1557,8 @@ function toggleCase(id) {
 }
 
 function toggleSelectAll() {
-  const allCases = registry.flatMap(g => g.cases || []);
+  if (isApi() && apiLocked()) return;
+  const allCases = registry.flatMap(g => g.cases || []).filter(selectable);
   if (allSelected) {
     selected.clear();
     allSelected = false;
@@ -1122,14 +1571,25 @@ function toggleSelectAll() {
 }
 
 function updateToggleAllBtn() {
-  const allCases = registry.flatMap(g => g.cases || []);
+  const allCases = registry.flatMap(g => g.cases || []).filter(selectable);
   allSelected = allCases.length > 0 && allCases.every(c => selected.has(c.id));
+  byId('toggleAllBtn').disabled = isApi() && (apiLocked() || !allCases.length);
   document.getElementById('toggleAllBtn').textContent = allSelected ? '取消全选' : '全选';
 }
 
 function updateSelectedCount() {
-  document.getElementById('selectedCount').innerHTML =
-    `已选择 <strong>${selected.size}</strong> 个用例`;
+  byId('selectedCount').innerHTML = apiRun && state === 'running'
+    ? `本轮 <strong>${queueItems.length}</strong> 个用例`
+    : `已选择 <strong>${selected.size}</strong> 个用例`;
+}
+
+function clearSubmittedSelection({mode, environment}) {
+  // The submitted queue keeps its own environment for status, resume and replay.
+  if (environment === 'production' || ['daily','quotes','manual'].includes(mode)) {
+    if (environment === 'production') apiEnvironment = 'test';
+    selected.clear();
+    renderTree();
+  }
 }
 
 // ---- Controls (State Machine) ----
@@ -1140,7 +1600,8 @@ function renderControls() {
   const badge = document.getElementById('statusBadge');
 
   updateSelectedCount();
-  badge.textContent = { idle: 'idle', running: 'running', paused: 'paused', finished: 'finished', stopped: 'stopped' }[state] || state;
+  badge.textContent = isApi() ? ({idle:'待执行', running:apiStopping ? '正在停止' : '执行中',
+    paused:'已暂停', finished:'已结束', stopped:'已停止'}[state] || state) : state;
 
   let btns = '';
   indicator.style.display = 'none';
@@ -1151,35 +1612,45 @@ function renderControls() {
     ? `<button class="ctrl-btn" id="clearBtn" title="清空当前展示的执行结果">&#9851; 清空记录</button>`
     : '';
 
-  switch (state) {
-    case 'idle':
-      btns = `<button class="ctrl-btn start" id="startBtn" ${selected.size === 0 ? 'disabled' : ''}>&#9654; 开始执行</button>${clearBtn}`;
-      if (queueItems.length > 0) progressContainer.style.display = 'flex';
-      break;
-    case 'running':
-      btns = `<button class="ctrl-btn stop" id="stopBtn">&#9632; 停止</button>`;
-      indicator.style.display = 'flex';
-      progressContainer.style.display = 'flex';
-      break;
-    case 'paused':
-      btns = `<button class="ctrl-btn resume" id="resumeBtn">&#9654; 继续</button>
-              <button class="ctrl-btn restart" id="restartBtn">&#8635; 重新开始</button>${clearBtn}`;
-      progressContainer.style.display = 'flex';
-      break;
-    case 'stopped':
-      // 用户主动停止 / 上一轮被中断：允许继续、重新开始或清空
-      btns = `<button class="ctrl-btn resume" id="resumeBtn">&#9654; 继续</button>
-              <button class="ctrl-btn restart" id="restartBtn">&#8635; 重新开始</button>${clearBtn}`;
-      progressContainer.style.display = 'flex';
-      break;
-    case 'finished':
-      btns = `<button class="ctrl-btn restart" id="restartBtn">&#8635; 重新开始</button>
-              <button class="ctrl-btn start" id="resetBtn">&#9654; 新一轮</button>${clearBtn}`;
-      progressContainer.style.display = 'flex';
-      break;
+  const startBtnHtml = `<button class="ctrl-btn start" id="startBtn" ${selected.size ? '' : 'disabled'}>
+    ${isApi() ? '预览执行' : '▶ 开始执行'}</button>`;
+  const resumeBtnHtml = '<button class="ctrl-btn resume" id="resumeBtn">▶ 继续</button>';
+  const restartBtnHtml = '<button class="ctrl-btn restart" id="restartBtn">↻ 重新开始</button>';
+  const stopped = state === 'paused' || state === 'stopped';
+  if (queueItems.length || state === 'running') progressContainer.style.display = 'flex';
+  if (state === 'running') {
+    btns = apiStopping && apiRun
+      ? '<button class="ctrl-btn stop" id="stopBtn" disabled>等待在途请求结束</button>'
+      : '<button class="ctrl-btn stop" id="stopBtn">■ 停止</button>';
+    indicator.style.display = 'flex';
+    indicator.querySelector('span').textContent = apiStopping && apiRun ? '正在停止…' : '正在执行...';
+  } else if (isApi() || apiRun) {
+    const replay = isApi() && apiRun && apiRun.mode !== 'manual' &&
+      (!isReadOnlyView() || apiRun.mode === 'readonly');
+    btns = startBtnHtml + (replay && stopped ? resumeBtnHtml : '') +
+      (replay ? restartBtnHtml : '') + clearBtn;
+  } else if (stopped) {
+    btns = resumeBtnHtml + restartBtnHtml + clearBtn;
+  } else if (state === 'finished') {
+    btns = restartBtnHtml + '<button class="ctrl-btn start" id="resetBtn">▶ 新一轮</button>' + clearBtn;
+  } else {
+    btns = startBtnHtml + clearBtn;
   }
-
   container.innerHTML = btns;
+  if (isApi()) {
+    const locked = apiLocked();
+    byId('treeContainer').inert = locked;
+    byId('checklistsList').inert = locked;
+    document.querySelectorAll('#apiNav button, #apiShortcuts button, #apiFilterBar button, #apiTools input, #apiTools select')
+      .forEach(btn => { btn.disabled = locked; });
+    byId('apiDaily').disabled = locked || !apiReady() || !apiOptions.dailyIds.length;
+    byId('apiQuotes').disabled = locked || !apiReady() || !apiOptions.quoteIds.length;
+    if (!apiReady()) container.querySelectorAll('#startBtn,#resumeBtn,#restartBtn').forEach(btn => { btn.disabled = true; });
+    if (runActionPending) container.querySelectorAll('button').forEach(btn => { btn.disabled = true; });
+    updateToggleAllBtn();
+    renderApiEnvironment();
+    renderCdpStatus();
+  }
   // Bind events (avoid relying on inline onclick)
   const startBtn = document.getElementById('startBtn');
   if (startBtn) startBtn.onclick = () => startRun();
@@ -1203,12 +1674,16 @@ function updateProgressBar() {
   const total = queueItems.length;
   const passed = queueItems.filter(q => q.status === 'passed').length;
   const failed = queueItems.filter(q => q.status === 'failed').length;
-  const pending = total - passed - failed;
+  const skipped = apiRun ? queueItems.filter(q => q.status === 'skipped').length : 0;
+  const blocked = apiRun ? queueItems.filter(q => q.blocked).length : 0;
+  const pending = total - passed - failed - skipped;
+  byId('segSkip').style.width = ((skipped - blocked) / total * 100) + '%';
+  byId('segBlock').style.width = (blocked / total * 100) + '%';
 
   document.getElementById('segPass').style.width = (passed / total * 100) + '%';
   document.getElementById('segFail').style.width = (failed / total * 100) + '%';
   document.getElementById('segPending').style.width = (pending / total * 100) + '%';
-  document.getElementById('progressText').textContent = `${passed + failed}/${total}`;
+  document.getElementById('progressText').textContent = `${total - pending}/${total}`;
 }
 
 function recoverSkippedStatus() {
@@ -1225,15 +1700,109 @@ function recoverSkippedStatus() {
 }
 
 // ---- Render Status Panel ----
+const apiStatusLabels = {passed:'通过',failed:'失败',skipped:'跳过',blocked:'阻塞',running:'执行中',pending:'未执行'};
+const apiColors = {passed:'green',failed:'red',skipped:'yellow',blocked:'purple',running:'blue',pending:'text2'};
+const apiStatus = item => item.blocked ? 'blocked' : item.status;
+const isHistoryHeld = item => item.build === 'history-held' && !item.sent;
+const historyHeldNotice = '历史订单状态未知，本轮未构建，禁止补发';
+
+function apiOperation(item) {
+  const labels = {...apiStatusLabels, 'not-run':'未执行', 'not-applicable':'仅询价', unknown:'结果未知', deduplicated:'同日防重'};
+  const quote = item.quote && '询价 ' + (labels[item.quote] || item.quote);
+  if (isHistoryHeld(item)) return [quote, historyHeldNotice].filter(Boolean).join(' · ');
+  return [quote,
+    item.build && '构建 ' + (labels[item.build] || item.build),
+    item.sent && '已发送', item.orderUnknown && '订单结果未知，禁止补发'].filter(Boolean).join(' · ');
+}
+
+function setApiStatusFilter(filter) {
+  statusFilter = statusFilter === filter ? 'all' : filter;
+  renderStatus();
+  byId('statusContainer').scrollTop = 0;
+}
+
+function renderApiStatus() {
+  updateSelectedCount();
+  const count = Object.fromEntries(Object.keys(apiStatusLabels).map(key => [key,0]));
+  const modules = new Map(), reasons = new Map(), channels = new Map();
+  const total = queueItems.length;
+  let requests = 0, checks = 0, unknown = 0, historyHeld = 0;
+  const active = [];
+  for (const item of queueItems) {
+    const status = apiStatus(item);
+    count[status]++;
+    requests += item.requestCount || 0;
+    checks += item.steps?.length || 0;
+    if (isHistoryHeld(item)) historyHeld++;
+    else if (item.orderUnknown) unknown++;
+    if (status === 'running') active.push(item);
+    const meta = apiCaseIndex.get(item.id);
+    const module = apiLabels[meta?.apiModule] || item.file?.split('/').pop()?.split('.')[0] || '其他';
+    if (!modules.has(module)) modules.set(module, {});
+    const counts = modules.get(module);
+    counts[status] = (counts[status] || 0) + 1;
+    if (statusFilter !== 'all' && statusFilter !== 'details' && status !== statusFilter) continue;
+    const group = meta?.channel ? 'Swap / ' + caseChannel(item) : module;
+    if (!channels.has(group)) channels.set(group, []);
+    channels.get(group).push(item);
+    const reason = item.reason || item.error;
+    if (reason && ['skipped','blocked','failed'].includes(status)) {
+      const key = apiStatusLabels[status] + ' · ' + reason;
+      reasons.set(key, (reasons.get(key) || 0) + 1);
+    }
+  }
+  let offset = 0;
+  const keys = Object.keys(count).filter(k => count[k] || !['running','pending'].includes(k));
+  const paint = keys.map(key => {
+    const start = offset;
+    offset += count[key] * 100 / total;
+    return `var(--${apiColors[key]}) ${start}% ${offset}%`;
+  });
+  const legend = keys.map(key => `<button data-status="${key}" aria-pressed="${statusFilter === key}"
+    ${count[key] ? '' : 'disabled'} onclick="setApiStatusFilter('${key}')">
+    <i style="background:var(--${apiColors[key]})"></i>${apiStatusLabels[key]}<b>${count[key]}</b></button>`).join('');
+  let html = `<div class="api-total"><div class="api-ring" style="background:conic-gradient(${paint.join(',')})">
+    <strong>${total}<small>个用例</small></strong></div><div class="api-legend">${legend}</div></div>
+    <div class="api-overview">${apiModes[apiRun.mode]} · ${envLabel(apiRun.environment)} · ${checks} 个步骤 · ${requests} 次请求
+    ${apiRun.warning ? `<p class="api-warning" role="alert">${escHtml(apiRun.warning)}</p>` : ''}
+    ${unknown ? `<p class="api-warning">${unknown} 项订单结果未知，禁止补发</p>` : ''}
+    ${historyHeld ? `<p class="api-warning">${historyHeld} 项${historyHeldNotice}</p>` : ''}`;
+  if (statusFilter === 'all') {
+    html += '<h3>按模块汇总</h3>';
+    for (const [name, counts] of modules) {
+      html += `<div>${escHtml(name)}　${keys.filter(k => counts[k]).map(k => apiStatusLabels[k] + ' ' + counts[k]).join(' · ')}</div>`;
+    }
+    if (reasons.size) {
+      html += '<h3>主要原因</h3>';
+      for (const [reason, n] of [...reasons].sort((a,b) => b[1]-a[1]).slice(0,4)) {
+        html += `<p>${n} 项　${escHtml(reason)}</p>`;
+      }
+    }
+    html += '<button class="header-btn" onclick="setApiStatusFilter(\'details\')">查看全部明细</button></div>';
+    html += active.map(renderStatusRow).join('');
+  } else {
+    html += '<p><button class="header-btn" onclick="setApiStatusFilter(\'all\')">返回本轮概览</button></p></div>';
+    for (const [name,items] of channels) {
+      html += `<div class="status-channel-head">${escHtml(name)} · ${items.length} 项</div>`;
+      html += items.map(renderStatusRow).join('');
+    }
+  }
+  byId('statusContainer').innerHTML = html;
+  byId('summaryBar').style.display = 'none';
+  updateProgressBar();
+}
+
 function renderStatus() {
-  recoverSkippedStatus();
+  if (apiRun && queueItems.length) return renderApiStatus();
+  if (!apiRun) recoverSkippedStatus();
   const container = document.getElementById('statusContainer');
   const emptyEl = document.getElementById('emptyStatus');
   const summaryBar = document.getElementById('summaryBar');
 
   if (queueItems.length === 0) {
     statusFilter = 'all';
-    container.innerHTML = '<div class="empty-state" id="emptyStatus">选择用例后点击开始执行</div>';
+    container.innerHTML = '<div class="empty-state" id="emptyStatus">' +
+      (isApi() ? '本轮执行后显示结果' : '选择用例后点击开始执行') + '</div>';
     summaryBar.style.display = 'none';
     return;
   }
@@ -1337,86 +1906,224 @@ function stopTimer() {
 }
 
 // ---- API Actions ----
-async function startRun() {
-  if (selected.size === 0) return;
+async function requestRun(action, ids) {
+  if (apiLocked() || isApi()) return false;
+  runActionPending = true;
   try {
-    const res = await fetch('/api/run', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ cases: [...selected] }),
-    });
-    if (res.ok) {
-      state = 'running';
-      statusFilter = 'all';
-      queueItems = [...selected].map(id => {
-        const c = findCase(id);
-        return { id, name: c ? (c.name || c.title || '') : '', status: 'pending', duration: null, error: null };
-      });
-      startTimer();
-      renderControls();
-      renderStatus();
+    const options = { method: 'POST' };
+    if (ids) {
+      options.headers = { 'Content-Type': 'application/json' };
+      options.body = JSON.stringify({ cases: ids });
     }
-  } catch (e) {
-    console.error('Failed to start run:', e);
+    const res = await fetch('/api/' + action, options);
+    if (res.ok) return true;
+    alert('服务器拒绝了执行请求，请刷新后核对用例与运行状态。');
+  } catch {
+    alert('请求发送失败，执行状态未确认。请刷新面板检查当前队列。');
+  } finally {
+    runActionPending = false;
+  }
+  return false;
+}
+
+async function postApi(path, body) {
+  const response = await fetch('/api/' + path, {
+    method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || '服务器拒绝了执行请求，请核对用例与运行状态。');
+  return data;
+}
+
+function confirmApiPlan(plan, action) {
+  const dialog = byId('apiPreview');
+  const production = plan.environment === 'production';
+  const verb = {run:'执行', resume:'继续', restart:'重新开始'}[action];
+  const modules = Object.entries(plan.modules);
+  const count = modules.reduce((n,[,size]) => n + size, 0);
+  const summary = modules.map(([key,size]) => (apiLabels[key] || key) + ' ' + size).join(' · ');
+  byId('apiPreviewTitle').textContent = apiModes[plan.mode] + ' · ' + envLabel(plan.environment);
+  byId('apiPlanSummary').textContent = summary + '\n' +
+    (action === 'resume' ? '剩余 ' + count + ' 项 / 原队列 ' : '本轮 ') +
+    plan.cases.length + ' 项 · 条件构建 ' + plan.builds + ' 项';
+  byId('apiPlanDescription').textContent = plan.description;
+  byId('apiPlanCases').textContent = plan.cases.join('\n');
+  byId('apiPlanWarning').textContent = production ? '本次将向生产环境发送请求。' : '';
+  byId('apiConfirm').textContent = production ? '确认在生产环境' + verb : '确认' + verb;
+  dialog.querySelector('details').open = plan.cases.length <= 2 && plan.cases.some(id => apiCaseIndex.get(id)?.perpsAction);
+  return new Promise(resolve => {
+    const finish = confirmed => {
+      byId('apiCancel').onclick = byId('apiConfirm').onclick = dialog.oncancel = dialog.onclick = null;
+      if (dialog.close) dialog.close();
+      else dialog.removeAttribute('open');
+      byId('apiPlanCases').textContent = '';
+      resolve(confirmed);
+    };
+    byId('apiCancel').onclick = () => finish(false);
+    byId('apiConfirm').onclick = () => finish(true);
+    dialog.oncancel = () => finish(false);
+    dialog.onclick = e => { if (e.target === dialog) finish(false); };
+    if (dialog.showModal) dialog.showModal();
+    else dialog.setAttribute('open','');
+  });
+}
+
+async function apiReplay(action) {
+  if (!apiRun || apiRun.mode === 'manual' || !queueItems.length) throw new Error('此队列不支持继续或重跑。');
+  const {mode,environment,runId} = apiRun;
+  const cases = queueItems.map(item => item.id);
+  const res = await fetch('/api/run-state', {cache:'no-store'});
+  const data = res.ok && await res.json();
+  if (!data || data.running || data.apiRun?.runId !== runId ||
+      data.apiRun.mode !== mode || data.apiRun.environment !== environment ||
+      data.queue?.length !== cases.length || data.queue.some((item,i) =>
+        item.id !== cases[i] || !item.file || item.file !== queueItems[i]?.file) ||
+      (action === 'resume' && !data.queue.slice(data.currentIndex).some(item => item.status === 'pending'))) {
+    throw new Error('队列已改变或没有待执行用例，请刷新后核对。');
+  }
+  if ((isReadOnlyView() || mode === 'readonly') && !allowReadOnlyCases(data.queue)) return;
+  if (isReadOnlyView() && mode !== 'readonly') throw new Error('请退出只读查询后再预览原队列。');
+  if (!validApiIds(cases, false)) return;
+  return {action,mode,environment,cases};
+}
+
+function apiSelection(mode) {
+  const action = 'run';
+  if (mode === 'daily') return {action,mode,environment:'production',cases:[]};
+  if (mode === 'quotes' && apiModule === 'swap') return {action,mode,environment:apiEnvironment,cases:[]};
+  if (mode) return;
+  const cases = [...selected];
+  if ((isReadOnlyView() && !allowReadOnlyCases(cases)) || !validApiIds(cases)) return;
+  return {action,mode:isReadOnlyView() ? 'readonly' : 'standard',environment:apiEnvironment,cases};
+}
+
+async function requestApiRun(action, mode) {
+  if (!isApi() || apiLocked()) return;
+  if (!apiReady()) return alert('接口清单尚未加载或同步失败，请等待同步后再预览。');
+  runActionPending = true;
+  renderControls();
+  let submitting = false;
+  try {
+    const input = action === 'run' ? apiSelection(mode) : await apiReplay(action);
+    if (!input) return;
+    const expected = input.cases.length ? input.cases :
+      input.mode === 'daily' ? apiOptions.dailyIds : apiOptions.quoteIds;
+    const plan = await postApi('api-preview', {...input, version:apiVersion});
+    if (!plan.token || input.mode !== plan.mode || input.environment !== plan.environment ||
+        !expected.length || plan.cases?.length !== expected.length ||
+        plan.cases.some((id,i) => id !== expected[i])) {
+      throw new Error('执行范围与预览不一致，请刷新后重新选择。');
+    }
+    if (state === 'running' || !await confirmApiPlan(plan, action) || state === 'running') return;
+    submitting = true;
+    const revision = queueRevision;
+    const response = await postApi(action + (plan.mode === 'readonly' ? '?readOnly=1' : ''),
+      {...input, cases:plan.cases, token:plan.token});
+    clearSubmittedSelection(plan);
+    // SSE may deliver even the final result before the POST returns.
+    if (revision !== queueRevision) return;
+    apiStopping = false;
+    state = 'running';
+    apiRun = {mode:plan.mode,environment:plan.environment,runId:response.runId};
+    if (action !== 'resume') {
+      queueItems = plan.cases.map(id => ({id, status:'pending',
+        name:findCase(id)?.name || ''}));
+      startTimer();
+    }
+    statusFilter = 'all';
+    renderStatus();
+  } catch (error) {
+    alert((submitting ? '提交失败，请先核对当前队列，勿重复提交。' : '预览失败。') + error.message);
+    if (submitting) await fetchRunState();
+  } finally {
+    runActionPending = false;
+    renderControls();
   }
 }
 
+async function startRun(mode) {
+  if (isApi()) return requestApiRun('run', mode);
+  if (selected.size === 0) return;
+  const ids = [...selected];
+  if (!await requestRun('run', ids)) return;
+  apiRun = null;
+  state = 'running';
+  statusFilter = 'all';
+  queueItems = ids.map(id => {
+    const c = findCase(id);
+    return { id, name: c ? (c.name || c.title || '') : '', status: 'pending', duration: null, error: null };
+  });
+  startTimer();
+  renderControls();
+  renderStatus();
+}
+
 async function stopRun() {
+  if (state !== 'running' || apiStopping) return;
+  if (apiRun) {
+    apiStopping = true;
+    renderControls();
+  }
   try {
-    await fetch('/api/stop', { method: 'POST' });
-  } catch (e) {
-    console.error('Failed to stop:', e);
+    const response = await fetch('/api/stop', {method:'POST'});
+    if (!response.ok) throw new Error();
+  } catch {
+    apiStopping = false;
+    alert('停止状态未确认，请核对最新队列。');
+    await fetchRunState();
+    renderControls();
   }
 }
 
 async function resumeRun() {
-  try {
-    const res = await fetch('/api/resume', { method: 'POST' });
-    if (res.ok) {
-      state = 'running';
-      if (!timerInterval) {
-        runStartTime = Date.now() - runElapsed;
-        timerInterval = setInterval(() => {
-          runElapsed = Date.now() - runStartTime;
-          renderStatus();
-        }, 500);
-      }
-      renderControls();
-    }
-  } catch (e) {
-    console.error('Failed to resume:', e);
+  if (isApi() || apiRun) return requestApiRun('resume');
+  if (!await requestRun('resume')) return;
+  state = 'running';
+  if (!timerInterval) {
+    runStartTime = Date.now() - runElapsed;
+    timerInterval = setInterval(() => {
+      runElapsed = Date.now() - runStartTime;
+      renderStatus();
+    }, 500);
   }
+  renderControls();
+}
+
+function resetRunView() {
+  queueRevision++;
+  state = 'idle';
+  apiRun = null;
+  apiStopping = false;
+  queueItems = [];
+  statusFilter = 'all';
+  stopTimer();
+  if (isApi()) {
+    apiEnvironment = 'test';
+    refreshApiSelection();
+  } else renderControls();
+  renderStatus();
 }
 
 async function resetAndNewRun() {
+  if (apiLocked()) return;
   try {
+    const revision = queueRevision;
     const res = await fetch('/api/reset', { method: 'POST' });
-    if (res.ok) {
-      state = 'idle';
-      queueItems = [];
-      statusFilter = 'all';
-      stopTimer();
-      renderControls();
-      renderStatus();
-    }
+    if (res.ok && revision === queueRevision) resetRunView();
+    if (!res.ok) await fetchRunState();
   } catch (e) {
     console.error('Reset failed:', e);
   }
 }
 
 async function restartRun() {
-  try {
-    const res = await fetch('/api/restart', { method: 'POST' });
-    if (res.ok) {
-      state = 'running';
-      queueItems.forEach(q => { q.status = 'pending'; q.duration = null; q.error = null; q.steps = undefined; });
-      startTimer();
-      renderControls();
-      renderStatus();
-    }
-  } catch (e) {
-    console.error('Failed to restart:', e);
-  }
+  if (isApi() || apiRun) return requestApiRun('restart');
+  if (!await requestRun('restart')) return;
+  state = 'running';
+  queueItems.forEach(q => { q.status = 'pending'; q.duration = null; q.error = null; q.steps = undefined; });
+  startTimer();
+  renderControls();
+  renderStatus();
 }
 
 function findCase(id) {
@@ -1450,7 +2157,7 @@ const CHANNEL_LABELS = {
 };
 
 function caseChannel(item) {
-  const meta = findCase(item.id);
+  const meta = apiCaseIndex.get(item.id) || findCase(item.id);
   const raw = meta?.channel || String(item.id || '').split('-')[0] || '其他';
   return CHANNEL_LABELS[raw] || raw;
 }
@@ -1477,7 +2184,9 @@ function renderStatusRow(item) {
     failed: '<span class="status-icon failed">&#9679;</span>',
     skipped: '<span class="status-icon skipped">&#9679;</span>',
   };
-  const icon = iconMap[item.status] || iconMap.pending;
+  const icon = apiRun
+    ? `<span style="color:var(--${apiColors[apiStatus(item)]})">${apiStatusLabels[apiStatus(item)]}</span>`
+    : iconMap[item.status] || iconMap.pending;
   const duration = formatDuration(item.duration);
   const isExpanded = item.status === 'running' || item.status === 'failed' || item.status === 'skipped' || item.steps?.length > 0;
   const summaryText = item.summary
@@ -1485,9 +2194,9 @@ function renderStatusRow(item) {
     : '';
   const clickable = item.status === 'failed' || item.status === 'skipped';
   const skipReason = item.status === 'skipped' ? caseSkipReason(item) : '';
-  const errorText = item.status === 'skipped' ? skipReason : item.error;
+  const errorText = item.status === 'skipped' ? skipReason : item.error || (clickable && item.reason);
 
-  return `<div class="status-row${clickable ? ` clickable ${item.status}` : ''}" ${clickable ? `onclick="showFailDetail('${escAttr(item.id)}')"` : ''}>
+  return `<div class="status-row${clickable ? ` clickable ${item.status}` : ''}" ${clickable ? `data-case="${escAttr(item.id)}" onclick="showFailDetail(this.dataset.case)"` : ''}>
       <div class="status-row-main">
         ${icon}
         <span class="status-case-id">${escHtml(item.id)}</span>
@@ -1495,24 +2204,75 @@ function renderStatusRow(item) {
         ${summaryText ? `<span class="status-summary">${summaryText}</span>` : ''}
         <span class="status-duration">${duration}</span>
       </div>
+      ${apiRun && apiOperation(item) ? `<p class="status-summary">${escHtml(apiOperation(item))}</p>` : ''}
       ${errorText ? `<div class="status-error${item.status === 'skipped' ? ' skipped' : ''}">${escHtml(errorText)}</div>` : ''}
       ${isExpanded && item.steps?.length > 0 ? `<div class="step-log">${item.steps.map((s) => {
         const stepIcon = s.status === 'passed' ? '<span class="step-ok">✓</span>'
           : s.status === 'skipped' ? '<span class="step-skip">⊘</span>'
           : '<span class="step-fail">✗</span>';
         const detail = s.detail ? `<span class="step-detail">${escHtml(s.detail)}</span>` : '';
-        return `<div class="step-line step-${s.status}">${stepIcon} <span class="step-name">${escHtml(s.name)}</span> ${detail}</div>`;
+        return `<div class="step-line step-${escAttr(s.status)}">${stepIcon} <span class="step-name">${escHtml(s.name)}</span> ${detail}</div>`;
       }).join('')}</div>` : ''}
     </div>`;
 }
 
 // ---- SSE ----
+// One daily run can send hundreds of queue events in the same frame.
+let apiFrame = null;
+function handleApiEvent(type, data) {
+  queueRevision++;
+  if (data.apiRun.runId !== apiRun?.runId) {
+    apiStopping = false;
+    apiRun = data.apiRun;
+    clearSubmittedSelection(apiRun);
+    queueItems = [];
+    statusFilter = 'all';
+    startTimer();
+    if (!isApi()) displayPlatform('api');
+  }
+  const terminal = type === 'done' || type === 'stopped';
+  if (terminal) {
+    apiStopping = false;
+    state = type === 'done' ? 'finished' : 'stopped';
+    stopTimer();
+    renderControls();
+    renderStatus();
+    void fetchRunState();
+    return;
+  }
+  if (state !== 'running') {
+    state = 'running';
+    renderControls();
+  }
+  if (data.id) {
+    let item = queueItems.find(q => q.id === data.id);
+    if (!item) {
+      item = {id:data.id, name:data.name, status:'pending'};
+      queueItems.push(item);
+    }
+    if (type === 'start') item.status = 'running';
+    if (['pass','fail','skip'].includes(type)) {
+      const {event, apiRun:run, timestamp, ...row} = data;
+      Object.assign(item,row,{status:{pass:'passed',fail:'failed',skip:'skipped'}[type]});
+    }
+  }
+  if (apiFrame === null) apiFrame = (window.requestAnimationFrame || window.setTimeout)(() => {
+    apiFrame = null;
+    renderStatus();
+  });
+}
+
 function connectSSE() {
   if (evtSource) evtSource.close();
   evtSource = new EventSource('/api/events');
 
-  evtSource.onopen = () => setConnection(true);
-  evtSource.onerror = () => setConnection(false);
+  let reconnecting = false;
+  evtSource.onopen = () => {
+    setConnection(true);
+    if (reconnecting) void fetchRunState();
+    reconnecting = false;
+  };
+  evtSource.onerror = () => { reconnecting = true; setConnection(false); };
 
   function upsertQueueItem(id, name, patch = {}) {
     const idx = queueItems.findIndex(q => q.id === id);
@@ -1525,7 +2285,13 @@ function connectSSE() {
 
   evtSource.addEventListener('queue', (e) => {
     const data = JSON.parse(e.data);
+    if (data.apiRun) return handleApiEvent('queue', data);
 
+    if (apiRun) {
+      apiRun = null;
+      queueItems = [];
+      statusFilter = 'all';
+    }
     // Backend may emit queue events one-by-one: { id, name, ... }
     // Or in batch: { cases: [{id,name}, ...] }
     if (Array.isArray(data.cases)) {
@@ -1551,6 +2317,7 @@ function connectSSE() {
 
   evtSource.addEventListener('start', (e) => {
     const data = JSON.parse(e.data);
+    if (data.apiRun) return handleApiEvent('start', data);
     state = 'running';
     const item = queueItems.find(q => q.id === data.id);
     if (item) {
@@ -1584,6 +2351,7 @@ function connectSSE() {
 
   evtSource.addEventListener('pass', (e) => {
     const data = JSON.parse(e.data);
+    if (data.apiRun) return handleApiEvent('pass', data);
     const item = queueItems.find(q => q.id === data.id);
     if (item) {
       item.status = 'passed';
@@ -1597,6 +2365,7 @@ function connectSSE() {
 
   evtSource.addEventListener('fail', (e) => {
     const data = JSON.parse(e.data);
+    if (data.apiRun) return handleApiEvent('fail', data);
     const item = queueItems.find(q => q.id === data.id);
     if (item) {
       item.status = 'failed';
@@ -1611,6 +2380,7 @@ function connectSSE() {
 
   evtSource.addEventListener('skip', (e) => {
     const data = JSON.parse(e.data);
+    if (data.apiRun) return handleApiEvent('skip', data);
     const item = queueItems.find(q => q.id === data.id);
     if (item) {
       item.status = 'skipped';
@@ -1624,6 +2394,8 @@ function connectSSE() {
   });
 
   evtSource.addEventListener('stopped', (e) => {
+    const data = JSON.parse(e.data);
+    if (data.apiRun) return handleApiEvent('stopped', data);
     state = 'paused';
     stopTimer();
     renderControls();
@@ -1631,20 +2403,15 @@ function connectSSE() {
   });
 
   evtSource.addEventListener('done', (e) => {
+    const data = JSON.parse(e.data);
+    if (data.apiRun) return handleApiEvent('done', data);
     state = 'finished';
     stopTimer();
     renderControls();
     renderStatus();
   });
 
-  evtSource.addEventListener('reset', (e) => {
-    state = 'idle';
-    queueItems = [];
-    statusFilter = 'all';
-    stopTimer();
-    renderControls();
-    renderStatus();
-  });
+  evtSource.addEventListener('reset', resetRunView);
 
   // Generic message fallback
   evtSource.onmessage = (e) => {
@@ -1772,19 +2539,41 @@ let checklists = [];
 let activeChecklistId = null;
 let editorState = null; // { id, name, platform, note, items: [{label, caseIds}] }
 
+function matchesAppliedChecklist() {
+  const active = checklists.find(cl => cl.id === activeChecklistId);
+  if (active?.platform !== currentPlatform) return false;
+  const ids = active.items.flatMap(item => item.caseIds);
+  const applied = [...selected];
+  return ids.length === applied.length && ids.every((id, i) => id === applied[i]);
+}
+
+function replaceChecklists(next) {
+  checklists = next;
+  // A changed checklist must be explicitly reapplied, including order changes.
+  if (isApi() && activeChecklistId && !matchesAppliedChecklist()) {
+    activeChecklistId = null;
+    selected.clear();
+    renderTree();
+    renderControls();
+  } else if (activeChecklistId && !checklists.some(cl => cl.id === activeChecklistId)) {
+    activeChecklistId = null;
+  }
+  renderChecklistsList();
+}
+
 async function fetchChecklists() {
   try {
     const res = await fetch('/api/checklists');
     if (!res.ok) return;
     const data = await res.json();
-    checklists = data.checklists || [];
-    renderChecklistsList();
+    replaceChecklists(data.checklists || []);
   } catch (e) { console.error('fetchChecklists:', e); }
 }
 
 function renderChecklistsList() {
   const container = document.getElementById('checklistsList');
-  if (!checklists.length) {
+  const available = checklists.filter(cl => !isApi() || cl.platform === 'api');
+  if (!available.length) {
     container.innerHTML = '<div class="empty-state" style="padding:14px 12px; font-size:11px; text-align:left;">点击「+ 新建」创建一个回归合集</div>';
     return;
   }
@@ -1793,7 +2582,7 @@ function renderChecklistsList() {
   registryAll.forEach(g => g.cases.forEach(c => knownCaseIds.add(c.id)));
 
   let html = '';
-  for (const cl of checklists) {
+  for (const cl of available) {
     const allIds = (cl.items || []).flatMap(it => it.caseIds || []);
     const totalCases = allIds.length;
     const orphanCount = allIds.filter(id => !knownCaseIds.has(id)).length;
@@ -1835,11 +2624,12 @@ function renderChecklistsList() {
 
 function applyChecklist(id) {
   const cl = checklists.find(c => c.id === id);
-  if (!cl) return;
+  if (!cl || state === 'running' || runActionPending) return;
+  const ids = (cl.items || []).flatMap(it => it.caseIds || []);
+  if (isReadOnlyView(cl.platform) && !allowReadOnlyCases(ids)) return;
   // Switch platform if needed
   if (cl.platform !== currentPlatform) switchPlatform(cl.platform);
-  // Collect all case IDs
-  const ids = (cl.items || []).flatMap(it => it.caseIds || []);
+  if (isApi() && !validApiIds(ids)) return;
   selected = new Set(ids);
   activeChecklistId = id;
   renderChecklistsList();
@@ -1854,9 +2644,7 @@ async function deleteChecklist(id) {
   try {
     const res = await fetch('/api/checklists?id=' + encodeURIComponent(id), { method: 'DELETE' });
     if (!res.ok) { alert('删除失败'); return; }
-    checklists = checklists.filter(c => c.id !== id);
-    if (activeChecklistId === id) activeChecklistId = null;
-    renderChecklistsList();
+    replaceChecklists(checklists.filter(c => c.id !== id));
     showToast('已删除（下次 PR 自动带上）', 'success');
   } catch (e) {
     alert('删除失败：' + e.message);
@@ -2191,6 +2979,7 @@ async function saveChecklist() {
     items: editorState.items.map(it => ({ label: (it.label || '').trim(), caseIds: it.caseIds })).filter(it => it.label),
   };
   if (!payload.name) { alert('请填写 Checklist 名称'); return; }
+  if (payload.platform === 'api' && !validApiIds(payload.items.flatMap(item => item.caseIds), false)) return;
   try {
     const res = await fetch('/api/checklists', {
       method: 'POST',
@@ -2201,6 +2990,10 @@ async function saveChecklist() {
       const err = await res.json().catch(() => ({}));
       alert('保存失败：' + (err.error || res.statusText));
       return;
+    }
+    // Clear the old scope before the editor closes, even if reloading fails.
+    if (isApi() && payload.id && payload.id === activeChecklistId) {
+      replaceChecklists(checklists.map(cl => cl.id === payload.id ? payload : cl));
     }
     closeChecklistEditor();
     await fetchChecklists();
@@ -2237,8 +3030,14 @@ document.addEventListener('keydown', (e) => {
 });
 
 // ---- Init ----
-fetchRegistry().then(() => fetchChecklists());
-fetchRuntimeConfig();
+if (apiOnly) {
+  const requested = viewParams.get('module');
+  if (Object.hasOwn(apiLabels,requested)) apiModule=requested;
+  displayPlatform('api');
+}
+if (apiOnly) fetchChecklists();
+else fetchRegistry().then(() => fetchChecklists());
+if (!apiOnly) fetchRuntimeConfig();
 fetchRunState();
 connectSSE();
 renderControls();

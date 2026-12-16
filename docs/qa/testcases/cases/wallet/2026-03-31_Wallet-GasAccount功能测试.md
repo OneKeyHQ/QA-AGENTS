@@ -1,6 +1,6 @@
 # Wallet - Gas Account / Gas Sponsor 功能测试
 
-> 需求文档：`docs/qa/requirements/Wallet-GasAccount.md`
+> 需求文档：`docs/qa/requirements/Wallet-GasAccount.md`、[Swap 补贴条件](../../../requirements/Swap-GasAccount补贴.md)
 > 规则文档：`docs/qa/rules/wallet-rules.md` §8、§8.9
 > 测试端：全端（iOS / Android / Desktop / Extension）
 > 支持链：Ethereum、BSC、BASE、Arbitrum
@@ -9,6 +9,7 @@
 ## 前置条件
 
 - 已登录 OneKey ID；支持链（ETH / BSC / BASE / Arbitrum）有余额或可满足最小交易；默认 RPC。
+- 各模块免费态正例均使用本笔估价已获批、赞助报价有效的样本。内置 Swap 还须后台允许该渠道、无需 Approve、使用默认 RPC。仅在已授权的环境和金额范围内提交。
 - 可抓包或查看 `/estimate-fee`、`/send-transaction` 请求；B 类错误场景可 mock 时优先 mock。
 
 ---
@@ -161,14 +162,13 @@
 
 ## 13. 业务模块：Swap
 
+补贴申请条件组合见 [Swap 专项](../swap/2026-10-12_Swap-GasAccount补贴申请.md)。以下核对获批、需授权及提交失败后的费用承担方。
+
 | 优先级 | 场景 | 操作步骤 | 预期结果 |
-|---|---|---|---|
-| ❗️❗️P0❗️❗️ | 1. Gas Account 可用<br>2. Ethereum 链<br>3. 发起 Swap 交易（如 USDC → ETH） | 1. 进入 Swap 确认页<br>2. 查看 Network Fee 区域 | 1. 显示免费态（Free Badge）<br>2. 不要求用户补足 ETH 作为 Gas |
-| ❗️❗️P0❗️❗️ | 1. Swap 确认页显示免费态 | 1. 确认 Swap 交易 | 1. 交易广播<br>2. 用户 ETH 余额不扣 Gas<br>3. Swap 按报价完成兑换<br>4. Toast 显示"Gas-sponsored transaction submitted" |
-| ❗️❗️P0❗️❗️ | 1. Gas Account 可用<br>2. Ethereum 链<br>3. Swap 源币为 ERC-20（需授权）<br>4. 当前未授权 | 1. 进入 Swap 确认页<br>2. 执行 Approve 交易 | 1. Approve 交易的确认页显示免费态<br>2. Approve 提交时 Gas 由 Gas Account 代付<br>3. Approve 完成后 Swap 步骤的确认页同样显示免费态 |
-| ❗️❗️P0❗️❗️ | 1. Gas Account 可用<br>2. BSC 链<br>3. 发起 Swap 交易 | 1. 进入 Swap 确认页<br>2. 确认免费态<br>3. 提交 | 1. 交易广播<br>2. 用户 BNB 余额不扣 Gas |
-| P1 | 1. Gas Account 可用<br>2. BASE / Arbitrum 链<br>3. 发起 Swap 交易 | 1. 进入 Swap 确认页<br>2. 确认免费态<br>3. 提交 | 1. 交易广播<br>2. 用户不扣 Gas |
-| P1 | 1. Gas Account 可用<br>2. Swap 交易提交失败（B 类错误） | 1. 确认 Swap → 后端返回 B 类错误码 | 1. 自动 fallback 到用户自付<br>2. 用户可完成 Swap（自付 Gas） |
+| --- | --- | --- | --- |
+| ❗️❗️P0❗️❗️ | Ethereum 的 USDC 额度足够，兑换 ETH 已获赞助 | 1. 查看确认页网络费并确认一次<br>2. 按本笔订单和交易哈希核对到账 | 1. 显示「Gas 赞助」，不要求补足 ETH 作为 Gas<br>2. 提交后显示「Gas-sponsored transaction submitted」<br>3. 仅一笔兑换，ETH 增量等于本笔实际到账额，未另扣 Gas |
+| ❗️❗️P0❗️❗️ | Ethereum 使用允许赞助的渠道和默认 RPC，源代币额度不足，需 Approve | 1. 核对授权与兑换确认页网络费<br>2. 按流程分别确认授权与兑换，核对各笔回执 | 1. 本次不申请赞助，两步均显示自付网络费，不显示「Gas 赞助」<br>2. 授权、兑换各一笔，用户承担相应 Gas，无赞助提示 |
+| P1 | Swap 已获赞助，提交时收到 B 类错误且原交易明确未广播 | 核对重新估价后的费用，再确认一次自付交易 | 1. 赞助标识消失，显示用户承担的网络费，确认前不自动发出自付交易<br>2. 确认后仅一笔兑换，按本笔回执扣费 |
 
 ---
 
@@ -214,30 +214,15 @@
 
 ## 17. 多链 × 多模块覆盖矩阵
 
-> 以下矩阵确保 4 条支持链 × 5 大业务模块的 Gas Sponsor 能力均被验证。每个交叉格至少验证一次免费态展示 + 提交成功。
+每行在 Ethereum、BSC、Base、Arbitrum **逐链独立验证**。复用 §12–16 已完成的同链同操作，未取得有效赞助样本的组合标记未验证。记录操作前余额，按本笔哈希与业务金额核账，结果未知时不重复提交。
 
-| 优先级 | 链 | 业务模块 | 操作步骤 | 预期结果 |
-|---|---|---|---|---|
-| ❗️❗️P0❗️❗️ | Ethereum | 发送 | ETH / USDT 转账 → 确认免费态 → Send | 免费态符合 §1；用户 native 不因 Gas 扣减 |
-| ❗️❗️P0❗️❗️ | Ethereum | Swap | USDC → ETH Swap → 确认免费态 → 确认 | 免费态符合 §1；用户 native 不因 Gas 扣减 |
-| ❗️❗️P0❗️❗️ | BSC | 发送 | BNB / USDT 转账 → 确认免费态 → Send | 免费态符合 §1；用户 native 不因 Gas 扣减 |
-| ❗️❗️P0❗️❗️ | BSC | Swap | USDC → BNB Swap → 确认免费态 → 确认 | 免费态符合 §1；用户 native 不因 Gas 扣减 |
-| ❗️❗️P0❗️❗️ | BASE | 发送 | ETH / USDC 转账 → 确认免费态 → Send | 免费态符合 §1；用户 native 不因 Gas 扣减 |
-| ❗️❗️P0❗️❗️ | BASE | Swap | Swap 交易 → 确认免费态 → 确认 | 免费态符合 §1；用户 native 不因 Gas 扣减 |
-| ❗️❗️P0❗️❗️ | Arbitrum | 发送 | ETH / USDC 转账 → 确认免费态 → Send | 免费态符合 §1；用户 native 不因 Gas 扣减 |
-| ❗️❗️P0❗️❗️ | Arbitrum | Swap | Swap 交易 → 确认免费态 → 确认 | 免费态符合 §1；用户 native 不因 Gas 扣减 |
-| P1 | Ethereum | Perps | 保证金存入 → 确认免费态 → 确认 | 免费态符合 §1；用户 native 不因 Gas 扣减 |
-| P1 | Ethereum | Earn | Deposit → 确认免费态 → 确认 | 免费态符合 §1；用户 native 不因 Gas 扣减 |
-| P1 | Ethereum | dApp | 合约交互 → 确认免费态 → 确认 | 免费态符合 §1；用户 native 不因 Gas 扣减 |
-| P1 | BSC | Perps | 保证金存入 → 确认免费态 → 确认 | 免费态符合 §1；用户 native 不因 Gas 扣减 |
-| P1 | BSC | Earn | Deposit → 确认免费态 → 确认 | 免费态符合 §1；用户 native 不因 Gas 扣减 |
-| P1 | BSC | dApp | 合约交互 → 确认免费态 → 确认 | 免费态符合 §1；用户 native 不因 Gas 扣减 |
-| P1 | BASE | Perps | 保证金存入 → 确认免费态 → 确认 | 免费态符合 §1；用户 native 不因 Gas 扣减 |
-| P1 | BASE | Earn | Deposit → 确认免费态 → 确认 | 免费态符合 §1；用户 native 不因 Gas 扣减 |
-| P1 | BASE | dApp | 合约交互 → 确认免费态 → 确认 | 免费态符合 §1；用户 native 不因 Gas 扣减 |
-| P1 | Arbitrum | Perps | 保证金存入 → 确认免费态 → 确认 | 免费态符合 §1；用户 native 不因 Gas 扣减 |
-| P1 | Arbitrum | Earn | Deposit → 确认免费态 → 确认 | 免费态符合 §1；用户 native 不因 Gas 扣减 |
-| P1 | Arbitrum | dApp | 合约交互 → 确认免费态 → 确认 | 免费态符合 §1；用户 native 不因 Gas 扣减 |
+| 优先级 | 场景 | 操作步骤 | 预期结果 |
+| --- | --- | --- | --- |
+| ❗️❗️P0❗️❗️ | 发送。Ethereum 用 ETH、USDT，BSC 用 BNB、USDT，Base、Arbitrum 各用 ETH、USDC | 每种资产分别核对免费态并确认一次，查看双方余额 | 1. 显示 Free Badge，每笔只转出一次，收款方收到对应金额<br>2. 主币转账仅扣本金，代币转账不扣主币 |
+| ❗️❗️P0❗️❗️ | Swap。用已足额授权的 USDC 兑换各链主币，后台允许赞助且未启用自定义 RPC | 核对网络费并确认一次，查看订单和主币到账额 | 显示「Gas 赞助」，仅一笔兑换，主币增量等于实际到账额，未另扣 Gas |
+| P1 | Perps 保证金存入 | 核对免费态并确认一次，查看存入记录和主币余额 | 显示 Free Badge，只有本次一笔存入，主币未额外扣除 Gas |
+| P1 | Earn 存入 | 核对免费态并确认一次，查看存入记录和主币余额 | 显示 Free Badge，只有本次一笔存入，主币未额外扣除 Gas |
+| P1 | dApp 合约交互 | 核对免费态并确认一次，查看交易回执和主币余额 | 显示 Free Badge，仅执行本次一笔合约交互，主币未额外扣除 Gas |
 
 ---
 
@@ -245,7 +230,7 @@
 
 | 优先级 | 场景 | 操作步骤 | 预期结果 |
 |---|---|---|---|
-| ❗️❗️P0❗️❗️ | 1. 分别在 iOS / Android / Desktop / Extension 端<br>2. Gas Account 可用 | 1. 在各端分别发起发送、Swap 交易<br>2. 确认免费态展示 | 1. 各端免费态展示一致（Free Badge + 礼物图标）<br>2. 各端 Gas-sponsored 提交后 Toast 文案与 GiftSolid 图标一致 |
+| ❗️❗️P0❗️❗️ | iOS、Android、Desktop、Extension 各已获赞助 | 1. 逐端核对发送与 Swap 的确认页<br>2. 对照本端上述用例的提交提示 | 1. 各端发送显示 Free Badge 与礼物图标，Swap 显示「Gas 赞助」<br>2. 提交后均显示「Gas-sponsored transaction submitted」及 GiftSolid 图标 |
 | P1 | 1. 在 iOS 端完成一笔 Gas 代付的 Swap 交易 | 在 Desktop 端发起新交易，查看 Gas Account 状态 | Gas Account 状态与 iOS 端同步 |
 
 ---
@@ -285,7 +270,7 @@
 
 | 优先级 | 场景 | 操作步骤 | 预期结果 |
 |---|---|---|---|
-| ❗️❗️P0❗️❗️ | 1. 交易确认页显示免费态<br>2.「Send / 确认」按钮可点击 | 1. 快速连续点击提交按钮 3 次 | 1. 仅触发一次交易提交（防抖处理）<br>2. 不出现重复广播<br>3. 不出现多次 Toast |
+| ❗️❗️P0❗️❗️ | 1. 交易确认页显示免费态<br>2. 「Send / 确认」按钮可点击 | 1. 快速连续点击提交按钮 3 次 | 1. 仅触发一次交易提交（防抖处理）<br>2. 不出现重复广播<br>3. 不出现多次 Toast |
 | P1 | 1. 交易确认页显示免费态 | 1. 点击提交 → 立即返回 → 重新进入确认页 → 再次提交 | 1. 第一笔交易已广播<br>2. 第二笔交易获取新 quote<br>3. 不复用上一笔的 quoteId / idempotencyKey |
 
 ---

@@ -1,14 +1,13 @@
+import { existsSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { Command } from 'commander';
 import chalk from 'chalk';
-import { writeJSON } from '../utils/file-utils.js';
 import { ensureDir } from '../utils/file-utils.js';
 import { TaskBoard } from '../core/task-board.js';
 import { parseBDDFile } from '../converters/bdd-to-json.js';
 import { logger } from '../core/logger.js';
 import type { TaskBoard as TaskBoardData } from '../types/task.js';
 import type { MailboxFile } from '../types/message.js';
-import type { KnowledgeFile } from '../types/knowledge.js';
 import type { TestCaseFile } from '../types/testcase.js';
 
 const PROJECT_ROOT = resolve(import.meta.dirname, '..', '..');
@@ -25,8 +24,8 @@ program
 
 program
   .command('init')
-  .description('Initialize or reset shared state files')
-  .option('--force', 'Overwrite existing files', false)
+  .description('Initialize or reset tasks, mailbox and test cases. Knowledge is managed separately.')
+  .option('--force', 'Reset tasks, mailbox and test cases', false)
   .action((options: { force: boolean }) => {
     logger.info('Initializing shared state files...');
 
@@ -48,60 +47,30 @@ program
       messages: [],
     };
 
-    const knowledgeData: KnowledgeFile = {
-      version: '1.0.0',
-      lastUpdated: new Date().toISOString(),
-      entries: [
-        {
-          id: 'K-001',
-          category: 'locator',
-          platform: 'web',
-          pattern: "OneKey login phone input: use aiInput with description 'phone number input field'",
-          description: 'OneKey web app login page phone number input field locator',
-          confidence: 0.8,
-          usageCount: 0,
-          lastUsed: '',
-          createdBy: 'qa-manager',
-        },
-        {
-          id: 'K-002',
-          category: 'best-practice',
-          platform: 'all',
-          pattern: 'Always add aiWaitFor before aiAssert to handle page transitions',
-          description:
-            'Midscene needs explicit waits before assertions after navigation or actions that trigger page changes',
-          confidence: 0.9,
-          usageCount: 0,
-          lastUsed: '',
-          createdBy: 'qa-manager',
-        },
-      ],
-    };
-
     const testCasesData: TestCaseFile = {
       version: '1.0.0',
       lastUpdated: new Date().toISOString(),
       cases: [],
     };
 
-    if (options.force) {
-      writeJSON(tasksPath, tasksData);
-      writeJSON(mailboxPath, mailboxData);
-      writeJSON(knowledgePath, knowledgeData);
-      writeJSON(testCasesPath, testCasesData);
-      logger.success('All shared state files reset (--force)');
-    } else {
-      // Only write if files are empty or don't exist
-      writeJSON(tasksPath, tasksData);
-      writeJSON(mailboxPath, mailboxData);
-      writeJSON(knowledgePath, knowledgeData);
-      writeJSON(testCasesPath, testCasesData);
-      logger.success('Shared state files initialized');
+    // A repeated init must not discard a queued design or a reviewed recording.
+    for (const [file, data] of [[tasksPath, tasksData], [mailboxPath, mailboxData], [testCasesPath, testCasesData]] as const) {
+      try {
+        writeFileSync(file, JSON.stringify(data, null, 2) + '\n', { flag: options.force ? 'w' : 'wx' });
+      } catch (error) {
+        if (options.force || (error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+        logger.info(`  Already exists, unchanged: ${file}`);
+      }
     }
+    logger.success(options.force ? 'Tasks, mailbox and test cases reset (--force)' : 'Shared state files initialized');
 
     logger.info(`  Tasks:      ${tasksPath}`);
     logger.info(`  Mailbox:    ${mailboxPath}`);
-    logger.info(`  Knowledge:  ${knowledgePath}`);
+    if (existsSync(knowledgePath)) {
+      logger.info(`  Knowledge:  ${knowledgePath} (unchanged)`);
+    } else {
+      logger.warn('Missing shared/knowledge.json. Restore it from version control.');
+    }
     logger.info(`  Test Cases: ${testCasesPath}`);
     logger.info(`  Results:    ${resolve(SHARED_DIR, 'results')}/`);
   });
@@ -134,31 +103,29 @@ program
 
     logger.success(`Parsed ${scenarios.length} scenario(s) from feature: ${scenarios[0].feature}`);
 
-    // Display parsed scenarios
-    for (const scenario of scenarios) {
-      console.log('');
-      console.log(chalk.bold(`  Scenario: ${scenario.scenario}`));
-      console.log(chalk.gray(`  Tags: ${scenario.tags.map((t) => '@' + t).join(' ')}`));
-      for (const g of scenario.given) console.log(chalk.cyan(`    Given ${g}`));
-      for (const w of scenario.when) console.log(chalk.yellow(`    When  ${w}`));
-      for (const t of scenario.then) console.log(chalk.green(`    Then  ${t}`));
+    // Keep example values and step bodies in the source file, outside logs and shared tasks.
+    const summaries = scenarios.map((s, index) => ({
+      index,
+      name: s.outlineName ?? s.scenario,
+      tags: s.tags,
+      stepCounts: { given: s.given.length, when: s.when.length, then: s.then.length },
+    }));
+    for (const { index, name, stepCounts } of summaries) {
+      console.log(`  [${index}] ${name} (Given ${stepCounts.given}, When ${stepCounts.when}, Then ${stepCounts.then})`);
     }
 
     // Create initial design task on the task board
     const board = new TaskBoard();
     const task = board.createTask({
       title: `Design test cases for: ${scenarios[0].feature}`,
-      description: `Parse and convert ${scenarios.length} BDD scenario(s) from ${scenarioPath} into structured test cases for platform: ${options.platform}`,
+      description: `Use parseBDDFile(scenarioPath)[index] to read each expanded BDD scenario for ${options.platform}.`,
       type: 'design',
       priority: 'high',
       input: {
         scenarioPath,
         platform: options.platform,
         scenarioCount: scenarios.length,
-        scenarios: scenarios.map((s) => ({
-          name: s.scenario,
-          tags: s.tags,
-        })),
+        scenarios: summaries,
       },
     });
 
@@ -175,14 +142,10 @@ program
 
 // ─── run-case command ────────────────────────────────────────────────────────
 
-program
-  .command('run-case')
-  .description('Run specific test cases by ID and output JSON results')
-  .argument('<ids...>', 'Test case IDs (e.g. SEARCH-001 SEARCH-002)')
-  .option('--json', 'Output JSON to stdout (default: true)', true)
-  .action(async (ids: string[], options: { json: boolean }) => {
-    const { runCases } = await import('./run-handler.js');
-    const result = await runCases(ids, options.json);
+async function runSelection(selection: string[] | string, options: { json: boolean }) {
+  const { runCases } = await import('./run-handler.js');
+  try {
+    const result = await runCases(selection, options.json);
     if (options.json) {
       process.stdout.write(JSON.stringify(result, null, 2) + '\n');
     } else {
@@ -195,48 +158,30 @@ program
       console.log('');
     }
     process.exitCode = result.exitCode;
-  });
+  } catch (error) {
+    const message = (error as Error).message;
+    if (options.json) {
+      process.stdout.write(JSON.stringify({ ok: false, exitCode: 1, error: message, cases: [], timestamp: new Date().toISOString() }, null, 2) + '\n');
+    } else {
+      logger.error(message);
+    }
+    process.exitCode = 1;
+  }
+}
 
-// ─── run-suite command ───────────────────────────────────────────────────────
+program
+  .command('run-case')
+  .description('Run specific test cases by ID and output JSON results')
+  .argument('<ids...>', 'Test case IDs (e.g. SEARCH-001 SEARCH-002)')
+  .option('--json', 'Output JSON to stdout (default: true)', true)
+  .action(runSelection);
 
 program
   .command('run-suite')
   .description('Run a test suite by filter (platform, category, or path prefix)')
   .argument('<filter>', 'Filter: platform (desktop), category (perps), or path prefix (desktop/perps)')
   .option('--json', 'Output JSON to stdout (default: true)', true)
-  .action(async (filter: string, options: { json: boolean }) => {
-    const { resolveIds, runCases } = await import('./run-handler.js');
-    let ids: string[];
-    try {
-      ids = await resolveIds(filter);
-    } catch (e: any) {
-      if (options.json) {
-        process.stdout.write(JSON.stringify({ ok: false, exitCode: 1, error: e.message, cases: [], timestamp: new Date().toISOString() }, null, 2) + '\n');
-      } else {
-        logger.error(e.message);
-      }
-      process.exitCode = 1;
-      return;
-    }
-
-    if (!options.json) {
-      logger.info(`Resolved ${ids.length} case(s) from filter "${filter}": ${ids.join(', ')}`);
-    }
-
-    const result = await runCases(ids, options.json);
-    if (options.json) {
-      process.stdout.write(JSON.stringify(result, null, 2) + '\n');
-    } else {
-      const icon = result.ok ? chalk.green('PASSED') : chalk.red('FAILED');
-      console.log(`\n  ${icon}  ${result.summary.passed}/${result.summary.total} passed (${result.summary.durationMs}ms)\n`);
-      for (const c of result.cases) {
-        const s = c.status === 'passed' ? chalk.green('PASS') : c.status === 'failed' ? chalk.red('FAIL') : chalk.gray('SKIP');
-        console.log(`  ${s}  ${c.id} — ${c.name}${c.error ? chalk.red(` (${c.error})`) : ''}`);
-      }
-      console.log('');
-    }
-    process.exitCode = result.exitCode;
-  });
+  .action(runSelection);
 
 // ─── preflight command ───────────────────────────────────────────────────────
 

@@ -12,7 +12,7 @@ user-invocable: true
 
 ## 工作目录
 
-`/Users/chole/onekey-agent-test/`
+从仓库根目录执行。先确认本次平台和录制范围。仅桌面录制进入以下 CDP 流程。移动端直接看下方「移动端」。只做离线脚本维护时不连接设备。
 
 ## Phase 1: 启动录制
 
@@ -31,7 +31,7 @@ sleep 5
 ### 1.2 启动桌面录制器
 
 ```bash
-cd /Users/chole/onekey-agent-test && nohup node src/recorder/listen.mjs > /tmp/recorder.log 2>&1 &
+nohup node src/recorder/listen.mjs > /tmp/recorder.log 2>&1 &
 echo $!
 ```
 
@@ -55,12 +55,7 @@ echo $!
 kill <PID>
 ```
 
-2. 读取录制输出：
-
-```bash
-ls /Users/chole/onekey-agent-test/shared/results/recording/
-cat /Users/chole/onekey-agent-test/shared/results/recording/steps.json
-```
+2. 在本地核实本次 `shared/results/recording/steps.json` 及关联截图，脱敏后再展示。录制为空、会话不符或步骤不完整时，不覆盖已有步骤和断言。
 
 ## Phase 3: 操作清单确认（强制步骤）
 
@@ -90,17 +85,9 @@ cat /Users/chole/onekey-agent-test/shared/results/recording/steps.json
 - **要求调整顺序** → "3 和 4 对调" → 更新清单，重新展示
 - **要求补充** → "在 5 后面加个验证" → 记录补充需求
 
-## Android 录制
+## 移动端（Android / iOS）
 
-Android 设备录制使用独立的录制器：
-
-```bash
-cd /Users/chole/onekey-agent-test && npx tsx src/tests/android/recorder.mjs
-```
-
-- 需要 ADB 连接（`adb devices` 可见设备）
-- 通过 AI 视觉识别元素
-- 输出到 `midscene_run/recordings/session-<timestamp>/`
+已移除旧 Android 录制器。移动端不启动 CDP。按 `.claude/CLAUDE.md` 的 Mobile Test Module Contract 和 `onekey-test-designer` 使用 Appium。脚本位于 `src/tests/mobile/modules/<module>/test/`，会话入口为 `src/tests/mobile/_appium.mjs`。
 
 ## 绝不做
 
@@ -113,7 +100,7 @@ cd /Users/chole/onekey-agent-test && npx tsx src/tests/android/recorder.mjs
 ## 关键路径
 
 - Desktop Recorder: `src/recorder/listen.mjs` (port 3210)
-- Android Recorder: `src/tests/android/recorder.mjs`
+- Mobile 会话入口: `src/tests/mobile/_appium.mjs`（Appium/WDIO，无录制器）
 - Recording output: `shared/results/recording/steps.json`
 - Screenshots: `shared/results/recording/*.png`
 - OneKey: `$ONEKEY_BIN`（env 可配，默认 TF 包路径）

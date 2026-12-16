@@ -13,7 +13,7 @@ description: Use when the user says “审查 perps” / “审查 模块名”,
 
 询问“怎么触发”、引用口令作为例子或要求修改入口，不算执行审查的指令。不要因说明文字中出现另一口令而串联流程。
 
-先读[独立流程规范](../../../docs/qa/rules/code-review-and-ui-regression.md)的共同约束、流程 A 与报告契约，以及 `docs/qa/rules/qa-workflow-rules.md`、`docs/qa/qa-rules.md`。执行 `node scripts/lookup-rules.mjs --module <module> --headings`，再按主题读取命中文档；通过 `node scripts/lookup-knowledge.mjs --keyword '<主题>'` 查相关经验。
+先读[独立流程规范](../../../docs/qa/rules/code-review-and-ui-regression.md)的共同约束、流程 A 与报告契约，以及 `docs/qa/rules/qa-workflow-rules.md`、`docs/qa/qa-rules.md`。执行 `node scripts/lookup-rules.mjs --module <module> --headings`，再按主题读取命中文档；通过 `node scripts/lookup-knowledge.mjs --keyword '<主题>'` 查相关经验。按工作流「经验检索与回写」核对现行编号与适用条件，在审查结果中简记采用情况。
 
 ## 核心边界
 

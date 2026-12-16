@@ -4,6 +4,12 @@
     "description": "Earn 模块 Borrow 功能完整接口测试用例\n\n参数说明：\n- 固定参数直接硬编码在请求中\n- 动态数据（如 marketAddress、reserveAddress）通过环境变量传递\n- 执行时自动提取响应数据写入环境变量",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
+  "variable": [
+    { "key": "BORROW_E01_CONTRACT", "value": "", "type": "string" },
+    { "key": "BORROW_E02_CONTRACT", "value": "", "type": "string" },
+    { "key": "BORROW_E03_CONTRACT", "value": "", "type": "string" },
+    { "key": "BORROW_E04_CONTRACT", "value": "", "type": "string" }
+  ],
   "item": [
     {
       "name": "01-市场与数据查询",
@@ -17,8 +23,12 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.variables.set('requestId', pm.variables.replaceIn('{{$guid}}'));",
-                  "console.log('开始测试: 获取 Market 列表');"
+                  "pm.environment.unset('marketAddress');",
+                  "pm.variables.set('_borrowMarket', '');",
+                  "pm.environment.unset('reserveAddress');",
+                  "pm.environment.unset('orderId');",
+                  "pm.variables.set('_borrowReserve', '');",
+                  "pm.variables.set('requestId', pm.variables.replaceIn('{{$guid}}'));"
                 ]
               }
             },
@@ -27,44 +37,23 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('响应状态码为 200', function() {",
-                  "    pm.response.to.have.status(200);",
-                  "});",
-                  "",
-                  "pm.test('响应时间小于 3000ms', function() {",
-                  "    pm.expect(pm.response.responseTime).to.be.below(3000);",
-                  "});",
-                  "",
-                  "const jsonData = pm.response.json();",
-                  "",
-                  "pm.test('业务状态码为 0', function() {",
-                  "    pm.expect(jsonData.code).to.eql(0);",
-                  "});",
-                  "",
-                  "pm.test('data.markets 是数组且不为空', function() {",
-                  "    pm.expect(jsonData.data.markets).to.be.an('array');",
-                  "    pm.expect(jsonData.data.markets.length).to.be.above(0);",
-                  "});",
-                  "",
-                  "pm.test('Market 包含必要字段', function() {",
-                  "    const market = jsonData.data.markets[0];",
-                  "    pm.expect(market).to.have.property('provider');",
-                  "    pm.expect(market).to.have.property('networkId');",
-                  "    pm.expect(market).to.have.property('name');",
-                  "    pm.expect(market).to.have.property('address');",
-                  "});",
-                  "",
-                  "// ★ 提取 marketAddress 到环境变量供后续接口使用",
-                  "if (jsonData.data.markets && jsonData.data.markets.length > 0) {",
-                  "    const market = jsonData.data.markets[0];",
-                  "    pm.environment.set('marketAddress', market.address);",
-                  "    pm.environment.set('provider', market.provider);",
-                  "    pm.environment.set('networkId', market.networkId);",
-                  "    console.log('★ 已写入环境变量:');",
-                  "    console.log('  - marketAddress:', market.address);",
-                  "    console.log('  - provider:', market.provider);",
-                  "    console.log('  - networkId:', market.networkId);",
-                  "}"
+                  "pm.test('仅提取指定 Solana Kamino 市场', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.responseTime).to.be.below(3000);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body?.code).to.eql(0);",
+                  "  const markets = body.data?.markets;",
+                  "  pm.expect(Array.isArray(markets)).to.eql(true);",
+                  "  const target = pm.environment.get('BORROW_MARKET_ADDRESS');",
+                  "  const matches = markets.filter(m => m?.provider === 'kamino' && m.networkId === 'sol--101'",
+                  "    && (!target || m.marketAddress === target));",
+                  "  pm.expect(matches.length).to.eql(1);",
+                  "  const { marketAddress, name } = matches[0];",
+                  "  pm.expect(typeof name === 'string' && !!name.trim()).to.eql(true);",
+                  "  pm.expect(typeof marketAddress === 'string' && !!marketAddress.trim()).to.eql(true);",
+                  "  pm.environment.set('marketAddress', marketAddress);",
+                  "  pm.variables.set('_borrowMarket', marketAddress);",
+                  "});"
                 ]
               }
             }
@@ -255,8 +244,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.variables.set('requestId', pm.variables.replaceIn('{{$guid}}'));",
-                  "console.log('开始测试: 获取 Reserve 列表');"
+                  "pm.environment.unset('reserveAddress');",
+                  "pm.environment.unset('orderId');",
+                  "pm.variables.set('_borrowReserve', '');",
+                  "const market = pm.variables.get('_borrowMarket');",
+                  "if (!market || pm.variables.get('marketAddress') !== market) {",
+                  "  throw new Error('前置阻塞，请在同一轮先执行 01 并核实目标市场');",
+                  "}",
+                  "pm.variables.set('requestId', pm.variables.replaceIn('{{$guid}}'));"
                 ]
               }
             },
@@ -265,36 +260,21 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('响应状态码为 200', function() {",
-                  "    pm.response.to.have.status(200);",
-                  "});",
-                  "",
-                  "const jsonData = pm.response.json();",
-                  "",
-                  "pm.test('业务状态码为 0', function() {",
-                  "    pm.expect(jsonData.code).to.eql(0);",
-                  "});",
-                  "",
-                  "pm.test('返回 data 包含 overview', function() {",
-                  "    pm.expect(jsonData.data).to.have.property('overview');",
-                  "});",
-                  "",
-                  "pm.test('返回 data 包含 supply 列表', function() {",
-                  "    pm.expect(jsonData.data).to.have.property('supply');",
-                  "    pm.expect(jsonData.data.supply.items).to.be.an('array');",
-                  "});",
-                  "",
-                  "pm.test('返回 data 包含 borrow 列表', function() {",
-                  "    pm.expect(jsonData.data).to.have.property('borrow');",
-                  "    pm.expect(jsonData.data.borrow.items).to.be.an('array');",
-                  "});",
-                  "",
-                  "// ★ 提取 reserveAddress 到环境变量供后续接口使用",
-                  "if (jsonData.data.supply && jsonData.data.supply.items.length > 0) {",
-                  "    const reserve = jsonData.data.supply.items[0];",
-                  "    pm.environment.set('reserveAddress', reserve.reserveAddress);",
-                  "    console.log('★ 已写入环境变量 reserveAddress:', reserve.reserveAddress);",
-                  "}"
+                  "pm.test('核对储备列表并提取指定存入资产', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body?.code).to.eql(0);",
+                  "  const data = body.data;",
+                  "  pm.expect(!!data?.overview && typeof data.overview === 'object' && !Array.isArray(data.overview)).to.eql(true);",
+                  "  pm.expect(Array.isArray(data.supply?.assets) && Array.isArray(data.borrow?.assets)).to.eql(true);",
+                  "  const target = pm.environment.get('BORROW_RESERVE_ADDRESS');",
+                  "  const matches = data.supply.assets.filter(asset => !target || asset?.reserveAddress === target);",
+                  "  pm.expect(matches.length).to.eql(1);",
+                  "  const reserveAddress = matches[0]?.reserveAddress;",
+                  "  pm.expect(typeof reserveAddress === 'string' && !!reserveAddress.trim()).to.eql(true);",
+                  "  pm.environment.set('reserveAddress', reserveAddress);",
+                  "  pm.variables.set('_borrowReserve', reserveAddress);",
+                  "});"
                 ]
               }
             }
@@ -2201,8 +2181,11 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.variables.set('requestId', pm.variables.replaceIn('{{$guid}}'));",
-                  "console.log('开始测试: E01-缺少必填参数 networkId');"
+                  "const market = pm.variables.get('_borrowMarket');",
+                  "if (!market || pm.variables.get('marketAddress') !== market) {",
+                  "  throw new Error('前置阻塞，请在同一轮先执行 01 并核实目标市场');",
+                  "}",
+                  "pm.variables.set('requestId', pm.variables.replaceIn('{{$guid}}'));"
                 ]
               }
             },
@@ -2211,12 +2194,41 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const jsonData = pm.response.json();",
-                  "",
-                  "pm.test('缺少 networkId 应返回错误', function() {",
-                  "    const isError = pm.response.code === 400 || jsonData.code !== 0;",
-                  "    pm.expect(isError).to.be.true;",
-                  "});"
+                  "const raw = pm.collectionVariables.get('BORROW_E01_CONTRACT');",
+                  "const status = pm.response.code;",
+                  "let body;",
+                  "try { body = pm.response.json(); } catch { body = null; }",
+                  "const text = value => typeof value === 'string' && !!value.trim();",
+                  "const validReason = value => text(value) || Number.isFinite(value);",
+                  "const field = 'networkId';",
+                  "const parameterError = Number.isFinite(body?.code) && body.code !== 0",
+                  "  && (body.data?.result === undefined || body.data.result === false)",
+                  "  && (body.error?.field === undefined || body.error.field === field)",
+                  "  && (text(body.message) || (body.error?.field === field && validReason(body.error.reason)));",
+                  "const validStatus = status === 200 || (Number.isInteger(status) && status >= 400 && status < 500",
+                  "  && ![401, 403, 404, 405, 407, 408, 429].includes(status));",
+                  "const candidate = validStatus && parameterError;",
+                  "if (candidate && !raw) {",
+                  "  const message = '[未验证] E01 已检查拒绝响应的必要条件，具体原因待确认';",
+                  "  if (typeof pm.test.skip !== 'function') throw new Error(message);",
+                  "  pm.test.skip(message, function () {});",
+                  "} else {",
+                  "  pm.test('E01 核对拒绝状态及具体原因', function () {",
+                  "    pm.expect(candidate).to.eql(true);",
+                  "    const expected = JSON.parse(raw);",
+                  "    pm.expect(status).to.eql(expected.status);",
+                  "    pm.expect(body.code).to.eql(expected.code);",
+                  "    pm.expect(expected.alertType === undefined && expected.alertText === undefined).to.eql(true);",
+                  "    if (expected.message !== undefined) {",
+                  "      pm.expect(text(expected.message) && expected.reason === undefined && expected.field === undefined).to.eql(true);",
+                  "      pm.expect(body.message).to.eql(expected.message);",
+                  "    } else {",
+                  "      pm.expect(expected.field === field && validReason(expected.reason)).to.eql(true);",
+                  "      pm.expect(body.error?.field).to.eql(field);",
+                  "      pm.expect(body.error?.reason).to.eql(expected.reason);",
+                  "    }",
+                  "  });",
+                  "}"
                 ]
               }
             }
@@ -2295,8 +2307,11 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.variables.set('requestId', pm.variables.replaceIn('{{$guid}}'));",
-                  "console.log('开始测试: E02-无效的 networkId');"
+                  "const market = pm.variables.get('_borrowMarket');",
+                  "if (!market || pm.variables.get('marketAddress') !== market) {",
+                  "  throw new Error('前置阻塞，请在同一轮先执行 01 并核实目标市场');",
+                  "}",
+                  "pm.variables.set('requestId', pm.variables.replaceIn('{{$guid}}'));"
                 ]
               }
             },
@@ -2305,12 +2320,41 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const jsonData = pm.response.json();",
-                  "",
-                  "pm.test('无效 networkId 应返回错误或空数据', function() {",
-                  "    const isError = jsonData.code !== 0 || !jsonData.data;",
-                  "    pm.expect(isError).to.be.true;",
-                  "});"
+                  "const raw = pm.collectionVariables.get('BORROW_E02_CONTRACT');",
+                  "const status = pm.response.code;",
+                  "let body;",
+                  "try { body = pm.response.json(); } catch { body = null; }",
+                  "const text = value => typeof value === 'string' && !!value.trim();",
+                  "const validReason = value => text(value) || Number.isFinite(value);",
+                  "const field = 'networkId';",
+                  "const parameterError = Number.isFinite(body?.code) && body.code !== 0",
+                  "  && (body.data?.result === undefined || body.data.result === false)",
+                  "  && (body.error?.field === undefined || body.error.field === field)",
+                  "  && (text(body.message) || (body.error?.field === field && validReason(body.error.reason)));",
+                  "const validStatus = status === 200 || (Number.isInteger(status) && status >= 400 && status < 500",
+                  "  && ![401, 403, 404, 405, 407, 408, 429].includes(status));",
+                  "const candidate = validStatus && parameterError;",
+                  "if (candidate && !raw) {",
+                  "  const message = '[未验证] E02 已检查拒绝响应的必要条件，具体原因待确认';",
+                  "  if (typeof pm.test.skip !== 'function') throw new Error(message);",
+                  "  pm.test.skip(message, function () {});",
+                  "} else {",
+                  "  pm.test('E02 核对拒绝状态及具体原因', function () {",
+                  "    pm.expect(candidate).to.eql(true);",
+                  "    const expected = JSON.parse(raw);",
+                  "    pm.expect(status).to.eql(expected.status);",
+                  "    pm.expect(body.code).to.eql(expected.code);",
+                  "    pm.expect(expected.alertType === undefined && expected.alertText === undefined).to.eql(true);",
+                  "    if (expected.message !== undefined) {",
+                  "      pm.expect(text(expected.message) && expected.reason === undefined && expected.field === undefined).to.eql(true);",
+                  "      pm.expect(body.message).to.eql(expected.message);",
+                  "    } else {",
+                  "      pm.expect(expected.field === field && validReason(expected.reason)).to.eql(true);",
+                  "      pm.expect(body.error?.field).to.eql(field);",
+                  "      pm.expect(body.error?.reason).to.eql(expected.reason);",
+                  "    }",
+                  "  });",
+                  "}"
                 ]
               }
             }
@@ -2393,8 +2437,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.variables.set('requestId', pm.variables.replaceIn('{{$guid}}'));",
-                  "console.log('开始测试: E03-金额为负数');"
+                  "const market = pm.variables.get('_borrowMarket');",
+                  "if (!market || pm.variables.get('marketAddress') !== market) {",
+                  "  throw new Error('前置阻塞，请在同一轮先执行 01 并核实目标市场');",
+                  "}",
+                  "const reserve = pm.variables.get('_borrowReserve');",
+                  "if (!reserve || pm.variables.get('reserveAddress') !== reserve) {",
+                  "  throw new Error('前置阻塞，请在同一轮先执行 03 并核实目标储备');",
+                  "}",
+                  "pm.variables.set('requestId', pm.variables.replaceIn('{{$guid}}'));"
                 ]
               }
             },
@@ -2403,15 +2454,55 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const jsonData = pm.response.json();",
-                  "",
-                  "pm.test('负数金额应校验失败', function() {",
-                  "    pm.expect(jsonData.data.result).to.be.false;",
-                  "});",
-                  "",
-                  "pm.test('应返回告警信息', function() {",
-                  "    pm.expect(jsonData.data.alerts.length).to.be.above(0);",
-                  "});"
+                  "const raw = pm.collectionVariables.get('BORROW_E03_CONTRACT');",
+                  "const status = pm.response.code;",
+                  "let body;",
+                  "try { body = pm.response.json(); } catch { body = null; }",
+                  "const text = value => typeof value === 'string' && !!value.trim();",
+                  "const validReason = value => text(value) || Number.isFinite(value);",
+                  "const field = 'amount';",
+                  "const parameterError = Number.isFinite(body?.code) && body.code !== 0",
+                  "  && (body.data?.result === undefined || body.data.result === false)",
+                  "  && (body.error?.field === undefined || body.error.field === field)",
+                  "  && (text(body.message) || (body.error?.field === field && validReason(body.error.reason)));",
+                  "const validStatus = status === 200 || (Number.isInteger(status) && status >= 400 && status < 500",
+                  "  && ![401, 403, 404, 405, 407, 408, 429].includes(status));",
+                  "const alerts = body?.data?.alerts;",
+                  "const amountError = status === 200 && body?.code === 0 && body.data?.result === false",
+                  "  && Array.isArray(alerts) && alerts.some(a => validReason(a?.code) || (text(a?.type) && text(a.text?.text)));",
+                  "const candidate = validStatus && (parameterError || amountError);",
+                  "if (candidate && !raw) {",
+                  "  const message = '[未验证] E03 已检查拒绝响应的必要条件，具体原因待确认';",
+                  "  if (typeof pm.test.skip !== 'function') throw new Error(message);",
+                  "  pm.test.skip(message, function () {});",
+                  "} else {",
+                  "  pm.test('E03 核对拒绝状态及具体原因', function () {",
+                  "    pm.expect(candidate).to.eql(true);",
+                  "    const expected = JSON.parse(raw);",
+                  "    pm.expect(status).to.eql(expected.status);",
+                  "    pm.expect(body.code).to.eql(expected.code);",
+                  "    if (amountError) {",
+                  "      pm.expect(expected.message === undefined && expected.field === undefined).to.eql(true);",
+                  "      if (expected.reason !== undefined) {",
+                  "        pm.expect(expected.alertType === undefined && expected.alertText === undefined).to.eql(true);",
+                  "        pm.expect(validReason(expected.reason) && alerts.some(a => a?.code === expected.reason)).to.eql(true);",
+                  "      } else {",
+                  "        pm.expect(text(expected.alertType) && text(expected.alertText)).to.eql(true);",
+                  "        pm.expect(alerts.some(a => a?.type === expected.alertType && a.text?.text === expected.alertText)).to.eql(true);",
+                  "      }",
+                  "      return;",
+                  "    }",
+                  "    pm.expect(expected.alertType === undefined && expected.alertText === undefined).to.eql(true);",
+                  "    if (expected.message !== undefined) {",
+                  "      pm.expect(text(expected.message) && expected.reason === undefined && expected.field === undefined).to.eql(true);",
+                  "      pm.expect(body.message).to.eql(expected.message);",
+                  "    } else {",
+                  "      pm.expect(expected.field === field && validReason(expected.reason)).to.eql(true);",
+                  "      pm.expect(body.error?.field).to.eql(field);",
+                  "      pm.expect(body.error?.reason).to.eql(expected.reason);",
+                  "    }",
+                  "  });",
+                  "}"
                 ]
               }
             }
@@ -2510,8 +2601,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.variables.set('requestId', pm.variables.replaceIn('{{$guid}}'));",
-                  "console.log('开始测试: E04-超大金额');"
+                  "const market = pm.variables.get('_borrowMarket');",
+                  "if (!market || pm.variables.get('marketAddress') !== market) {",
+                  "  throw new Error('前置阻塞，请在同一轮先执行 01 并核实目标市场');",
+                  "}",
+                  "const reserve = pm.variables.get('_borrowReserve');",
+                  "if (!reserve || pm.variables.get('reserveAddress') !== reserve) {",
+                  "  throw new Error('前置阻塞，请在同一轮先执行 03 并核实目标储备');",
+                  "}",
+                  "pm.variables.set('requestId', pm.variables.replaceIn('{{$guid}}'));"
                 ]
               }
             },
@@ -2520,15 +2618,55 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const jsonData = pm.response.json();",
-                  "",
-                  "pm.test('超大金额应校验失败', function() {",
-                  "    pm.expect(jsonData.data.result).to.be.false;",
-                  "});",
-                  "",
-                  "pm.test('应返回余额不足告警', function() {",
-                  "    pm.expect(jsonData.data.alerts.length).to.be.above(0);",
-                  "});"
+                  "const raw = pm.collectionVariables.get('BORROW_E04_CONTRACT');",
+                  "const status = pm.response.code;",
+                  "let body;",
+                  "try { body = pm.response.json(); } catch { body = null; }",
+                  "const text = value => typeof value === 'string' && !!value.trim();",
+                  "const validReason = value => text(value) || Number.isFinite(value);",
+                  "const field = 'amount';",
+                  "const parameterError = Number.isFinite(body?.code) && body.code !== 0",
+                  "  && (body.data?.result === undefined || body.data.result === false)",
+                  "  && (body.error?.field === undefined || body.error.field === field)",
+                  "  && (text(body.message) || (body.error?.field === field && validReason(body.error.reason)));",
+                  "const validStatus = status === 200 || (Number.isInteger(status) && status >= 400 && status < 500",
+                  "  && ![401, 403, 404, 405, 407, 408, 429].includes(status));",
+                  "const alerts = body?.data?.alerts;",
+                  "const amountError = status === 200 && body?.code === 0 && body.data?.result === false",
+                  "  && Array.isArray(alerts) && alerts.some(a => validReason(a?.code) || (text(a?.type) && text(a.text?.text)));",
+                  "const candidate = validStatus && (parameterError || amountError);",
+                  "if (candidate && !raw) {",
+                  "  const message = '[未验证] E04 已检查拒绝响应的必要条件，具体原因待确认';",
+                  "  if (typeof pm.test.skip !== 'function') throw new Error(message);",
+                  "  pm.test.skip(message, function () {});",
+                  "} else {",
+                  "  pm.test('E04 核对拒绝状态及具体原因', function () {",
+                  "    pm.expect(candidate).to.eql(true);",
+                  "    const expected = JSON.parse(raw);",
+                  "    pm.expect(status).to.eql(expected.status);",
+                  "    pm.expect(body.code).to.eql(expected.code);",
+                  "    if (amountError) {",
+                  "      pm.expect(expected.message === undefined && expected.field === undefined).to.eql(true);",
+                  "      if (expected.reason !== undefined) {",
+                  "        pm.expect(expected.alertType === undefined && expected.alertText === undefined).to.eql(true);",
+                  "        pm.expect(validReason(expected.reason) && alerts.some(a => a?.code === expected.reason)).to.eql(true);",
+                  "      } else {",
+                  "        pm.expect(text(expected.alertType) && text(expected.alertText)).to.eql(true);",
+                  "        pm.expect(alerts.some(a => a?.type === expected.alertType && a.text?.text === expected.alertText)).to.eql(true);",
+                  "      }",
+                  "      return;",
+                  "    }",
+                  "    pm.expect(expected.alertType === undefined && expected.alertText === undefined).to.eql(true);",
+                  "    if (expected.message !== undefined) {",
+                  "      pm.expect(text(expected.message) && expected.reason === undefined && expected.field === undefined).to.eql(true);",
+                  "      pm.expect(body.message).to.eql(expected.message);",
+                  "    } else {",
+                  "      pm.expect(expected.field === field && validReason(expected.reason)).to.eql(true);",
+                  "      pm.expect(body.error?.field).to.eql(field);",
+                  "      pm.expect(body.error?.reason).to.eql(expected.reason);",
+                  "    }",
+                  "  });",
+                  "}"
                 ]
               }
             }

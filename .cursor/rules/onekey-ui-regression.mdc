@@ -17,7 +17,7 @@ alwaysApply: false
 
 询问“怎么触发”、引用口令作为例子或要求修改入口，不算执行回归的指令。不要因说明文字中出现另一口令而串联流程。
 
-在当前仓库根目录执行。先读[独立流程规范](docs/qa/rules/code-review-and-ui-regression.md)的共同约束、流程 B 与统计契约，及 `docs/qa/rules/qa-workflow-rules.md`、`.claude/CLAUDE.md` 中对应平台的模块契约 / Test Script Rules。用 `lookup-rules.mjs` 按模块查询、`lookup-knowledge.mjs` 按场景加载知识。若测试 Perps，另读 `docs/qa/automation/Perps-执行分组与账户前置.md`，其中定义三种层级、Web／Desktop 职责、并行隔离和耗时记录。
+在当前仓库根目录执行。先读[独立流程规范](docs/qa/rules/code-review-and-ui-regression.md)的共同约束、流程 B 与统计契约，及 `docs/qa/rules/qa-workflow-rules.md`、`.claude/CLAUDE.md` 中对应平台的模块契约 / Test Script Rules。用 `lookup-rules.mjs` 按模块查询、按全局 Phase 0 用 `lookup-knowledge.mjs` 查 `execution-results` 和业务场景，按工作流「经验检索与回写」记录采用情况与查重结果。若测试 Perps，另读 `docs/qa/automation/Perps-执行分组与账户前置.md`，其中定义三种层级、Web／Desktop 职责、并行隔离和耗时记录。
 
 ## 脚本交付边界
 

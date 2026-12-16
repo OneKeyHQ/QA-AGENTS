@@ -1,131 +1,177 @@
 {
-  "_comment": "边界测试用例模板 - 自动生成异常场景测试",
+  "_comment": "生成时按 SKILL.md §4 替换含引号的 contract 标记和各参数。响应路径按接口契约适配。所有示例仅用于 JSON 响应。",
   "boundaryTests": {
     "missingRequiredParam": {
       "name": "缺少必填参数 {{paramName}}",
-      "description": "测试缺少必填参数时的错误处理",
+      "description": "从有效请求中仅删除目标字段，验证缺参原因",
       "event": {
         "prerequest": [
-          "pm.variables.set('requestId', pm.variables.replaceIn('{{$guid}}'));",
-          "console.log('边界测试: 缺少必填参数 {{paramName}}');"
+          "pm.variables.set('requestId', pm.variables.replaceIn('{{$guid}}'));"
         ],
         "test": [
-          "const jsonData = pm.response.json();",
-          "",
-          "pm.test('缺少 {{paramName}} 应返回错误', function() {",
-          "    const isError = pm.response.code === 400 || jsonData.code !== 0;",
-          "    pm.expect(isError).to.be.true;",
-          "});",
-          "",
-          "pm.test('错误信息应指明缺少参数', function() {",
-          "    const message = jsonData.message || '';",
-          "    pm.expect(message.length).to.be.above(0);",
+          "pm.test('缺少必填字段', function () {",
+          "  const expected = \"{{contract}}\";",
+          "  pm.expect(pm.response.code).to.eql(expected.status);",
+          "  const body = pm.response.json();",
+          "  pm.expect(expected.code != null && !!expected.field && !!expected.reason).to.eql(true);",
+          "  pm.expect(body.code).to.eql(expected.code);",
+          "  pm.expect(body.error?.field).to.eql(expected.field);",
+          "  pm.expect(body.error?.reason).to.eql(expected.reason);",
           "});"
         ]
       }
     },
     "invalidParamValue": {
       "name": "无效的 {{paramName}}",
-      "description": "测试传入无效参数值时的错误处理",
+      "description": "候选值须由字段契约判定。合法值改用正例，缺参单独删除字段。",
       "invalidValues": {
-        "string": ["", "null", "undefined", "!@#$%^&*()", "' OR '1'='1"],
-        "number": [-1, 0, "NaN", "Infinity", 999999999999],
+        "string": [null, "", " ", "null", "undefined", "!@#$%^&*()"],
+        "number": [-1, 0, "NaN", "Infinity"],
         "address": ["invalid-address", "0x0", ""]
       },
       "event": {
         "test": [
-          "const jsonData = pm.response.json();",
-          "",
-          "pm.test('无效 {{paramName}} 应返回错误或空数据', function() {",
-          "    const isError = jsonData.code !== 0 || ",
-          "                   (jsonData.data && Object.keys(jsonData.data).length === 0);",
-          "    pm.expect(isError).to.be.true;",
+          "pm.test('目标字段的取值被拒绝', function () {",
+          "  const expected = \"{{contract}}\";",
+          "  pm.expect(pm.response.code).to.eql(expected.status);",
+          "  const body = pm.response.json();",
+          "  pm.expect(expected.code != null && !!expected.field && !!expected.reason).to.eql(true);",
+          "  pm.expect(body.code).to.eql(expected.code);",
+          "  pm.expect(body.error?.field).to.eql(expected.field);",
+          "  pm.expect(body.error?.reason).to.eql(expected.reason);",
+          "});"
+        ]
+      }
+    },
+    "validParamValue": {
+      "name": "合法的 {{paramName}}",
+      "description": "合法边界、限流前和恢复后的请求，核对契约指定的业务结果",
+      "event": {
+        "test": [
+          "pm.test('返回预期业务结果', function () {",
+          "  const expected = \"{{contract}}\";",
+          "  pm.expect(pm.response.code).to.eql(expected.status);",
+          "  const body = pm.response.json();",
+          "  pm.expect(expected.code != null && !!expected.field && 'value' in expected).to.eql(true);",
+          "  pm.expect(body.code).to.eql(expected.code);",
+          "  pm.expect(body.data?.[expected.field]).to.eql(expected.value);",
           "});"
         ]
       }
     },
     "amountBoundary": {
       "negative": {
-        "name": "金额为负数",
+        "name": "不允许负数时输入负金额",
         "value": "-1",
         "expectedResult": false,
         "event": {
           "test": [
-            "const jsonData = pm.response.json();",
-            "",
-            "pm.test('负数金额应校验失败', function() {",
-            "    pm.expect(jsonData.data.result).to.be.false;",
-            "});",
-            "",
-            "pm.test('应返回告警信息', function() {",
-            "    pm.expect(jsonData.data.alerts.length).to.be.above(0);",
+            "pm.test('负数金额被拒绝', function () {",
+            "  const expected = \"{{contract}}\";",
+            "  pm.expect(pm.response.code).to.eql(expected.status);",
+            "  const body = pm.response.json();",
+            "  pm.expect(expected.code != null && !!expected.reason).to.eql(true);",
+            "  pm.expect(body.code).to.eql(expected.code);",
+            "  pm.expect(body.data?.result).to.eql(false);",
+            "  const alerts = body.data.alerts;",
+            "  pm.expect(Array.isArray(alerts) && alerts.some(a => a?.code === expected.reason)).to.eql(true);",
             "});"
           ]
         }
       },
       "zero": {
-        "name": "金额为 0",
+        "name": "不允许零值时输入 0",
         "value": "0",
         "event": {
           "test": [
-            "const jsonData = pm.response.json();",
-            "",
-            "pm.test('零金额应校验失败或返回告警', function() {",
-            "    const hasIssue = jsonData.data.result === false || ",
-            "                    jsonData.data.alerts.length > 0;",
-            "    pm.expect(hasIssue).to.be.true;",
+            "pm.test('零金额被拒绝', function () {",
+            "  const expected = \"{{contract}}\";",
+            "  pm.expect(pm.response.code).to.eql(expected.status);",
+            "  const body = pm.response.json();",
+            "  pm.expect(expected.code != null && !!expected.reason).to.eql(true);",
+            "  pm.expect(body.code).to.eql(expected.code);",
+            "  pm.expect(body.data?.result).to.eql(false);",
+            "  const alerts = body.data.alerts;",
+            "  pm.expect(Array.isArray(alerts) && alerts.some(a => a?.code === expected.reason)).to.eql(true);",
             "});"
           ]
         }
       },
       "exceedBalance": {
-        "name": "超大金额边界测试",
-        "value": "999999999999",
+        "name": "超过当前最大可用金额一个有效步长",
+        "value": "{{aboveAvailable}}",
         "event": {
           "test": [
-            "const jsonData = pm.response.json();",
-            "",
-            "pm.test('超大金额应校验失败', function() {",
-            "    pm.expect(jsonData.data.result).to.be.false;",
-            "});",
-            "",
-            "pm.test('应返回余额不足等告警', function() {",
-            "    pm.expect(jsonData.data.alerts.length).to.be.above(0);",
+            "pm.test('超出可用余额被拒绝', function () {",
+            "  const expected = \"{{contract}}\";",
+            "  pm.expect(pm.response.code).to.eql(expected.status);",
+            "  const body = pm.response.json();",
+            "  pm.expect(expected.code != null && !!expected.reason).to.eql(true);",
+            "  pm.expect(body.code).to.eql(expected.code);",
+            "  pm.expect(body.data?.result).to.eql(false);",
+            "  const alerts = body.data.alerts;",
+            "  pm.expect(Array.isArray(alerts) && alerts.some(a => a?.code === expected.reason)).to.eql(true);",
             "});"
           ]
         }
       },
       "decimal": {
-        "name": "小数精度测试",
-        "value": "0.000000001",
+        "name": "有效精度内的合法金额",
+        "value": "{{validAmount}}",
         "event": {
           "test": [
-            "const jsonData = pm.response.json();",
-            "",
-            "pm.test('微小金额应正确处理', function() {",
-            "    pm.expect(jsonData.code).to.eql(0);",
+            "pm.test('金额校验放行', function () {",
+            "  const expected = \"{{contract}}\";",
+            "  pm.expect(pm.response.code).to.eql(expected.status);",
+            "  const body = pm.response.json();",
+            "  pm.expect(expected.code != null).to.eql(true);",
+            "  pm.expect(body.code).to.eql(expected.code);",
+            "  pm.expect(body.data?.result).to.eql(true);",
+            "});"
+          ]
+        }
+      },
+      "excessPrecision": {
+        "name": "超过允许精度且契约要求拒绝",
+        "value": "{{overPrecision}}",
+        "event": {
+          "test": [
+            "pm.test('超精度金额被拒绝', function () {",
+            "  const expected = \"{{contract}}\";",
+            "  pm.expect(pm.response.code).to.eql(expected.status);",
+            "  const body = pm.response.json();",
+            "  pm.expect(expected.code != null && !!expected.reason).to.eql(true);",
+            "  pm.expect(body.code).to.eql(expected.code);",
+            "  pm.expect(body.data?.result).to.eql(false);",
+            "  const alerts = body.data.alerts;",
+            "  pm.expect(Array.isArray(alerts) && alerts.some(a => a?.code === expected.reason)).to.eql(true);",
             "});"
           ]
         }
       }
     },
     "rateLimiting": {
-      "name": "频率限制测试",
-      "description": "快速连续请求测试限流机制",
+      "name": "超过限流阈值",
+      "description": "仅用于已确认的限流阶段。retryAfterSeconds 为 true 时校验非负整数秒，传 {min,max} 时再校验闭区间。",
       "event": {
         "test": [
-          "// 记录响应状态",
-          "const statusCode = pm.response.code;",
-          "",
-          "pm.test('响应状态应为 200 或 429', function() {",
-          "    pm.expect([200, 429]).to.include(statusCode);",
-          "});",
-          "",
-          "if (statusCode === 429) {",
-          "    pm.test('限流响应应包含 Retry-After', function() {",
-          "        pm.expect(pm.response.headers.has('Retry-After')).to.be.true;",
-          "    });",
-          "}"
+          "pm.test('命中指定限流策略', function () {",
+          "  const expected = \"{{contract}}\";",
+          "  pm.expect(pm.response.code).to.eql(expected.status);",
+          "  pm.expect(expected.code != null).to.eql(true);",
+          "  pm.expect(pm.response.json().code).to.eql(expected.code);",
+          "  const range = expected.retryAfterSeconds;",
+          "  if (range !== undefined && range !== false) {",
+          "    const raw = pm.response.headers.get('Retry-After');",
+          "    pm.expect(typeof raw === 'string' && /^\\d+$/.test(raw)).to.eql(true);",
+          "    const seconds = Number(raw);",
+          "    pm.expect(Number.isSafeInteger(seconds)).to.eql(true);",
+          "    if (range !== true) {",
+          "      pm.expect(Number.isSafeInteger(range?.min) && Number.isSafeInteger(range?.max) && range.min >= 0 && range.min <= range.max).to.eql(true);",
+          "      pm.expect(seconds >= range.min && seconds <= range.max).to.eql(true);",
+          "    }",
+          "  }",
+          "});"
         ]
       }
     }
