@@ -1,8 +1,179 @@
 {
   "version": "1.2.0",
-  "lastUpdated": "2026-11-02T13:21:44.078Z",
+  "lastUpdated": "2026-12-17T11:01:33.571Z",
   "description": "Generated from shared/locators/*.json. Edit module files, not this one. Run scripts/build-locator-map.mjs to rebuild.",
   "elements": {
+    "address-book.delete-confirm": {
+      "primary": "[data-testid=\"address-remove-confirm\"]",
+      "source_testid": "address-remove-confirm",
+      "description": "删除联系人对话框专用确认按钮",
+      "page": "address-book-edit",
+      "platform": [
+        "android"
+      ],
+      "feature": [
+        "address-book"
+      ],
+      "last_verified": "2026-12-17"
+    },
+    "address-book.delete-cancel": {
+      "primary": "[data-testid=\"address-remove-cancel\"]",
+      "source_testid": "address-remove-cancel",
+      "description": "删除联系人对话框专用取消按钮",
+      "page": "address-book-edit",
+      "platform": [
+        "android"
+      ],
+      "feature": [
+        "address-book"
+      ],
+      "last_verified": "2026-12-17"
+    },
+    "address-book.contact-search": {
+      "primary": "[data-testid=\"nav-header-search-address-book-search-bar\"]",
+      "source_testid": "nav-header-search-address-book-search-bar",
+      "description": "原生地址簿搜索联系人名称或地址",
+      "page": "address-book",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "address-book"
+      ],
+      "last_verified": "2026-12-17"
+    },
+    "address-book.contact-menu": {
+      "primary": "[data-testid^=\"address-menu-\"]",
+      "source_testid": "address-menu-{address}",
+      "description": "指定地址的联系人行菜单",
+      "page": "address-book",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "address-book"
+      ],
+      "last_verified": "2026-12-17"
+    },
+    "address-book.contact-edit": {
+      "primary": "[data-testid^=\"address-menu-edit-\"]",
+      "source_testid": "address-menu-edit-{address}",
+      "description": "指定联系人菜单的编辑入口",
+      "page": "address-book",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "address-book"
+      ],
+      "last_verified": "2026-12-17"
+    },
+    "address-book.contact": {
+      "primary": "[data-testid^=\"address-item-\"]",
+      "source_testid": "address-item-{address}",
+      "description": "地址簿联系人行，按地址匹配后核对同一行的名称与地址",
+      "page": "address-book",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "address-book"
+      ],
+      "last_verified": "2026-12-17"
+    },
+    "address-book.group": {
+      "primary": "[data-testid^=\"address-cat-\"]",
+      "source_testid": "address-cat-{group}-{state}",
+      "description": "网络分组折叠图标，分组为大写，状态为 fold 或 unfold",
+      "page": "address-book",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "address-book"
+      ],
+      "last_verified": "2026-12-17"
+    },
+    "address-book.network.search": {
+      "primary": "[data-testid=\"nav-header-search-chain-selector-section-list-search-bar\"]",
+      "source_testid": "nav-header-search-chain-selector-section-list-search-bar",
+      "description": "地址簿网络选择器搜索框，SearchBar 为 sectionListSearchBar 添加 nav-header-search- 前缀",
+      "page": "address-book-network-selector",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "address-book",
+        "chain-selector"
+      ],
+      "last_verified": "2026-12-16"
+    },
+    "address-book.network.ethereum": {
+      "primary": "[data-testid=\"select-item-evm--1\"]",
+      "source_testid": "select-item-evm--1",
+      "description": "地址簿网络选择器 Ethereum 主网行",
+      "page": "address-book-network-selector",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "address-book",
+        "chain-selector"
+      ],
+      "last_verified": "2026-12-16"
+    },
+    "address-book.network.solana": {
+      "primary": "[data-testid=\"select-item-sol--101\"]",
+      "source_testid": "select-item-sol--101",
+      "description": "地址簿网络选择器 Solana 主网行",
+      "page": "address-book-network-selector",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "address-book",
+        "chain-selector"
+      ],
+      "last_verified": "2026-12-16"
+    },
+    "address-book.network.cosmos": {
+      "primary": "[data-testid=\"select-item-cosmos--cosmoshub-4\"]",
+      "source_testid": "select-item-cosmos--cosmoshub-4",
+      "description": "地址簿网络选择器 Cosmos 主网行",
+      "page": "address-book-network-selector",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "address-book",
+        "chain-selector"
+      ],
+      "last_verified": "2026-12-16"
+    },
+    "address-book.network.xrp": {
+      "primary": "[data-testid=\"select-item-xrp--0\"]",
+      "source_testid": "select-item-xrp--0",
+      "description": "地址簿网络选择器 XRP Ledger 主网行",
+      "page": "address-book-network-selector",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "address-book",
+        "chain-selector"
+      ],
+      "last_verified": "2026-12-16"
+    },
     "address_book.add_button": {
       "primary": "[data-testid=\"address-book-add-icon\"]",
       "source_testid": "address-book-add-icon",
@@ -3990,6 +4161,90 @@
         "discovery",
         "history"
       ]
+    },
+    "global.universal-search.clear": {
+      "primary": "[data-testid=\"universal-search-search-bar-clear\"]",
+      "source_testid": "universal-search-search-bar-clear",
+      "description": "清除通用搜索输入，不清除最近记录",
+      "page": "universal-search",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "universal-search"
+      ],
+      "last_verified": "2026-12-17"
+    },
+    "global.universal-search.option": {
+      "primary": "[data-testid=\"select-item-\"]",
+      "source_testid": "select-item-",
+      "description": "通用搜索结果中的账户或站点标题，须限定分组",
+      "page": "universal-search",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "universal-search"
+      ],
+      "last_verified": "2026-12-17"
+    },
+    "global.universal-search.input": {
+      "primary": "[data-testid=\"nav-header-search-universal-search-search-bar\"]",
+      "source_testid": "nav-header-search-universal-search-search-bar",
+      "description": "首页通用搜索的原生输入框",
+      "page": "universal-search",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "universal-search"
+      ],
+      "last_verified": "2026-12-17"
+    },
+    "global.universal-search.stock": {
+      "primary": "[data-testid^=\"market-stock-row-\"]",
+      "source_testid": "market-stock-row-{symbol}",
+      "description": "搜索股票结果，按代码定位并读取同一行的名称和报价",
+      "page": "universal-search",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "universal-search"
+      ],
+      "last_verified": "2026-12-17"
+    },
+    "global.universal-search.token": {
+      "primary": "[data-testid^=\"market-token-item-\"]",
+      "source_testid": "market-token-item-{symbol}",
+      "description": "搜索代币结果，按代码定位并读取同一行名称和报价",
+      "page": "universal-search",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "universal-search"
+      ],
+      "last_verified": "2026-12-17"
+    },
+    "global.universal-search.article": {
+      "primary": "[data-testid^=\"universal-search-help-center-item-\"]",
+      "source_testid": "universal-search-help-center-item-{id}",
+      "description": "帮助中心文章，含当行标题及摘要",
+      "page": "universal-search",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "universal-search"
+      ],
+      "last_verified": "2026-12-17"
     },
     "global.footer.cancel": {
       "primary": "[data-testid=\"page-footer-cancel\"]",
@@ -8160,6 +8415,174 @@
       "feature": [
         "chain-selector"
       ]
+    },
+    "onboarding.import-phrase-or-key": {
+      "primary": "[data-testid=\"onboarding-create-or-import-wallet-option-phraseOrPrivateKey-btn\"]",
+      "source_testid": "onboarding-create-or-import-wallet-option-phraseOrPrivateKey-btn",
+      "description": "添加已有钱包：导入助记词或私钥",
+      "page": "onboardingv2",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "onboarding"
+      ],
+      "last_verified": "2026-12-16"
+    },
+    "onboarding.import-watch-only": {
+      "primary": "[data-testid=\"onboarding-create-or-import-wallet-option-watch-btn\"]",
+      "source_testid": "onboarding-create-or-import-wallet-option-watch-btn",
+      "description": "添加已有钱包：观察地址，打开 ImportAddress 表单",
+      "page": "onboardingv2",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "onboarding"
+      ],
+      "last_verified": "2026-12-16"
+    },
+    "onboarding.public-key-tab": {
+      "primary": "[data-testid=\"import-address-publicKey\"]",
+      "source_testid": "import-address-publicKey",
+      "description": "导入观察账户的公钥选项",
+      "page": "importwallet",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "onboarding"
+      ],
+      "last_verified": "2026-12-16"
+    },
+    "onboarding.first-phrase-word": {
+      "primary": "[data-testid=\"phrase-input-index0\"]",
+      "source_testid": "phrase-input-index0",
+      "description": "助记词首格，原生端支持多词分发",
+      "page": "onboardingv2",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "onboarding"
+      ],
+      "last_verified": "2026-12-16"
+    },
+    "onboarding.skip-invite": {
+      "primary": "[data-testid=\"onboarding-invite-code-skip\"]",
+      "source_testid": "onboarding-invite-code-skip",
+      "description": "钱包就绪后跳过邀请码",
+      "page": "onboardingv2",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "onboarding"
+      ],
+      "last_verified": "2026-12-16"
+    },
+    "onboarding.backup-now": {
+      "primary": "[data-testid=\"home-not-backed-up-primary-backup\"]",
+      "source_testid": "home-not-backed-up-primary-backup",
+      "description": "新建未备份钱包的首页备份主按钮",
+      "page": "wallet-home",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "onboarding"
+      ],
+      "last_verified": "2026-12-16"
+    },
+    "onboarding.more-backup-options": {
+      "primary": "[data-testid=\"home-not-backed-up-more-backup-options\"]",
+      "source_testid": "home-not-backed-up-more-backup-options",
+      "description": "新建未备份钱包的更多备份选项",
+      "page": "wallet-home",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "onboarding"
+      ],
+      "last_verified": "2026-12-16"
+    },
+    "onboarding.add-money": {
+      "primary": "[data-testid=\"home-add-money-button\"]",
+      "source_testid": "home-add-money-button",
+      "description": "已导入钱包的零余额充值操作",
+      "page": "wallet-home",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "onboarding"
+      ],
+      "last_verified": "2026-12-16"
+    },
+    "onboarding.all-networks": {
+      "primary": "[data-testid=\"all-networks-manager-trigger\"]",
+      "source_testid": "all-networks-manager-trigger",
+      "description": "导入钱包后的全网络管理入口，用于识别聚合首页",
+      "page": "wallet-home",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "onboarding"
+      ],
+      "last_verified": "2026-12-16"
+    },
+    "onboarding.address-search": {
+      "primary": "[data-testid=\"nav-header-search-wallet-address-search-bar\"]",
+      "source_testid": "nav-header-search-wallet-address-search-bar",
+      "description": "全网络地址列表顶部的地址搜索框",
+      "page": "wallet-address",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "onboarding"
+      ],
+      "last_verified": "2026-12-16"
+    },
+    "onboarding.single-network-tab": {
+      "primary": "[data-testid=\"chain-selector-unified-single-network-tab\"]",
+      "source_testid": "chain-selector-unified-single-network-tab",
+      "description": "切至单网络以核对导入钱包的派生地址",
+      "page": "chain-selector",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "onboarding"
+      ],
+      "last_verified": "2026-12-16"
+    },
+    "onboarding.first-account": {
+      "primary": "[data-testid=\"account-item-index-0\"]",
+      "source_testid": "account-item-index-0",
+      "description": "一次性空环境首次接入后账户列表首行（含名称与地址）",
+      "page": "account-selector",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "onboarding"
+      ],
+      "last_verified": "2026-12-16"
     },
     "onboarding.add_wallet_button": {
       "primary": "[data-testid=\"add-wallet\"]",
@@ -15182,6 +15605,36 @@
         "referral"
       ]
     },
+    "security.setup-pin": {
+      "primary": "[data-testid=\"pass-code\"]",
+      "source_testid": "pass-code",
+      "description": "首次设置六位 PIN",
+      "page": "password-setup",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "security",
+        "password"
+      ],
+      "last_verified": "2026-12-17"
+    },
+    "security.confirm-pin": {
+      "primary": "[data-testid=\"confirm-pass-code\"]",
+      "source_testid": "confirm-pass-code",
+      "description": "首次设置时再次输入六位 PIN",
+      "page": "password-setup",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "security",
+        "password"
+      ],
+      "last_verified": "2026-12-17"
+    },
     "security.password.confirm_input": {
       "primary": "[data-testid=\"confirm-password\"]",
       "source_testid": "confirm-password",
@@ -15329,6 +15782,96 @@
       "feature": [
         "security"
       ]
+    },
+    "settings.currency-search": {
+      "primary": "[data-testid=\"nav-header-search\"]",
+      "source_testid": "nav-header-search",
+      "description": "默认货币选择页的搜索输入框，须先确认页面标题",
+      "page": "settings-currency",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "settings",
+        "currency"
+      ],
+      "last_verified": "2026-12-17"
+    },
+    "settings.preference-system": {
+      "primary": "[data-testid=\"select-item-system\"]",
+      "source_testid": "select-item-system",
+      "description": "语言或主题选择面板内的自动选项",
+      "page": "settings-preferences",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "settings",
+        "preferences"
+      ],
+      "last_verified": "2026-12-17"
+    },
+    "settings.language-english": {
+      "primary": "[data-testid=\"select-item-en\"]",
+      "source_testid": "select-item-en",
+      "description": "语言选项 English",
+      "page": "settings-preferences",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "settings",
+        "locale"
+      ],
+      "last_verified": "2026-12-17"
+    },
+    "settings.language-simplified": {
+      "primary": "[data-testid=\"select-item-zh-CN\"]",
+      "source_testid": "select-item-zh-CN",
+      "description": "语言选项 简体中文",
+      "page": "settings-preferences",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "settings",
+        "locale"
+      ],
+      "last_verified": "2026-12-17"
+    },
+    "settings.theme-light": {
+      "primary": "[data-testid=\"select-item-light\"]",
+      "source_testid": "select-item-light",
+      "description": "主题选项 浅色",
+      "page": "settings-preferences",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "settings",
+        "theme"
+      ],
+      "last_verified": "2026-12-17"
+    },
+    "settings.theme-dark": {
+      "primary": "[data-testid=\"select-item-dark\"]",
+      "source_testid": "select-item-dark",
+      "description": "主题选项 深色",
+      "page": "settings-preferences",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "settings",
+        "theme"
+      ],
+      "last_verified": "2026-12-17"
     },
     "settings.always-sign-only-send-tx": {
       "primary": "[data-testid=\"always-sign-only-send-tx\"]",
@@ -17490,6 +18033,257 @@
       "source": "packages/components/src/forms/Select/index.tsx@6fe766b",
       "verification_status": "source-verified-ui-pending"
     },
+    "settings.official-channels": {
+      "primary": "[data-testid=\"setting-official-channels\"]",
+      "source_testid": "setting-official-channels",
+      "ui_display_name": "官方渠道",
+      "description": "手机端官方渠道",
+      "page": "settings",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "settings"
+      ],
+      "source": "packages/kit/src/views/Setting/testIDs.ts@cd62297",
+      "last_verified": "2026-12-16",
+      "verification_status": "source-verified-ui-pending"
+    },
+    "settings.social-reddit-btn": {
+      "primary": "[data-testid=\"setting-social-reddit-btn\"]",
+      "source_testid": "setting-social-reddit-btn",
+      "ui_display_name": "Reddit",
+      "description": "手机端Reddit",
+      "page": "official-channels",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "settings",
+        "official-channels"
+      ],
+      "source": "packages/kit/src/views/Setting/testIDs.ts@cd62297",
+      "last_verified": "2026-12-16",
+      "verification_status": "source-verified-ui-pending"
+    },
+    "settings.social-instagram-btn": {
+      "primary": "[data-testid=\"setting-social-instagram-btn\"]",
+      "source_testid": "setting-social-instagram-btn",
+      "ui_display_name": "Instagram",
+      "description": "手机端Instagram",
+      "page": "official-channels",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "settings",
+        "official-channels"
+      ],
+      "source": "packages/kit/src/views/Setting/testIDs.ts@cd62297",
+      "last_verified": "2026-12-16",
+      "verification_status": "source-verified-ui-pending"
+    },
+    "settings.export-diagnostic-logs": {
+      "primary": "[data-testid=\"setting-export-diagnostic-logs\"]",
+      "source_testid": "setting-export-diagnostic-logs",
+      "ui_display_name": "导出诊断日志",
+      "description": "手机端导出诊断日志",
+      "page": "about",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "settings",
+        "about"
+      ],
+      "source": "packages/kit/src/views/Setting/testIDs.ts@cd62297",
+      "last_verified": "2026-12-16",
+      "verification_status": "source-verified-ui-pending"
+    },
+    "settings.support-close": {
+      "primary": "[data-testid=\"support-close\"]",
+      "source_testid": "support-close",
+      "ui_display_name": "关闭客服",
+      "description": "手机端关闭客服",
+      "page": "support",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "settings",
+        "support"
+      ],
+      "source": "packages/kit/src/views/Intercom/components/SupportHomeHeader.tsx@cd62297",
+      "last_verified": "2026-12-16",
+      "verification_status": "source-verified-ui-pending"
+    },
+    "settings.support-home-header": {
+      "primary": "[data-testid=\"support-home-header\"]",
+      "source_testid": "support-home-header",
+      "ui_display_name": "客服首页页头",
+      "description": "手机端客服首页页头",
+      "page": "support",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "settings",
+        "support"
+      ],
+      "source": "packages/kit/src/views/Intercom/components/SupportHomeHeader.tsx@cd62297",
+      "last_verified": "2026-12-16",
+      "verification_status": "source-verified-ui-pending"
+    },
+    "settings.support-home-header-skeleton": {
+      "primary": "[data-testid=\"support-home-header-skeleton\"]",
+      "source_testid": "support-home-header-skeleton",
+      "ui_display_name": "客服首页加载占位",
+      "description": "手机端客服首页加载占位",
+      "page": "support",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "settings",
+        "support"
+      ],
+      "source": "packages/kit/src/views/Intercom/components/SupportHomeHeader.tsx@cd62297",
+      "last_verified": "2026-12-16",
+      "verification_status": "source-verified-ui-pending"
+    },
+    "settings.support-home": {
+      "primary": "[data-testid=\"support-home\"]",
+      "source_testid": "support-home",
+      "ui_display_name": "客服首页",
+      "description": "手机端客服首页",
+      "page": "support",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "settings",
+        "support"
+      ],
+      "source": "packages/kit/src/views/Intercom/components/SupportNavigation.tsx@cd62297",
+      "last_verified": "2026-12-16",
+      "verification_status": "source-verified-ui-pending"
+    },
+    "settings.support-message-history": {
+      "primary": "[data-testid=\"support-message-history\"]",
+      "source_testid": "support-message-history",
+      "ui_display_name": "客服历史",
+      "description": "手机端客服历史",
+      "page": "support",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "settings",
+        "support"
+      ],
+      "source": "packages/kit/src/views/Intercom/components/SupportNavigation.tsx@cd62297",
+      "last_verified": "2026-12-16",
+      "verification_status": "source-verified-ui-pending"
+    },
+    "settings.support-new-conversation": {
+      "primary": "[data-testid=\"support-new-conversation\"]",
+      "source_testid": "support-new-conversation",
+      "ui_display_name": "新对话",
+      "description": "手机端新对话",
+      "page": "support",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "settings",
+        "support"
+      ],
+      "source": "packages/kit/src/views/Intercom/components/SupportInbox.tsx@cd62297",
+      "last_verified": "2026-12-16",
+      "verification_status": "source-verified-ui-pending"
+    },
+    "settings.support-messages-title": {
+      "primary": "[data-testid=\"support-messages-title\"]",
+      "source_testid": "support-messages-title",
+      "ui_display_name": "历史标题",
+      "description": "手机端历史标题",
+      "page": "support",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "settings",
+        "support"
+      ],
+      "source": "packages/kit/src/views/Intercom/components/SupportInbox.tsx@cd62297",
+      "last_verified": "2026-12-16",
+      "verification_status": "source-verified-ui-pending"
+    },
+    "settings.support-conversation-list": {
+      "primary": "[data-testid=\"support-conversation-list\"]",
+      "source_testid": "support-conversation-list",
+      "ui_display_name": "客服列表",
+      "description": "客服首页与历史共用的列表容器，须结合历史页标题判断当前页面",
+      "page": "support",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "settings",
+        "support"
+      ],
+      "source": "packages/kit/src/views/Intercom/components/SupportInbox.tsx@cd62297",
+      "last_verified": "2026-12-16",
+      "verification_status": "source-verified-ui-pending"
+    },
+    "settings.support-conversation-list-skeleton": {
+      "primary": "[data-testid=\"support-conversation-list-skeleton\"]",
+      "source_testid": "support-conversation-list-skeleton",
+      "ui_display_name": "客服历史加载占位",
+      "description": "历史列表在对话数据或空状态返回前的占位行",
+      "page": "support",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "settings",
+        "support"
+      ],
+      "source": "packages/kit/src/views/Intercom/components/SupportInbox.tsx@cd62297",
+      "last_verified": "2026-12-16",
+      "verification_status": "source-verified-ui-pending"
+    },
+    "settings.support-retry": {
+      "primary": "[data-testid=\"support-retry\"]",
+      "source_testid": "support-retry",
+      "ui_display_name": "客服加载失败重试",
+      "description": "手机端客服加载失败重试",
+      "page": "support",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "settings",
+        "support"
+      ],
+      "source": "packages/kit/src/views/Intercom/components/SupportError.tsx@cd62297",
+      "last_verified": "2026-12-16",
+      "verification_status": "source-verified-ui-pending"
+    },
     "swap.action.button": {
       "primary": "[data-testid=\"swap-action\"]",
       "source_testid": "swap-action",
@@ -18290,6 +19084,24 @@
       "feature": [
         "swap"
       ]
+    },
+    "wallet.home.banner-top": {
+      "primary": "[data-testid=\"home-wallet-banner-stack-top\"]",
+      "source_testid": "home-wallet-banner-stack-top",
+      "ui_display_name": "钱包首页横幅",
+      "description": "手机布局当前最上层的可见横幅卡片，不是余额概览",
+      "page": "wallet-home",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "onboarding",
+        "wallet-home"
+      ],
+      "source": "packages/kit/src/views/Home/components/WalletBanner/WalletBanner.tsx@cd62297",
+      "last_verified": "2026-12-16",
+      "verification_status": "source-verified-ui-pending"
     },
     "wallet.account.add_account_button": {
       "primary": "[data-testid=\"add-account-button\"]",
@@ -25572,6 +26384,57 @@
       "feature": [
         "wallet"
       ]
+    },
+    "wallet.home.profile-avatar": {
+      "primary": "[data-testid=\"home-profile-avatar\"]",
+      "source_testid": "home-profile-avatar",
+      "ui_display_name": "个人头像",
+      "description": "手机钱包首页打开个人抽屉",
+      "page": "wallet-home",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "wallet-home"
+      ],
+      "source": "packages/kit/src/components/ProfileDrawer/ProfileAvatarFrame.tsx@cd62297",
+      "last_verified": "2026-12-16",
+      "verification_status": "source-verified-ui-pending"
+    },
+    "wallet.profile.notifications": {
+      "primary": "[data-testid=\"profile-drawer-notifications\"]",
+      "source_testid": "profile-drawer-notifications",
+      "ui_display_name": "通知",
+      "description": "个人抽屉中的通知入口",
+      "page": "profile-drawer",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "wallet-home"
+      ],
+      "source": "packages/kit/src/components/ProfileDrawer/ProfileDrawerContent.tsx@cd62297",
+      "last_verified": "2026-12-16",
+      "verification_status": "source-verified-ui-pending"
+    },
+    "wallet.profile.settings": {
+      "primary": "[data-testid=\"profile-drawer-settings\"]",
+      "source_testid": "profile-drawer-settings",
+      "ui_display_name": "设置",
+      "description": "个人抽屉中的设置入口",
+      "page": "profile-drawer",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "settings"
+      ],
+      "source": "packages/kit/src/components/ProfileDrawer/ProfileDrawerContent.tsx@cd62297",
+      "last_verified": "2026-12-16",
+      "verification_status": "source-verified-ui-pending"
     },
     "wallet.wallet-bound-referral-code-button": {
       "primary": "[data-testid=\"wallet-bound-referral-code-button\"]",

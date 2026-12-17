@@ -1,6 +1,14 @@
 {
   "version": "2.4.3",
-  "lastUpdated": "2026-11-30",
+  "lastUpdated": "2026-12-17",
+  "scenarios": {
+    "mobile-appium": {
+      "description": "手机端原生导航、等待、断言及恢复",
+      "applicable_to": ["Android UiAutomator2", "iOS XCUITest", "移动端 Dashboard"],
+      "required_knowledge": ["K-553", "K-554"],
+      "common_pitfalls": ["K-168", "K-555", "K-556", "K-557", "K-558", "K-559", "K-560", "K-561", "K-562", "K-563", "K-564", "K-565", "K-566", "K-567", "K-568", "K-569", "K-570", "K-571", "K-572", "K-573"]
+    }
+  },
   "categoryIndex": {
     "_description": "按类别索引，AI 先看这里快速定位相关条目，不用扫全文",
     "locator": "K-001,K-017,K-047,K-048,K-050,K-051,K-059,K-072,K-074,K-101,K-106,K-111,K-113,K-115,K-130,K-134,K-141,K-142,K-146,K-164,K-170,K-183,K-186,K-190,K-191,K-213,K-217,K-223 — DOM定位/选择器/testid陷阱,K-233,K-235,K-244,K-245,K-258,K-262, K-297,K-300,K-322,K-361",
@@ -4481,6 +4489,174 @@
       "confidence": 1,
       "pattern": "静态预览片段导航保持原href和样式",
       "details": "srcdoc中的相对片段链接继承外壳base，opaque origin下反复导航还可能失败。仅对含片段的静态产物给同源且不允许脚本/表单，由外壳按原href改变frame自身hash。原HTML、href和属性选择器样式不改，实测往返跳转、草稿与外壳hash；交互模式不支持的原生片段明确阻塞。"
+    },
+    {
+      "id": "K-553",
+      "category": "timing",
+      "platform": "mobile",
+      "confidence": 1,
+      "pattern": "Appium 等待须覆盖首次查询；关键步骤失败后只做恢复",
+      "details": "旧 Android byTestId 在元素尚未挂载时先抛错，导致 waitForDisplayed 的超时不起作用。使用 MobilePage.waitFor，每轮重新解析可见实例；ID 未登记和驱动错误不可吞掉。safeStep 抛错停止后续操作，finally 仅恢复已知页面；空用例或跳过断言不能返回 passed。离线回归见 scripts/mobile-regression.test.mjs。"
+    },
+    {
+      "id": "K-554",
+      "category": "locator",
+      "platform": "mobile",
+      "confidence": 0.9,
+      "pattern": "手机首页按头像抽屉或更多菜单分流，设置客服须区分初始落点",
+      "details": "app-monorepo cd62297 的 MDHeader 在原生首页显示 home-profile-avatar，通知和设置在 profile-drawer 内；旧布局为 moreActions。复用 WalletHomePage.openSettings，不点抽屉同名客服。手机版本在设置首页底部；客服有未读时可直接进入历史页。需用目标包真机复核，离线驱动验证不算实机通过。"
+    },
+    {
+      "id": "K-555",
+      "category": "locator",
+      "platform": "mobile",
+      "confidence": 0.9,
+      "pattern": "移动端地址簿入口随首页布局变化，网络搜索框的 testID 带前缀",
+      "details": "新版从头像 → 设置 → 钱包 → 地址簿进入，旧版从更多菜单按文案进入，wallet-address-book 是 trackID。复用 AddressBookPage.openFromMore。网络选择器使用 address-book.network.search，SearchBar 会给 testID 添加 nav-header-search- 前缀。OneKey 6.9.0 Android 版已验证新版入口、异步错误提示和保存状态，切链键盘见 K-558。"
+    },
+    {
+      "id": "K-556",
+      "category": "assertion",
+      "platform": "mobile",
+      "confidence": 0.9,
+      "pattern": "首次引导写入用例隔离执行，按钱包类型核对首页和同一账户行",
+      "details": "每条写入用例使用独立空实例和专用测试参数，不记录请求体或敏感页面截图。新建钱包核对未备份引导；首次导入先设置密码，再输入测试助记词，核对首账户和独立预期 Ethereum 地址（全网络列表见 K-560，旧版可切单网络）。观察地址和公钥账户另核对网络及观察警告，同一账户行匹配名称和地址首 6 尾 4，不等同于完整地址验证。"
+    },
+    {
+      "id": "K-557",
+      "category": "locator",
+      "platform": "android",
+      "confidence": 1,
+      "pattern": "设置项 testID 可能落在无文案且不可点击的内层布局",
+      "details": "Pixel 6 / Android 17 / OneKey 6.9.0：官方渠道及关于入口的 testID 节点返回空 text、字符串 null 的 content-desc，且 clickable=false。以已定位行的 resource-id 和实时 bounds 约束全局 XPath，取最近可点击祖先，校验实际可用状态与同一行名称。不可用整个页面出现预期文字替代同一行断言。"
+    },
+    {
+      "id": "K-558",
+      "category": "timing",
+      "platform": "android",
+      "confidence": 1,
+      "pattern": "地址簿网络搜索返回时键盘仍可能遮挡 Memo/Tag 输入框",
+      "details": "Pixel 6 / Android 17 / OneKey 6.9.0：网络名称和保存按钮已出现时，UiAutomator2 可能只看得到 Tag 标题，输入框仍被键盘遮挡。AddressBookPage.selectNetwork 在返回表单后收起键盘并轮询 isKeyboardShown，再核对原输入框 testID。实机复跑 Cosmos、XRP Ledger 均可见，Bitcoin、Ethereum 均隐藏。"
+    },
+    {
+      "id": "K-559",
+      "category": "assertion",
+      "platform": "android",
+      "confidence": 1,
+      "pattern": "首次创建后不要用余额控件是否挂载代替未备份首页判断",
+      "details": "Android 16 模拟器 / OneKey 6.9.0：备份引导和两个备份入口显示时仍可定位 home-total-balance。按 Account 首页规则直接检查交易和充值入口、手机顶部 Banner 均隐藏。多设备连接时首次引导需通过 APPIUM_ANDROID_UDID 绑定独立空实例，不依赖 deviceName。"
+    },
+    {
+      "id": "K-560",
+      "category": "locator",
+      "platform": "android",
+      "confidence": 1,
+      "pattern": "首次导入后的全网络首页可能不挂载单网络切换器",
+      "details": "Android 16 / OneKey 6.9.0：全网络首页有 all-networks-manager-trigger，但没有 account-network-trigger-button。确认首账户后由 account-selector-copy-address-btn 打开地址列表，只匹配 Ethereum 同行地址首 8 尾 6，不取其他 EVM 链的相同地址。观察账户列表则展示首 6 尾 4。Android content-desc 可能为字符串 null，需回退到可见文本。"
+    },
+    {
+      "id": "K-561",
+      "category": "assertion",
+      "platform": "android",
+      "confidence": 1,
+      "pattern": "观察账户 xpub 不等于 Legacy 地址类型",
+      "details": "Android 16 / OneKey 6.9.0：本轮 BTC 公钥表单显示 Taproot，不能按 xpub 前缀直接假定 Legacy。预先提供独立推导的首地址，提交前检查派生类型，提交后核对观察警告和同一账户行的名称与地址首尾；禁止把 App 自身输出作为测试预期。"
+    },
+    {
+      "id": "K-562",
+      "category": "process",
+      "platform": "android",
+      "confidence": 1,
+      "pattern": "ADB 在线、Appium 会话已建立不等于 OneKey 在前台",
+      "details": "Pixel 6 / OneKey 6.9.0：使用 noReset 时 OneKey 进程仍在，但系统焦点停留在 Launcher，等待 wallet.home.header 超时。多设备面板按序列号和独立 systemPort 建立会话，在用例开始前核对前台包，必要时 activateApp 并等待包名匹配；不清数据、不跨设备接替。"
+    },
+    {
+      "id": "K-563",
+      "category": "locator",
+      "platform": "android",
+      "confidence": 1,
+      "pattern": "官方渠道可能打开 Chrome 自定义标签或普通标签，域名不能代替账号路径",
+      "details": "Pixel 6 / Android 17：Chrome CustomTabActivity 的 url_bar 仅显示域名。打开站点信息，等待 page_info_truncated_url，点击展开后从 page_info_url 读取完整路径。退出站点信息后用 close_button 关闭该标签，activateApp 不一定能退出同任务栈页面。普通标签可直接核对地址栏后切回 OneKey。每次都确认官方渠道列表重新可见，不保存第三方页面截图或原始查询参数。"
+    },
+    {
+      "id": "K-564",
+      "category": "timing",
+      "platform": "android",
+      "confidence": 1,
+      "pattern": "新建 Android 模拟器首次会话可能在安装驱动或启动 OneKey 时超时",
+      "details": "Android 16 空实例首次安装 UiAutomator2、am start-activity -W 分别超过 20 秒。这属于会话准备失败，不是钱包导入断言失败。仅一次性实例放宽 uiautomator2ServerInstallTimeout 和 adbExecTimeout，仍须校验设备绑定和空白引导页后才能写入测试钱包。"
+    },
+    {
+      "id": "K-565",
+      "category": "locator",
+      "platform": "android",
+      "confidence": 1,
+      "pattern": "保存后回读地址簿分组不能依赖 UiAutomator2 XPath 2 的 preceding 轴",
+      "details": "Android 16 模拟器已保存并重新进入联系人列表时，preceding::*[...][1] 触发 ListItr 转 NodeType 异常。按显示顺序读取分组标识和目标联系人，使用其最近的展开分组。address-item 对应内层布局，名称和地址在最近有 content-desc 的祖先及其子文本上（同 K-557），按目标行核对，不在全屏搜索。回读失败不代表写入失败，先核实原记录再换未使用的样本重跑。"
+    },
+    {
+      "id": "K-566",
+      "category": "process",
+      "platform": "android",
+      "confidence": 1,
+      "pattern": "重新激活 OneKey 后可能直接回到官方渠道页",
+      "details": "Pixel 6 从 Launcher 激活 noReset 会话后恢复到 Official channels，等待 wallet.home.header 会超时。设置前置先同时确认渠道页标题和官网行，再返回并验证设置首页；不要对未知页面盲按返回。"
+    },
+    {
+      "id": "K-567",
+      "category": "assertion",
+      "platform": "android",
+      "confidence": 1,
+      "pattern": "X 原生落点可能是关注确认问题，不能只等待独立账号标签",
+      "details": "Pixel 6 上英文 OneKey 跳转中文 X 实际显示「你想关注 @OneKeyHQ吗？」。用 OneKey 语言确定预期账号，按原生包名与完整文案核验，区分关注确认和主页，不点击关注。Instagram 原生返回如遇 permissioncontroller，只尝试重新激活 OneKey，不能修改权限。"
+    },
+    {
+      "id": "K-568",
+      "category": "locator",
+      "platform": "android",
+      "confidence": 1,
+      "pattern": "地址簿删除使用专用确认框；列表空白与搜索无结果是两种状态",
+      "details": "Pixel 6 的 Delete Contact 对话框为 address-remove-confirm / address-remove-cancel，不是 dialog-confirm-btn。仅清理本轮保存、且在编辑页复核随机名、网络、完整地址及备注的记录。列表无联系人时显示 No addresses added，有其他记录时用 nav-header-search-address-book-search-bar 搜完整地址验证无匹配，不能将视口不可见当作已删除。"
+    },
+    {
+      "id": "K-569",
+      "category": "process",
+      "platform": "android",
+      "confidence": 1,
+      "pattern": "首次引导需区分六位 PIN 和长密码，公钥导入需核对选中后的派生类型",
+      "details": "OneKey 6.9.0 创建时六位数字用 pass-code、confirm-pass-code 两步自动提交，不能当成长密码。账户级 xpub 不能单靠前缀确定派生类型；用独立预期首地址确定类型，必要时点击 derive-type-input 切换，在表单内回读选中项，再核对同一账户行地址首尾。"
+    },
+    {
+      "id": "K-570",
+      "category": "locator",
+      "platform": "android",
+      "confidence": 1,
+      "pattern": "观察地址选 Ethereum 复用地址簿选链，冷启动首账户行单独等待",
+      "details": "Android 16 空实例直接等待 Ethereum 文本超时。通过 selectFormNetwork 搜索并选择 select-item-evm--1，回读网络、观察提示和同一账户行地址。创建后曾在默认 8 秒内未等到 account-item-index-0；为首行留 30 秒，不重复点击或削弱断言。新隔离实例中两条复测均通过。"
+    },
+    {
+      "id": "K-571",
+      "category": "locator",
+      "platform": "android",
+      "confidence": 1,
+      "pattern": "通用搜索的分类栏和分组标题同名，ETH 等词在多个分类重复",
+      "details": "OneKey 6.9.0 使用 nav-header-search-universal-search-search-bar。仅点击输入框下第一排分类，切换后核对原词、目标分组及同一结果行的字段；不同帧或全屏拼接会把股票、代币、合约混淆。清空输入用 universal-search-search-bar-clear，不点清历史按钮。原生 XML 含账户和历史，仅在内存解析。"
+    },
+    {
+      "id": "K-572",
+      "category": "process",
+      "platform": "android",
+      "confidence": 1,
+      "pattern": "偏好语言切换会重建 Activity，主题弹层仍能看到下层旧值",
+      "details": "Pixel 6 切换英文与简体中文（新加坡）或确认默认货币后可能回到钱包首页，识别页头后需重进偏好。主题选择等待弹层消失再读三行并验证画面。默认货币的 Crypto 中文为「币种」。恢复步骤即使收到面板停止也要执行，且兼容 CLI 无步骤监听器。"
+    },
+    {
+      "id": "K-573",
+      "category": "assertion",
+      "platform": "android",
+      "confidence": 1,
+      "pattern": "通用搜索 Emoji 应以原生输入框 getText 精确比对",
+      "details": "实测 backup😂 和单独 😂，UiAutomator2 XML 解析后分别为 15、9 个 UTF-16 单元，保留数字实体；同帧原生 getText 精确返回 8、2 个单元。256、1024 个 x 两种读取一致。不要丢弃 Emoji 或按实体长度误判产品截断。"
     }
   ]
 }

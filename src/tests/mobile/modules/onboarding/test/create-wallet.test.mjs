@@ -1,17 +1,16 @@
 // 创建软件钱包 — MOBILE-ONBOARD-001
-// 数据: ../data/create-wallet.mjs
+// Account-钱包首页状态-未备份与余额态联动 §1；account-rules.md §3.1/3.4。
+// 每条需独立空实例；涉及密码和引导过渡，全流程不截图。K-134：仅核对可见控件。
 
-import { resolve } from 'node:path';
 import { createStepTracker, safeStep } from '../../../helpers/components.mjs';
 import { createMobileRunner, runAsMain } from '../../../run-mobile.mjs';
 import { OnboardingPage } from '../pages/onboarding.mjs';
+import { SetPasswordPage } from '../pages/set-password.mjs';
+import { WalletResultPage } from '../pages/wallet-result.mjs';
 import { CREATE_WALLET_CASES, loadCreateWalletData } from '../data/create-wallet.mjs';
 
 export const platform = 'mobile';
 export const displayName = '创建钱包';
-
-const screenshotDir = resolve(import.meta.dirname, '../../../../../../shared/results/mobile/onboarding');
-const data = loadCreateWalletData();
 
 export const testCases = CREATE_WALLET_CASES.map((caseDef) => ({
   id: caseDef.id,
@@ -19,20 +18,19 @@ export const testCases = CREATE_WALLET_CASES.map((caseDef) => ({
   fn: async (driver) => {
     const t = createStepTracker(caseDef.id);
     const onboarding = new OnboardingPage(driver);
+    const setup = new SetPasswordPage(driver);
+    const result = new WalletResultPage(driver);
+    let data;
 
-    await safeStep(driver, t, '等待引导页就绪', async () => {
+    await safeStep(driver, t, '前置：一次性空实例、测试密码和首次引导页', async () => {
+      data = loadCreateWalletData();
       return onboarding.waitForReady();
-    }, screenshotDir);
-
-    await safeStep(driver, t, '点击 Create or import wallet', async () => {
-      return onboarding.tapCreateOrImport();
-    }, screenshotDir);
-
-    await safeStep(driver, t, '设置钱包密码', async () => {
-      return onboarding.setWalletPassword(data.password);
-    }, screenshotDir);
-
-    t.skip('钱包创建完成断言', 'placeholder — needs device verification before assertion locator is finalized');
+    }, null);
+    await safeStep(driver, t, '创建新钱包并选择助记词钱包', () => onboarding.startCreation(), null);
+    await safeStep(driver, t, '设置并确认测试密码', () => setup.setPassword(data.password), null);
+    await safeStep(driver, t, '核对钱包就绪并进入首页', () => onboarding.enterReadyWallet(), null);
+    await safeStep(driver, t, '核对未备份引导及操作限制', () => result.assertNewWallet(), null);
+    await safeStep(driver, t, '确认账户列表包含新建首账户', () => result.assertFirstAccount(), null);
 
     return t.result();
   },
@@ -42,10 +40,6 @@ export async function setup() {
   return { shouldSkip: () => false };
 }
 
-export const { run } = createMobileRunner({
-  testCases,
-  setup,
-  connectOptions: { platform: 'android' },
-});
+export const { run } = createMobileRunner({ testCases, setup });
 
 runAsMain(import.meta.url, run);

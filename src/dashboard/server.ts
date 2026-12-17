@@ -3,12 +3,22 @@ import { createServer } from 'node:http';
 import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve, extname } from 'node:path';
 import { getTestRegistry } from './test-registry.js';
+import { AndroidBatch, androidCases, plan } from './android.js';
+import { AndroidReports } from './android-reports.js';
+import { startAndroidSandbox } from './android-sandbox.js';
 import { startRun, stopRun, resumeRun, restartRun, resetRun, getState, onEvent, type RunEvent } from './test-executor.js';
 
 const PORT = 5050;
 const PROJECT_ROOT = resolve(import.meta.dirname, '..', '..');
 loadDotenv({ path: join(PROJECT_ROOT, '.env') });
 const SHARED_DIR = join(PROJECT_ROOT, 'shared');
+const androidReports = new AndroidReports(join(SHARED_DIR, 'reports', 'android'));
+const sandbox = process.env.MOBILE_SANDBOX_APK ? await startAndroidSandbox(process.env.MOBILE_SANDBOX_APK) : undefined;
+if (sandbox) {
+  process.env.MOBILE_ONBOARD_DISPOSABLE = '1';
+  process.env.APPIUM_ANDROID_UDID = sandbox.serial;
+}
+const android = new AndroidBatch(undefined, androidReports, sandbox);
 const RECORDINGS_DIR = join(PROJECT_ROOT, 'midscene_run', 'recordings');
 const HTML_PATH = join(import.meta.dirname, 'index.html');
 const RECORDER_HTML_PATH = join(import.meta.dirname, 'recorder.html');
@@ -181,6 +191,69 @@ const server = createServer(async (req, res) => {
   const cors = { 'Access-Control-Allow-Origin': '*' };
 
   // ── Test Execution APIs ──
+
+  if (['/android', '/android/', '/android/reports', '/android/reports/'].includes(url.pathname)) {
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store',
+      'X-Frame-Options': 'SAMEORIGIN', 'Content-Security-Policy': "frame-ancestors 'self'" });
+    res.end(readFileSync(join(import.meta.dirname, 'android.html')));
+    return;
+  }
+  if (url.pathname.startsWith('/api/android/')) {
+    const json = (status: number, data: unknown) => {
+      res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify(data));
+    };
+    // Local-only device controls; do not inherit the legacy dashboard's wildcard CORS.
+    const host = req.headers.host;
+    if (!host || !['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress || '') ||
+        ![`localhost:${PORT}`, `127.0.0.1:${PORT}`, `[::1]:${PORT}`].includes(host) ||
+        (req.headers.origin && req.headers.origin !== `http://${host}`) ||
+        (req.method === 'POST' && !req.headers['content-type']?.startsWith('application/json'))) {
+      json(403, { error: '请从本机 Dashboard 操作' });
+      return;
+    }
+    try {
+      const action = url.pathname.slice('/api/android/'.length);
+      if (req.method === 'GET' && action === 'cases') json(200, await androidCases());
+      else if (req.method === 'GET' && action === 'devices') json(200, await android.detect());
+      else if (req.method === 'GET' && action === 'state') json(200, android.state());
+      else if (req.method === 'GET' && action === 'reports') {
+        json(200, androidReports.list(url.searchParams.get('before') || ''));
+      } else if (req.method === 'GET' && action.startsWith('reports/')) {
+        const report = androidReports.read(action.slice('reports/'.length));
+        if (report) json(200, report);
+        else json(404, { error: '报告不存在或无法读取，请选择其他批次' });
+      } else if (req.method === 'POST' && action === 'archive') {
+        const { id } = JSON.parse(await readBody(req));
+        android.archive(id);
+        json(200, android.state());
+      }
+      else if (req.method === 'POST' && action === 'run') {
+        const body = JSON.parse(await readBody(req));
+        const [devices, cases] = await Promise.all([android.detect(), androidCases()]);
+        if (getState().running) throw Error('原执行面板正在运行，请等待结束');
+        android.start(plan(body.assignments, devices, cases));
+        json(202, android.state());
+      } else if (req.method === 'POST' && action === 'stop') {
+        android.stop();
+        json(200, android.state());
+      } else if (req.method === 'POST' && action === 'resume') {
+        const { serial } = JSON.parse(await readBody(req));
+        await android.detect();
+        android.resume(serial);
+        json(200, android.state());
+      } else json(404, { error: '未找到操作' });
+    } catch (err) {
+      json(400, { error: (err as Error).message });
+    }
+    return;
+  }
+
+  if (android.state().running && ['/api/run', '/api/restart', '/api/resume'].includes(url.pathname)) {
+    res.writeHead(409, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: 'Android 多设备批次运行中，请等待结束' }));
+    return;
+  }
 
   if (url.pathname === '/api/cdp-status') {
     // 桌面 / Web 端口固定（我们自己启动）；插件端用户自己启 Chrome，端口不定 → 扫进程取真实端口
@@ -357,6 +430,7 @@ const server = createServer(async (req, res) => {
       try {
         const { cases } = JSON.parse(body);
         if (!registryCache) registryCache = await getTestRegistry();
+        if (android.state().running) throw Error('Android 多设备批次运行中，请等待结束');
         await startRun(cases, registryCache);
         res.writeHead(200, { 'Content-Type': 'application/json', ...cors });
         res.end(JSON.stringify({ ok: true }));
@@ -500,8 +574,25 @@ const server = createServer(async (req, res) => {
   res.end('Not found');
 });
 
+if (sandbox) {
+  let closing = false;
+  const shutdown = async (code = 0) => {
+    if (closing) return;
+    closing = true;
+    server.close();
+    android.stop();
+    await android.completion;
+    await sandbox.close();
+    process.exit(code);
+  };
+  process.on('SIGTERM', () => void shutdown());
+  process.on('SIGINT', () => void shutdown());
+  server.once('error', err => { console.error(err.message); void shutdown(1); });
+}
+
 server.listen(PORT, () => {
   console.log(`\n  OneKey Agent Dashboard: http://localhost:${PORT}`);
+  console.log(`  Android devices:       http://localhost:${PORT}/android`);
   console.log(`  Recorder Monitor:      http://localhost:${PORT}/recorder`);
   console.log(`  Press Ctrl+C to stop\n`);
 });

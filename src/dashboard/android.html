@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Android 多设备执行 · OneKey QA</title>
+<script>
+const reportMode=location.pathname.replace(/\/$/,'')==='/android/reports';
+if (window.self!==window.top) document.documentElement.classList.add('embedded');
+if (reportMode) {
+  document.documentElement.classList.add('archive');
+  document.title='Android 测试报告 · OneKey QA';
+}
+</script>
+<style>
+:root{color-scheme:dark;--bg:#0d1116;--panel:#151b22;--line:#2b343f;--soft:#1c242e;--ink:#edf3f6;--sub:#a1afbd;--green:#65e3b2;--amber:#ffc778;--red:#ff9797;--blue:#8ebcff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 system-ui,"PingFang SC",sans-serif;font-variant-numeric:tabular-nums}
+header{border-bottom:1px solid var(--line);background:#11171e}
+header>div,main{max-width:1440px;padding:0 4%;margin:auto}
+.row,header>div,.group,.case,.tools,.meta{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header>div{height:60px;gap:18px}
+.brand{letter-spacing:-.45px;font-size:17px;font-weight:710;display:flex;align-items:center;gap:9px}
+.brand i{border:5px solid var(--green);width:18px;height:22px;border-radius:4px 9px 4px 9px}
+header nav{margin-left:auto;display:flex;gap:16px}
+a{color:var(--green);text-decoration:none}a:hover{text-decoration:underline}
+header nav a:last-child{color:var(--sub)}
+.embedded header .brand,.embedded header .hint,.embedded header a[href="/"]{display:none}
+.embedded header>div{height:38px}
+h1,h2,h3,p{margin:0}h1{font-size:25px;letter-spacing:-.6px}h2{font-size:17px}h3{font-size:14px}
+main{padding-block:28px 56px;display:grid;gap:20px}
+small,.hint,.meta,code{color:var(--sub);font-size:12px}
+code{font-family:ui-monospace,monospace;overflow-wrap:anywhere}
+.between{justify-content:space-between}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:19px;min-width:0}
+button,select{font:inherit;border:1px solid #394554;background:var(--soft);border-radius:8px;color:var(--ink);padding:7px 12px;cursor:pointer;max-width:100%}
+select{font-size:13px;padding:6px 8px;min-width:0}
+button:hover:not(:disabled),select:hover:not(:disabled){border-color:var(--green)}
+button:disabled,select:disabled{opacity:.48;cursor:not-allowed}
+input{accent-color:var(--green);width:16px;height:16px;margin:0;cursor:pointer;flex:none}
+label{display:flex;align-items:center;gap:9px;cursor:pointer}
+:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+.primary{background:var(--green);border-color:transparent;color:#06261e;font-weight:700;padding:10px 24px}
+.green,.passed,.device{color:var(--green)}.failed,.interrupted,.disconnected,.offline{color:var(--red)}
+.waiting,.skipped,.unauthorized,.warn{color:var(--amber)}.running{color:var(--blue)}
+.pill{font-size:12px;border-radius:6px;padding:3px 8px;background:var(--soft);white-space:nowrap}
+#devices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:10px;margin:16px 0 10px}
+.phone{border:1px solid var(--line);background:#11171e;border-radius:10px;padding:13px 16px}
+.phone h3{font-size:15px;overflow-wrap:anywhere}
+.phone .meta{margin-top:7px;justify-content:space-between}
+.phone .pill:before{content:"";display:inline-block;height:7px;width:7px;border-radius:50%;background:currentColor;margin-right:6px}
+#history{margin-top:8px;font-size:12px;color:var(--sub)}
+#history summary{cursor:pointer}#history p{padding:4px 0}
+.work{display:grid;grid-template-columns:1.25fr 1fr;gap:18px;align-items:start}
+.tools{margin-top:14px;gap:8px}.tools button{font-size:13px}
+.group{margin-top:10px;padding:0 10px;background:var(--soft);border-radius:8px;flex-wrap:nowrap}
+.group button{display:flex;align-items:center;flex:1;gap:8px;padding:10px 0;border:0;font-weight:650;text-align:left}
+.group button:hover{color:var(--green)}
+.group button:before{content:'›';font-size:18px;line-height:1}
+.group button[aria-expanded=true]:before{transform:rotate(90deg)}
+.group small{margin-left:auto;white-space:nowrap}
+.case{border-top:1px solid var(--line);padding:10px 2px;flex-wrap:nowrap;gap:8px;justify-content:space-between}
+.case label{flex:1;min-width:0}.case select{width:38%}
+.case code{display:block;line-height:1.5;font-size:11px}
+.case:has(input:checked){background:#152925}
+.case:has(input:disabled:not(:checked)) label{color:var(--sub)}
+.runbar{position:sticky;top:8px;z-index:1;border:1px solid #354249;background:#1b252e;padding:12px 15px;margin-top:15px;border-radius:12px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:14px}
+.stats div{background:#10161d;border-radius:9px;padding:9px 12px}
+.stats strong{display:block;font-size:23px;font-weight:600}
+progress{display:block;accent-color:var(--green);width:100%;height:8px;margin:15px 0 7px}
+#results{margin-top:14px}
+.empty{padding:32px 14px;text-align:center;border:1px dashed #394554;border-radius:10px;color:var(--sub)}
+.lane{padding-top:15px}
+.lane h3{display:flex;justify-content:space-between;gap:10px;overflow-wrap:anywhere;margin-bottom:6px}
+.job{padding:11px 0;border-top:1px solid var(--line)}
+.job summary{cursor:pointer;font-weight:550;overflow-wrap:anywhere}
+.job summary span{float:right;font-weight:500;margin-left:4px}
+.job ol{padding-left:23px;font-size:13px;margin:10px 0 2px}
+.job li{padding:4px 0;overflow-wrap:anywhere}
+.job p{margin-top:6px;font-size:13px;overflow-wrap:anywhere}
+.job button{margin-top:10px}
+.note{color:var(--sub);font-size:12px;margin-top:9px}
+.archive .executeOnly,html:not(.archive) .archiveOnly{display:none}
+.archive .work{grid-template-columns:300px minmax(0,1fr)}
+.archive #report{padding:24px}
+.archive .stats{grid-template-columns:repeat(5,1fr)}
+.archive .stats div{padding:12px}
+.archive #progress{display:none}
+.archive #summary{margin:15px 0}
+.archive .job{padding:14px 0}
+.archive .job ol{border-left:2px solid var(--line);margin-left:4px;padding-left:32px}
+.archive .job li{padding-block:7px}
+.archive .lane h3{background:var(--soft);padding:10px 14px;border-radius:8px}
+#batches{display:grid;gap:8px;margin:14px 0;max-height:64vh;overflow:auto}
+#batches a{display:grid;gap:6px;padding:12px;border:1px solid var(--line);border-radius:9px;color:var(--ink);font-size:13px}
+#batches a:hover,#batches a[aria-current]{background:#152925;border-color:var(--green);text-decoration:none}
+#archiveTools{padding-top:12px;border-top:1px solid var(--line)}
+#archiveTools button{font-size:13px}
+#saveError{margin-top:10px}
+[hidden]{display:none!important}
+@media(max-width:1000px){.work,.archive .work{grid-template-columns:1fr}main{gap:14px;padding-top:18px}.box,.archive #report{padding:14px}#batches{max-height:170px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}}
+@media(max-width:550px){.case{align-items:stretch;flex-direction:column}.case select{width:100%}.tools select{width:100%}.stats div{padding:6px}.archive .stats{grid-template-columns:repeat(2,1fr)}.runbar{top:0}.primary{width:100%}header .hint{display:none}header nav{gap:9px;font-size:12px}}
+</style>
+</head>
+<body>
+<header><div><span class="brand"><i aria-hidden="true"></i>OneKey QA</span><span class="hint">/　移动端自动化</span><nav><a class="executeOnly" href="/android/reports">测试报告</a><a class="archiveOnly" href="/android">返回执行页</a><a href="/">主面板 ↗</a></nav></div></header>
+<main>
+  <div class="archiveOnly"><h1>Android 测试报告</h1><p class="hint">历史批次保存在本机，按开始时间倒序排列。报告不依赖设备在线。</p></div>
+  <div class="row between executeOnly"><div><h1>Android 多设备执行</h1><p class="hint">不同设备并行执行，同一设备按列表顺序执行。断连后不会转派。</p></div><span class="pill" id="connection">正在获取状态…</span></div>
+  <section class="box executeOnly" aria-labelledby="deviceTitle">
+    <div class="row between"><div class="row"><h2 id="deviceTitle">设备连接</h2><span class="green" id="online"></span></div>
+      <div class="row"><label><input id="auto" type="checkbox" checked>自动检测 · 3 秒</label><button id="detect">立即检测</button></div>
+    </div>
+    <div id="devices"></div>
+    <div class="row between hint"><span id="detection" role="status"></span><span>USB 或无线 ADB · 手机需解锁并允许 USB 调试</span></div>
+    <details id="history" hidden><summary>连接与断开记录</summary><div></div></details>
+  </section>
+  <div class="work">
+    <aside class="archiveOnly box" aria-labelledby="archiveTitle">
+      <div class="row between"><h2 id="archiveTitle">历史批次</h2><a href="/android/reports">最新报告</a></div>
+      <nav id="batches" aria-label="选择历史报告"></nav>
+      <button id="more" hidden>加载更早的报告</button>
+      <p class="hint" role="status" id="archiveInfo"></p>
+    </aside>
+    <section class="box executeOnly" aria-labelledby="pickerTitle">
+      <div class="row between"><h2 id="pickerTitle">选择用例与设备</h2><span id="total" class="hint"></span></div>
+      <div class="runbar row between">
+        <div><b id="selected"></b><p class="hint" id="validation"></p></div>
+        <button type="button" class="primary" disabled id="run">开始执行</button>
+      </div>
+      <p role="alert" id="error" class="failed"></p>
+      <div class="tools"><button id="daily">勾选日常用例</button><button id="clear">清空</button><select id="batch" aria-label="批量指派设备"></select><button id="assign">指派已选</button></div>
+      <div class="row between"><p class="note">点击分类展开用例，勾选后可逐行改派。</p><button id="toggleGroups" aria-controls="cases">全部展开</button></div>
+      <div id="cases"></div>
+      <p class="note">日常勾选不含外部跳转、地址簿写入和偏好切换。偏好用例结束后会恢复原值。地址簿仅在 MOBILE_ADDRESS_BOOK_UDID 指定的设备上写入，回读后核对并清理本轮联系人。中断或核对失败时请检查残留。</p>
+      <p class="note">首次引导仅限空实例。「自动回收」模拟器每条结束后清除其中的 OneKey 数据；其他设备须自行恢复空实例。配置见 src/tests/mobile/README.md。</p>
+    </section>
+    <section class="box" id="report" aria-labelledby="resultTitle">
+      <div class="row between"><h2 id="resultTitle">执行结果</h2><button id="stop" hidden>停止执行</button><a id="currentReport" hidden>查看本批报告 →</a><span class="archiveOnly pill" id="outcome"></span></div>
+      <div id="saveError" role="alert" hidden><p class="warn"></p><button id="retrySave">重试保存</button></div>
+      <div id="stats" class="stats"></div>
+      <progress id="progress" aria-label="已结束用例数" value="0" max="1"></progress>
+      <div class="row between hint" id="summary" role="status"></div>
+      <div class="archiveOnly row" id="archiveTools" hidden>
+        <select id="filter" aria-label="按结果筛选"><option value="">全部结果</option><option value="failed">失败</option><option value="interrupted">中断</option><option value="skipped">跳过</option><option value="passed">通过</option></select>
+        <button id="expand">展开全部步骤</button>
+        <span class="hint" id="visibleCount"></span>
+      </div>
+      <div id="results"></div>
+      <p class="note executeOnly">点击用例查看步骤。批次结束并保存后将自动打开测试报告，重启服务后仍可从「测试报告」查看历史。</p>
+      <p class="note archiveOnly">通过率 = 通过用例 ÷ 本批全部指派用例，跳过和中断不算通过。筛选只影响下方明细。</p>
+    </section>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const text = (tag, value, cls='') => {
+  const el = document.createElement(tag);
+  el.textContent = value; el.className = cls; return el;
+};
+const states = {device:'已连接',offline:'离线',unauthorized:'待授权',disconnected:'已断开',
+  pending:'排队中',running:'执行中',waiting:'等待空实例',passed:'通过',failed:'失败',skipped:'跳过',interrupted:'中断'};
+const clock = ms => new Date(ms).toLocaleTimeString('zh-CN',{hour12:false});
+const duration = ms => `${Math.floor(ms/60000).toString().padStart(2,'0')}:${(Math.floor(ms/1000)%60).toString().padStart(2,'0')}`;
+const devices = new Map(), selected = new Map();
+const expandedGroups = new Set();
+const categories = () => [...new Set(cases.map(c=>c.category))];
+function updateGroupToggle() {
+  $('toggleGroups').textContent=categories().every(key=>expandedGroups.has(key))?'全部收起':'全部展开';
+}
+$('toggleGroups').onclick=()=>{
+  const collapse=categories().every(key=>expandedGroups.has(key));
+  for (const key of categories()) collapse ? expandedGroups.delete(key) : expandedGroups.add(key);
+  renderPicker();
+};
+let cases = [], state = {running:false,jobs:[]}, healthy = false, scanning = false, sending = false, server = false;
+let lastReport = '', revision = 0;
+const reportURL = id => '/android/reports?id='+encodeURIComponent(id);
+const dateTime = ms => new Date(ms).toLocaleString('zh-CN',{hour12:false});
+const busy = () => state.running || sending;
+const online = () => [...devices.values()].filter(d=>d.state==='device');
+const label = d => `${d.model} · ${d.serial}`;
+const targetsFor = c => online().filter(d=>d.disposable===c.onboarding && (c.optIn!=='addressBookWrite'||d.addressBookWrite));
+const valid = (c, serial) => targetsFor(c).some(d=>d.serial===serial);
+async function api(action, body) {
+  const options = body ? {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)} : {};
+  const res = await fetch('/api/android/'+action,{...options,signal:AbortSignal.timeout(12000)});
+  const data = await res.json();
+  if (!res.ok) throw Error(data.error || '操作失败');
+  return data;
+}
+function eventLine(d) {
+  const log = $('history').querySelector('div');
+  log.prepend(text('p',`${clock(Date.now())}　${label(d)}　${states[d.state] || d.state}`));
+  if (log.childElementCount>20) log.lastChild.remove();
+  $('history').hidden=false;
+}
+async function detect() {
+  if (scanning) return;
+  scanning=true; $('detect').disabled=true; $('detect').textContent='检测中…';
+  try {
+    const next = await api('devices');
+    const before = JSON.stringify([...devices.values()]);
+    for (const d of devices.values()) {
+      if (!next.some(n=>n.serial===d.serial) && d.state!=='disconnected') {
+        d.state='disconnected'; eventLine(d);
+      }
+    }
+    for (const d of next) {
+      if (devices.get(d.serial)?.state!==d.state) eventLine(d);
+      devices.set(d.serial,d);
+    }
+    const changed = !healthy || before!==JSON.stringify([...devices.values()]);
+    healthy=true; $('detection').textContent=`上次检测 ${clock(Date.now())}`;
+    if (changed) { renderPicker(); lastReport=''; renderReport(); }
+  } catch (e) {
+    healthy=false; $('detection').textContent=`检测失败：${e.message}，设备状态未知`;
+    renderPicker();
+  } finally {
+    scanning=false; $('detect').disabled=false; $('detect').textContent='立即检测';
+  }
+}
+function renderDevices() {
+  $('online').textContent=healthy ? `${online().length} 台在线` : '状态未知';
+  $('devices').replaceChildren();
+  if (!devices.size) $('devices').append(text('p','未发现设备。连接手机并授权调试后，点击「立即检测」。','hint'));
+  for (const d of devices.values()) {
+    const card=text('article','','phone'), top=text('div','','row between'), meta=text('div','','meta');
+    top.append(text('h3',d.model),text('span',healthy ? states[d.state] || d.state : '未知','pill '+(healthy?d.state:'')));
+    const n=[...selected.values()].filter(s=>s===d.serial).length;
+    meta.append(text('code',d.serial),text('span',`${d.managed?'自动回收':d.disposable?'一次性':'日常'} · 已指派 ${n} 条`));
+    card.append(top,meta); $('devices').append(card);
+  }
+}
+function options(el, choices, value, prompt) {
+  el.replaceChildren(new Option(prompt,''));
+  for (const d of choices) {
+    const suffix=d.serial.slice(-6);
+    const unique=choices.filter(other=>other.serial.endsWith(suffix)).length===1;
+    const option=new Option(unique ? `${d.model} · ${suffix}` : label(d),d.serial);
+    option.title=label(d);el.add(option);
+  }
+  if (value && !choices.some(d=>d.serial===value)) el.add(new Option('不可用 · '+value,value));
+  el.value=value || '';
+}
+function pick(c, on) {
+  if (!on) return selected.delete(c.id);
+  const choices = targetsFor(c);
+  if (!selected.has(c.id)) selected.set(c.id,choices.length===1 ? choices[0].serial : '');
+}
+function counts() {
+  renderDevices();
+  const missing=cases.filter(c=>selected.has(c.id)&&!valid(c,selected.get(c.id))).length;
+  $('selected').textContent=`已选 ${selected.size} 条 · 已指派 ${selected.size-missing} 条`;
+  $('validation').textContent=!healthy?'请先检测设备':missing?`${missing} 条需指定在线设备`:state.running?'正在执行，按设备查看进度':selected.size?'可开始执行':'请勾选用例';
+  $('run').disabled=busy() || !healthy || !server || !!missing || !selected.size;
+  $('assign').disabled=busy() || !$('batch').value || !selected.size;
+  $('clear').disabled=busy() || !selected.size;
+}
+function renderPicker() {
+  const locked=busy();
+  $('total').textContent=`Android · ${cases.length} 条`;
+  $('cases').replaceChildren();
+  options($('batch'),online(),$('batch').value,'批量指派设备');
+  $('batch').disabled=locked || !online().length;
+  $('daily').disabled=locked;
+  updateGroupToggle();
+  for (const [index,category] of categories().entries()) {
+    const items=cases.filter(c=>c.category===category), group=text('div','','group');
+    const label=items[0].onboarding?'首次引导 · 仅空实例':category;
+    const check=text('input',''), title=text('button',label), rows=text('div','');
+    check.setAttribute('aria-label',`全选${label}`);
+    const available=items.filter(c=>selected.has(c.id)||(!c.onboarding && c.optIn!=='addressBookWrite')||targetsFor(c).length);
+    check.type='checkbox'; check.checked=!!available.length && available.every(c=>selected.has(c.id));
+    check.indeterminate=!check.checked && items.some(c=>selected.has(c.id));
+    check.disabled=locked || !available.length;
+    check.onchange=()=>{available.forEach(c=>pick(c,check.checked));renderPicker()};
+    rows.id=`case-list-${index}`;
+    rows.hidden=!expandedGroups.has(category);
+    title.setAttribute('aria-controls',rows.id);
+    title.setAttribute('aria-expanded',String(!rows.hidden));
+    title.onclick=()=>{
+      rows.hidden=!rows.hidden;
+      if (rows.hidden) expandedGroups.delete(category); else expandedGroups.add(category);
+      title.setAttribute('aria-expanded',String(!rows.hidden));
+      updateGroupToggle();
+    };
+    const chosen=items.filter(c=>selected.has(c.id));
+    const missing=chosen.filter(c=>!valid(c,selected.get(c.id))).length;
+    title.append(text('small',`已选 ${chosen.length} / ${items.length}${missing?` · ${missing} 待指派`:''}`,missing?'warn':''));
+    group.append(check,title);
+    $('cases').append(group,rows);
+    for (const c of items) {
+      const row=text('div','','case'), name=text('label',''), cb=text('input',''), desc=text('span',c.name);
+      const targets=targetsFor(c), write=c.optIn==='addressBookWrite';
+      cb.type='checkbox'; cb.checked=selected.has(c.id); cb.value=c.id;
+      cb.disabled=locked || ((c.onboarding || write) && !targets.length && !cb.checked);
+      cb.onchange=()=>{pick(c,cb.checked);renderPicker()};
+      desc.append(text('code',c.id+(c.optIn==='preferences'?' · 临时切换偏好':''))); name.append(cb,desc);
+      const select=text('select','');
+      select.setAttribute('aria-label',`指派 ${c.name}`);
+      options(select,targets,selected.get(c.id),targets.length?'选择设备':c.onboarding?'需专用空实例':write?'需专用写入设备':'无在线设备');
+      select.disabled=locked || !targets.length;
+      select.onchange=()=>{selected.set(c.id,select.value);renderPicker()};
+      row.append(name,select); rows.append(row);
+    }
+  }
+  counts();
+}
+function renderReport() {
+  const jobs=state.jobs, n=s=>jobs.filter(j=>j.status===s).length;
+  const done=jobs.filter(j=>!['pending','running','waiting'].includes(j.status)).length;
+  const keys=reportMode
+    ? [['通过率','rate'],['通过','passed'],['失败','failed'],['跳过','skipped'],['中断','interrupted']]
+    : [['执行中','running'],['通过','passed'],['失败','failed'],['跳过 / 中断','skipped']];
+  $('stats').replaceChildren(...keys.map(([title,key])=>{
+    const count=key==='rate'?`${(100*n('passed')/jobs.length).toFixed(1)}%`:n(key)+(!reportMode&&key==='skipped'?n('interrupted'):0);
+    const el=text('div',''); el.append(text('small',title),text('strong',count,key));return el;
+  }));
+  $('stop').hidden=!state.running;
+  $('progress').max=jobs.length||1; $('progress').value=done;
+  $('summary').replaceChildren(text('span',jobs.length?`已结束 ${done} / ${jobs.length} 条 · ${jobs.reduce((s,j)=>s+j.steps.length,0)} 步`:'暂无批次'),
+    text('span',state.started?`${clock(state.started)} 开始 · ${duration((state.ended||Date.now())-state.started)}`:''));
+  if (reportMode) {
+    $('summary').lastChild.textContent=`${clock(state.started)} – ${clock(state.ended)} · 耗时 ${duration(state.ended-state.started)}`;
+    $('resultTitle').textContent=dateTime(state.started);
+    const status=state.error||n('failed')?'failed':n('interrupted')?'interrupted':n('skipped')?'skipped':'passed';
+    $('outcome').className='archiveOnly pill '+status;
+    $('outcome').textContent={passed:'全部通过',failed:'存在异常',interrupted:'执行中断',skipped:'有跳过项'}[status];
+  }
+  const signature=JSON.stringify(state);
+  if (lastReport===signature) return;
+  lastReport=signature;
+  const prev=new Map([...$('results').querySelectorAll('details')].map(el=>[el.id,el]));
+  $('results').replaceChildren();
+  if (state.error) $('results').append(text('p',state.error,'failed'));
+  if (!jobs.length) $('results').append(text('p','选择用例，指派设备后开始执行。这里会按设备显示实时步骤。','empty'));
+  const deviceKey=j=>reportMode?j.device:j.serial;
+  for (const serial of new Set(jobs.map(deviceKey))) {
+    const queue=jobs.filter(j=>deviceKey(j)===serial);
+    const lane=text('section','','lane'), heading=text('h3',devices.has(serial)?label(devices.get(serial)):serial);
+    heading.append(text('small',`${queue.filter(j=>j.status==='passed').length}/${queue.length} 通过`));
+    lane.append(heading);
+    for (const j of queue) {
+      const el=text('details','','job'), title=text('summary','');
+      el.id='job-'+j.id;
+      const old=prev.get(el.id);
+      el.dataset.status=j.status;
+      el.open=old?.dataset.status===j.status ? old.open : ['running','waiting','failed','interrupted'].includes(j.status);
+      title.append(text('span',states[j.status],j.status),j.name);
+      el.append(title,text('code',`${j.id}${j.ended?' · '+duration(j.ended-j.started):''}`));
+      if (j.error) el.append(text('p',j.error,j.status));
+      if (j.status==='waiting') {
+        el.append(text('p','请手动将此专用设备恢复为空白引导页，确认后继续下一条。','warn'));
+        const btn=text('button','已恢复空实例，继续');btn.onclick=()=>send('resume',{serial});el.append(btn);
+      }
+      const steps=text('ol','');
+      for (const step of j.steps) {
+        const li=text('li',''); li.append(text('span',(states[step.status]||step.status)+'　',step.status),step.name);
+        if (reportMode && step.time) li.append(text('small',`　${clock(step.time)}`));
+        if (step.detail) li.append(text('div',step.detail,'hint'));
+        steps.append(li);
+      }
+      el.append(steps); lane.append(el);
+    }
+    $('results').append(lane);
+  }
+}
+function update(next) {
+  const changed = next.running!==state.running || next.started!==state.started;
+  if (next.started && next.started!==state.started) {
+    selected.clear(); next.jobs.forEach(j=>selected.set(j.id,j.serial)); lastReport='';
+    $('results').replaceChildren();
+  }
+  state=next;server=true;
+  $('currentReport').hidden=!state.archived;
+  if (state.archived) $('currentReport').href=reportURL(state.id);
+  $('saveError').hidden=!state.archiveError;
+  $('saveError').querySelector('p').textContent=state.archiveError || '';
+  if (state.running) sessionStorage.setItem('android.pendingReport',state.id);
+  if (state.archived && sessionStorage.getItem('android.pendingReport')===state.id) {
+    sessionStorage.removeItem('android.pendingReport');
+    location.assign(reportURL(state.id));
+    return;
+  }
+  $('connection').textContent=state.running?'批次执行中':'服务已连接';
+  if (changed) renderPicker(); else counts();
+  renderReport();
+}
+async function send(action,body={}) {
+  if (sending) return;
+  sending=true;revision++; $('error').textContent=''; renderPicker();
+  try {
+    const next=await api(action,body);
+    if (action==='run' || action==='archive') sessionStorage.setItem('android.pendingReport',next.id);
+    update(next);
+    if (action==='run' && innerWidth<=1000) $('report').scrollIntoView({behavior:'smooth'});
+  } catch(e) { $('error').textContent=e.message; await detect(); }
+  finally {sending=false;renderPicker();}
+}
+$('detect').onclick=detect;
+$('auto').onchange=()=>{if ($('auto').checked) detect()};
+$('batch').onchange=counts;
+$('assign').onclick=()=>{
+  const serial=$('batch').value;
+  for (const c of cases) if (selected.has(c.id) && valid(c,serial)) selected.set(c.id,serial);
+  renderPicker();
+};
+$('daily').onclick=()=>{cases.filter(c=>!c.onboarding&&!c.optIn).forEach(c=>pick(c,true));renderPicker()};
+$('clear').onclick=()=>{selected.clear();renderPicker()};
+$('run').onclick=()=>{
+  const assignments=cases.filter(c=>selected.has(c.id)).map(c=>({id:c.id,serial:selected.get(c.id)}));
+  if (cases.some(c=>c.optIn==='addressBookWrite' && selected.has(c.id)) && !confirm('将在指定测试机保存联系人，可能加入转账允许列表。只清理本轮身份匹配的记录，中断时可能残留。确认使用独立测试钱包？')) return;
+  if (cases.some(c=>c.optIn==='preferences' && selected.has(c.id)) && !confirm('本次将临时修改所选 OneKey 偏好，完成后恢复并核对原值。断连或强制退出可能需要手动恢复。确认执行？')) return;
+  if (cases.some(c=>c.onboarding && selected.has(c.id)) && !confirm('首次引导会在指定空实例中写入测试钱包，请确认该设备仅用于测试。')) return;
+  send('run',{assignments});
+};
+$('stop').onclick=()=>send('stop');
+$('retrySave').onclick=()=>send('archive',{id:state.id});
+async function refresh() {
+  const current=revision;
+  try {
+    if (!cases.length) {
+      cases=await api('cases');
+      cases.sort((a,b)=>Number(a.onboarding)-Number(b.onboarding) || Number(b.category==='钱包')-Number(a.category==='钱包'));
+      renderPicker();
+    }
+    if (!sending) {
+      const next=await api('state');
+      if (current===revision) update(next);
+    }
+  } catch(e) {server=false;$('connection').textContent='面板连接失败，重试中';counts()}
+  finally {setTimeout(refresh,state.running?900:2500)}
+}
+function filterResults() {
+  const filter=$('filter').value;
+  const rows=[...$('results').querySelectorAll('.job')];
+  rows.forEach(row=>row.hidden=!!filter && row.dataset.status!==filter);
+  document.querySelectorAll('.lane').forEach(lane=>lane.hidden=!lane.querySelector('.job:not([hidden])'));
+  $('visibleCount').textContent=`显示 ${rows.filter(r=>!r.hidden).length} / ${rows.length} 条`;
+}
+async function loadHistory(before='') {
+  $('more').disabled=true;
+  const page=await api('reports'+(before?'?before='+encodeURIComponent(before):''));
+  for (const item of page.items) {
+    const link=text('a','');
+    link.href=reportURL(item.id);
+    link.dataset.id=item.id;
+    const ok=item.passed===item.total && !item.error;
+    link.append(text('strong',dateTime(item.started)),text('span',
+      `${item.passed}/${item.total} 通过 · ${item.devices} 台 · ${duration(item.ended-item.started)}`,
+      ok?'passed':item.failed||item.error?'failed':'warn'));
+    if (new URLSearchParams(location.search).get('id')===item.id) link.setAttribute('aria-current','page');
+    $('batches').append(link);
+  }
+  $('more').hidden=!page.next;
+  $('more').disabled=false;
+  $('more').onclick=()=>loadHistory(page.next).catch(e=>{$('archiveInfo').textContent=e.message;$('more').disabled=false});
+  return page.items[0]?.id;
+}
+async function showArchive() {
+  $('resultTitle').textContent='读取报告中…';
+  try {
+    const latest=await loadHistory();
+    const id=new URLSearchParams(location.search).get('id') || latest;
+    if (!id) {
+      $('resultTitle').textContent='暂无测试报告';
+      const link=text('a','前往执行页 →');link.href='/android';$('results').append(link);
+      return;
+    }
+    if (sessionStorage.getItem('android.pendingReport')===id) sessionStorage.removeItem('android.pendingReport');
+    state=await api('reports/'+encodeURIComponent(id));
+    window.history.replaceState(null,'',reportURL(id));
+    for (const link of $('batches').children) if (link.dataset.id===id) link.setAttribute('aria-current','page');
+    $('archiveTools').hidden=false;
+    $('filter').onchange=filterResults;
+    $('expand').onclick=()=>{
+      const rows=[...$('results').querySelectorAll('.job')];
+      const open=rows.some(row=>!row.open);
+      rows.forEach(row=>row.open=open);
+      $('expand').textContent=open?'收起全部步骤':'展开全部步骤';
+    };
+    renderReport();filterResults();
+  } catch(e) {
+    $('resultTitle').textContent='无法打开报告';
+    $('results').append(text('p',e.message,'warn'));
+  }
+}
+if (reportMode) showArchive();
+else {refresh();detect();setInterval(()=>{if ($('auto').checked) detect()},3000);}
+</script>
+</body>
+</html>

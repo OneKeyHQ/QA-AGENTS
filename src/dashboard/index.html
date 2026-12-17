@@ -264,6 +264,10 @@
   }
   .mt-btn:hover { background: rgba(255,255,255,0.08); color: var(--text); }
   .mt-btn.active { background: rgba(74,222,128,0.18); color: var(--green); border-color: rgba(74,222,128,0.35); }
+  .platform-bar:has([data-platform="mobile"].active) { flex-wrap: wrap; }
+  #mobileBatchFrame { flex: 1; min-height: 0; width: 100%; border: 0; }
+  #mobileBatchFrame:not([hidden]) ~ .control-bar,
+  #mobileBatchFrame:not([hidden]) ~ .main { display: none; }
   .checklist-row-name { flex: 1; font-size: 12px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .checklist-row-count { font-size: 10px; color: var(--text2); flex-shrink: 0; }
   .checklist-orphan-badge { font-size: 9px; color: var(--red); background: rgba(248,113,113,0.12); border: 1px solid rgba(248,113,113,0.3); border-radius: 3px; padding: 1px 5px; flex-shrink: 0; cursor: help; }
@@ -369,12 +373,15 @@
       &#9881; 接口
     </button>
   </div>
-  <div id="mobileTargetPicker" data-build="mobile-picker-v2" style="display:flex; margin-left:auto; gap:8px; align-items:center;">
+  <div id="mobileTargetPicker" data-build="mobile-picker-v2" style="display:none; margin-left:auto; gap:8px; align-items:center;">
     <span class="platform-label" style="font-size:12px;">移动端目标</span>
     <button class="mt-btn active" id="mtBtnAndroid" data-mt="android" onclick="setMobileTarget('android')">Android</button>
     <button class="mt-btn" id="mtBtnIos" data-mt="ios" onclick="setMobileTarget('ios')">iOS</button>
+    <button class="mt-btn" id="mtBtnBatch" data-mt="batch" aria-controls="mobileBatchFrame" onclick="showMobileBatch(true)">Android 多设备</button>
   </div>
 </div>
+
+<iframe id="mobileBatchFrame" title="Android 多设备执行与测试报告" hidden></iframe>
 
 <div class="api-filter-bar" id="apiFilterBar">
   <div class="api-filter-group" id="apiKindFilters">
@@ -556,13 +563,13 @@ let timerInterval = null;
 // ---- Platform Switcher ----
 function switchPlatform(platform) {
   if (state === 'running') return; // Don't switch while running
+  if (currentPlatform === 'mobile' && platform !== 'mobile') showMobileBatch(false);
   currentPlatform = platform;
   // Update tab UI
   document.querySelectorAll('.platform-tab').forEach(tab => {
     tab.classList.toggle('active', tab.dataset.platform === platform);
   });
   // Show/hide mobile-target picker — only meaningful when on mobile tab.
-  // Default is visible (flex). Hide on non-mobile tabs.
   const picker = document.getElementById('mobileTargetPicker');
   if (picker) {
     picker.style.display = platform === 'mobile' ? 'flex' : 'none';
@@ -578,10 +585,25 @@ function switchPlatform(platform) {
   renderCdpStatus();
 }
 
+// Multi-device is a view, not a new Appium platform. Preserve the single-device target.
+let singleMobileTarget = 'android';
+function showMobileBatch(show) {
+  if (show && (currentPlatform !== 'mobile' || state === 'running')) return;
+  const frame = document.getElementById('mobileBatchFrame');
+  frame.hidden = !show;
+  if (show && !frame.hasAttribute('src')) frame.src = '/android';
+  if (!show) frame.removeAttribute('src');
+  document.querySelectorAll('#mobileTargetPicker [data-mt]').forEach(button => {
+    const active = button.dataset.mt === (show ? 'batch' : singleMobileTarget);
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
+}
+
 async function setMobileTarget(target) {
   if (state === 'running') return;
-  document.getElementById('mtBtnAndroid').classList.toggle('active', target === 'android');
-  document.getElementById('mtBtnIos').classList.toggle('active', target === 'ios');
+  singleMobileTarget = target;
+  showMobileBatch(false);
   try {
     await fetch('/api/mobile-target', {
       method: 'POST',
@@ -595,8 +617,8 @@ async function loadMobileTarget() {
   try {
     const r = await fetch('/api/mobile-target');
     const { platform } = await r.json();
-    document.getElementById('mtBtnAndroid').classList.toggle('active', platform === 'android');
-    document.getElementById('mtBtnIos').classList.toggle('active', platform === 'ios');
+    singleMobileTarget = platform;
+    if (document.getElementById('mobileBatchFrame').hidden) showMobileBatch(false);
   } catch {}
 }
 

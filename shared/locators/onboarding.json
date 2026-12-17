@@ -2,6 +2,114 @@
   "module": "onboarding",
   "description": "Locators for onboarding module. source_testid values come from app-monorepo React Native source and are shared across all platforms.",
   "elements": {
+    "onboarding.import-phrase-or-key": {
+      "primary": "[data-testid=\"onboarding-create-or-import-wallet-option-phraseOrPrivateKey-btn\"]",
+      "source_testid": "onboarding-create-or-import-wallet-option-phraseOrPrivateKey-btn",
+      "description": "添加已有钱包：导入助记词或私钥",
+      "page": "onboardingv2",
+      "platform": ["android", "ios"],
+      "feature": ["onboarding"],
+      "last_verified": "2026-12-16"
+    },
+    "onboarding.import-watch-only": {
+      "primary": "[data-testid=\"onboarding-create-or-import-wallet-option-watch-btn\"]",
+      "source_testid": "onboarding-create-or-import-wallet-option-watch-btn",
+      "description": "添加已有钱包：观察地址，打开 ImportAddress 表单",
+      "page": "onboardingv2",
+      "platform": ["android", "ios"],
+      "feature": ["onboarding"],
+      "last_verified": "2026-12-16"
+    },
+    "onboarding.public-key-tab": {
+      "primary": "[data-testid=\"import-address-publicKey\"]",
+      "source_testid": "import-address-publicKey",
+      "description": "导入观察账户的公钥选项",
+      "page": "importwallet",
+      "platform": ["android", "ios"],
+      "feature": ["onboarding"],
+      "last_verified": "2026-12-16"
+    },
+    "onboarding.first-phrase-word": {
+      "primary": "[data-testid=\"phrase-input-index0\"]",
+      "source_testid": "phrase-input-index0",
+      "description": "助记词首格，原生端支持多词分发",
+      "page": "onboardingv2",
+      "platform": ["android", "ios"],
+      "feature": ["onboarding"],
+      "last_verified": "2026-12-16"
+    },
+    "onboarding.skip-invite": {
+      "primary": "[data-testid=\"onboarding-invite-code-skip\"]",
+      "source_testid": "onboarding-invite-code-skip",
+      "description": "钱包就绪后跳过邀请码",
+      "page": "onboardingv2",
+      "platform": ["android", "ios"],
+      "feature": ["onboarding"],
+      "last_verified": "2026-12-16"
+    },
+    "onboarding.backup-now": {
+      "primary": "[data-testid=\"home-not-backed-up-primary-backup\"]",
+      "source_testid": "home-not-backed-up-primary-backup",
+      "description": "新建未备份钱包的首页备份主按钮",
+      "page": "wallet-home",
+      "platform": ["android", "ios"],
+      "feature": ["onboarding"],
+      "last_verified": "2026-12-16"
+    },
+    "onboarding.more-backup-options": {
+      "primary": "[data-testid=\"home-not-backed-up-more-backup-options\"]",
+      "source_testid": "home-not-backed-up-more-backup-options",
+      "description": "新建未备份钱包的更多备份选项",
+      "page": "wallet-home",
+      "platform": ["android", "ios"],
+      "feature": ["onboarding"],
+      "last_verified": "2026-12-16"
+    },
+    "onboarding.add-money": {
+      "primary": "[data-testid=\"home-add-money-button\"]",
+      "source_testid": "home-add-money-button",
+      "description": "已导入钱包的零余额充值操作",
+      "page": "wallet-home",
+      "platform": ["android", "ios"],
+      "feature": ["onboarding"],
+      "last_verified": "2026-12-16"
+    },
+    "onboarding.all-networks": {
+      "primary": "[data-testid=\"all-networks-manager-trigger\"]",
+      "source_testid": "all-networks-manager-trigger",
+      "description": "导入钱包后的全网络管理入口，用于识别聚合首页",
+      "page": "wallet-home",
+      "platform": ["android", "ios"],
+      "feature": ["onboarding"],
+      "last_verified": "2026-12-16"
+    },
+    "onboarding.address-search": {
+      "primary": "[data-testid=\"nav-header-search-wallet-address-search-bar\"]",
+      "source_testid": "nav-header-search-wallet-address-search-bar",
+      "description": "全网络地址列表顶部的地址搜索框",
+      "page": "wallet-address",
+      "platform": ["android", "ios"],
+      "feature": ["onboarding"],
+      "last_verified": "2026-12-16"
+    },
+    "onboarding.single-network-tab": {
+      "primary": "[data-testid=\"chain-selector-unified-single-network-tab\"]",
+      "source_testid": "chain-selector-unified-single-network-tab",
+      "description": "切至单网络以核对导入钱包的派生地址",
+      "page": "chain-selector",
+      "platform": ["android", "ios"],
+      "feature": ["onboarding"],
+      "last_verified": "2026-12-16"
+    },
+    "onboarding.first-account": {
+      "primary": "[data-testid=\"account-item-index-0\"]",
+      "source_testid": "account-item-index-0",
+      "description": "一次性空环境首次接入后账户列表首行（含名称与地址）",
+      "page": "account-selector",
+      "platform": ["android", "ios"],
+      "feature": ["onboarding"],
+      "last_verified": "2026-12-16"
+    },
     "onboarding.add_wallet_button": {
       "primary": "[data-testid=\"add-wallet\"]",
       "source_testid": "add-wallet",

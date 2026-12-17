@@ -19,9 +19,13 @@ const APPIUM_PORT = parseInt(process.env.APPIUM_PORT || '4728', 10);
 const APPIUM_HOST = '127.0.0.1';
 let _appiumProc = null;
 
-async function waitForAppiumReady(timeoutMs = 30000) {
+async function waitForAppiumReady(proc, timeoutMs = 30000) {
+  let failure;
+  proc.once('error', error => { failure = error; });
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
+    if (failure) throw failure;
+    if (_appiumProc !== proc) throw new Error(`Appium stopped before ready (code=${proc.exitCode})`);
     try {
       const r = await fetch(`http://${APPIUM_HOST}:${APPIUM_PORT}/status`);
       if (r.ok) return true;
@@ -43,11 +47,24 @@ export async function startAppium() {
   } catch {}
 
   console.log(`[appium] starting server on :${APPIUM_PORT}`);
-  _appiumProc = spawn('appium', ['-p', String(APPIUM_PORT)], { stdio: 'pipe' });
-  _appiumProc.stdout.on('data', (d) => process.env.APPIUM_VERBOSE && process.stdout.write(`[appium] ${d}`));
-  _appiumProc.stderr.on('data', (d) => process.stderr.write(`[appium err] ${d}`));
-  _appiumProc.on('exit', (code) => console.log(`[appium] exited code=${code}`));
-  await waitForAppiumReady();
+  // WebDriver request bodies may contain test input. Keep them out of console
+  // logs even when verbose diagnostics are enabled for other test suites.
+  const sensitive = process.env.MOBILE_ONBOARD_DISPOSABLE === '1';
+  const proc = spawn('appium', ['-a', APPIUM_HOST, '-p', String(APPIUM_PORT), '--log-level', 'warn'], {
+    env: Object.fromEntries(Object.entries(process.env).filter(([key]) =>
+      !key.startsWith('MOBILE_ONBOARD_') && key !== 'WALLET_PASSWORD')),
+    stdio: !sensitive && process.env.APPIUM_VERBOSE ? 'inherit' : 'ignore',
+  });
+  _appiumProc = proc;
+  proc.once('exit', () => {
+    if (_appiumProc === proc) _appiumProc = null;
+  });
+  try {
+    await waitForAppiumReady(proc);
+  } catch (error) {
+    await stopAppium();
+    throw error;
+  }
   console.log('[appium] ready');
 }
 
@@ -63,21 +80,40 @@ export async function stopAppium() {
  *
  * Platform precedence: explicit arg > MOBILE_TARGET_PLATFORM env > 'android'.
  */
-export async function connectDriver({ platform } = {}) {
+// An Android batch owns one server and multiple independent WDIO sessions.
+// Only the batch owner may stop the server; each session has its own ADB port.
+export async function connectDriver({ platform, androidSession } = {}) {
   platform = platform || process.env.MOBILE_TARGET_PLATFORM || 'android';
   if (!['android', 'ios'].includes(platform)) {
     throw new Error(`Unsupported mobile platform: ${platform}. Set MOBILE_TARGET_PLATFORM=android|ios`);
   }
-  await startAppium();
+  // UiAutomator2 ignores deviceName for target selection. Never let a first-run
+  // test pick an arbitrary USB phone when an emulator is also connected.
+  const androidUdid = androidSession?.serial ?? process.env.APPIUM_ANDROID_UDID?.trim();
+  const disposable = androidSession?.onboarding ?? (process.env.MOBILE_ONBOARD_DISPOSABLE === '1');
+  if (platform === 'android' && disposable && !androidUdid) {
+    throw new Error('首次引导必须通过 APPIUM_ANDROID_UDID 绑定一次性 Android 设备');
+  }
+  if (!androidSession) await startAppium();
 
   const caps = platform === 'android'
     ? {
         platformName: 'Android',
         'appium:automationName': 'UiAutomator2',
+        ...(androidUdid ? { 'appium:udid': androidUdid } : {}),
+        ...(androidSession ? { 'appium:systemPort': androidSession.systemPort } : {}),
+        // The animated welcome screen may never become idle. The page objects
+        // still poll for each visible target and verify the destination.
+        ...(disposable ? {
+          'appium:settings[waitForIdleTimeout]': 500,
+          // Fresh emulators install UiAutomator2 and cold-start OneKey on first use.
+          'appium:uiautomator2ServerInstallTimeout': 60000,
+          'appium:adbExecTimeout': 60000,
+        } : {}),
         'appium:deviceName': process.env.APPIUM_DEVICENAME || 'Android Device',
-        'appium:appPackage': process.env.APPIUM_APPPACKAGE,
-        'appium:appActivity': process.env.APPIUM_APPACTIVITY,
-        'appium:app': process.env.APPIUM_APP,
+        'appium:appPackage': androidSession?.appPackage ?? process.env.APPIUM_APPPACKAGE,
+        'appium:appActivity': androidSession?.appActivity ?? process.env.APPIUM_APPACTIVITY,
+        'appium:app': androidSession ? undefined : process.env.APPIUM_APP,
         'appium:noReset': true,
         'appium:fullReset': false,
       }
@@ -104,16 +140,29 @@ export async function connectDriver({ platform } = {}) {
         'appium:useNewWDA': false,
       };
 
-  const driver = await remote({
-    hostname: APPIUM_HOST,
-    port: APPIUM_PORT,
-    path: '/',
-    logLevel: 'error',
-    capabilities: caps,
-  });
-
-  console.log(`[appium] session ready (${platform})`);
-  return driver;
+  try {
+    const driver = await remote({
+      hostname: APPIUM_HOST,
+      port: APPIUM_PORT,
+      path: '/',
+      logLevel: 'silent',
+      ...(androidSession ? { connectionRetryCount: 0, connectionRetryTimeout: disposable ? 180000 : 90000 } : {}),
+      capabilities: caps,
+    });
+    if (androidSession) {
+      const caps = driver.capabilities;
+      const actual = caps.deviceUDID ?? caps['appium:deviceUDID'] ?? caps['appium:udid'];
+      if (actual !== androidUdid) {
+        await driver.deleteSession().catch(() => {});
+        throw new Error('Android 会话设备与指派不一致，已拒绝执行');
+      }
+    }
+    console.log(`[appium] session ready (${platform})`);
+    return driver;
+  } catch (error) {
+    if (!androidSession) await stopAppium();
+    throw error;
+  }
 }
 
 export async function disconnectDriver(driver) {

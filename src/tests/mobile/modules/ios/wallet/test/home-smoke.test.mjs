@@ -23,19 +23,20 @@ export const testCases = IOS_HOME_SMOKE_CASES.map((caseDef) => ({
       const p = await home.platform();
       if (p !== 'ios') throw new Error(`expected ios, got ${p}`);
       return `platform=${p}`;
-    }, screenshotDir);
+    }, null);
 
+    await safeStep(driver, t, '前置：进入钱包首页', () => home.ensureHome(), null);
     for (const testId of IOS_HOME_ELEMENTS) {
-      await safeStep(driver, t, `元素「${testId}」可见`, async () => {
-        return home.assertElementVisible(testId);
+      await safeStep(driver, t, `核对 iOS 无障碍标识「${testId}」`, async () => {
+        const element = await home.waitFor(testId);
+        if (await element.getAttribute('name') !== testId) {
+          throw new Error(`iOS name 与 ${testId} 不一致`);
+        }
+        return `name=${testId}`;
       }, screenshotDir);
     }
 
-    await safeStep(driver, t, '截屏首页', async () => {
-      const path = resolve(screenshotDir, `${caseDef.id}-home.png`);
-      await home.screenshot(path);
-      return 'screenshot saved';
-    }, screenshotDir);
+    await safeStep(driver, t, '核对通知入口及返回', () => home.assertNotifications(), screenshotDir);
 
     return t.result();
   },

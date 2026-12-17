@@ -1,4 +1,5 @@
 // Unified mobile test runner — mirrors desktop/run-software-wallet-transfer.mjs.
+import { pathToFileURL } from 'node:url';
 
 export function createMobileRunner({
   testCases,
@@ -7,14 +8,20 @@ export function createMobileRunner({
 }) {
   const defaultSetup = async () => ({ shouldSkip: () => false });
 
-  async function run() {
+  async function run(ids = []) {
+    const unknown = ids.filter(id => !testCases.some(tc => tc.id === id));
+    if (unknown.length) throw new Error(`未知移动端用例：${unknown.join(', ')}`);
+    const selected = ids.length ? testCases.filter(tc => ids.includes(tc.id)) : testCases;
+    if (!selected.length) throw new Error('没有可执行的移动端用例');
     const { connectDriver, disconnectDriver } = await import('./_appium.mjs');
     const driver = await connectDriver(connectOptions);
     let failed = false;
+    let skipped = false;
     try {
       const pre = await (setup ?? defaultSetup)(driver);
-      for (const tc of testCases) {
+      for (const tc of selected) {
         if (pre.shouldSkip(tc.id)) {
+          skipped = true;
           console.log(`  SKIP  ${tc.id}  ${tc.name}`);
           continue;
         }
@@ -22,6 +29,11 @@ export function createMobileRunner({
         const start = Date.now();
         try {
           const result = await tc.fn(driver);
+          if (result?.status === 'skipped') {
+            skipped = true;
+            console.log(`  SKIP  ${tc.id}  ${result.reason || tc.name}`);
+            continue;
+          }
           const ok = result?.status === 'passed';
           if (!ok) failed = true;
           console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${tc.id}  ${((Date.now() - start) / 1000).toFixed(1)}s`);
@@ -34,6 +46,7 @@ export function createMobileRunner({
       await disconnectDriver(driver);
     }
     if (failed) process.exitCode = 1;
+    else if (skipped && !process.exitCode) process.exitCode = 2;
   }
 
   return {
@@ -44,9 +57,9 @@ export function createMobileRunner({
 }
 
 export function runAsMain(importMetaUrl, run) {
-  const isMain = !process.argv[1] || process.argv[1] === new URL(importMetaUrl).pathname;
+  const isMain = process.argv[1] && pathToFileURL(process.argv[1]).href === importMetaUrl;
   if (isMain) {
-    run().catch((e) => {
+    run(process.argv.slice(2)).catch((e) => {
       console.error(e);
       process.exit(1);
     });

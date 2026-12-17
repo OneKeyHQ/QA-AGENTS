@@ -1,18 +1,23 @@
-/** 添加公钥账户 — 测试数据 */
-
-const DEFAULT_XPUB =
-  'xpub6CUGRUonZSQ4TWtTMmzXdrXDtypWKiKrhko4egpiMZbpiaQL2jkwSB1icqYh2cfDfVxdx4df189oLKnC5fSwqPfgyP3hooxujYzAu3fDVmz';
+import { fixture, requireDisposable, testAddress } from './fixtures.mjs';
 
 export function loadPublicKeyData() {
+  requireDisposable();
+  // Keep the oracle independent of the app. An xpub alone does not imply Legacy.
+  const expectedAddress = testAddress('EXPECTED_BTC_ADDRESS', 'Bitcoin');
+  const deriveLabel = [
+    ['bc1p', 'Taproot'], ['bc1q', 'Native SegWit'],
+    ['3', 'Nested SegWit'], ['1', 'Legacy'],
+  ].find(([prefix]) => expectedAddress.startsWith(prefix))?.[1];
+  if (!deriveLabel) throw new Error('前置阻塞：BTC 首地址不属于支持的四种派生类型');
   return {
-    xpub: process.env.XPUB || DEFAULT_XPUB,
-    chain: process.env.CHAIN || 'BTC',
+    network: 'Bitcoin',
+    walletName: 'QA-Watch-Xpub',
+    xpub: fixture('TEST_XPUB', value => /^xpub[1-9A-HJ-NP-Za-km-z]{107}$/.test(value)),
+    deriveLabel,
+    expectedAddress,
   };
 }
 
 export function buildPublicKeyCases() {
-  const { chain } = loadPublicKeyData();
-  return [
-    { id: 'MOBILE-ONBOARD-XPUB-001', name: `公钥账户添加 (${chain} xpub)` },
-  ];
+  return [{ id: 'MOBILE-ONBOARD-XPUB-001', name: '导入 Bitcoin xpub 并核对观察账户派生地址' }];
 }

@@ -1,6 +1,6 @@
 // src/dashboard/test-registry.ts
 import { readdirSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const TESTS_DIR = join(import.meta.dirname, '..', 'tests');
@@ -8,6 +8,7 @@ const TESTS_DIR = join(import.meta.dirname, '..', 'tests');
 interface TestCase {
   id: string;
   name: string;
+  optIn?: 'external' | 'addressBookWrite' | 'preferences';
   skipSteps?: string[];  // Steps that will be skipped (shown before execution)
 }
 
@@ -97,19 +98,22 @@ function findTestFiles(dir: string, base: string = dir): string[] {
       if (rel === 'android') continue;
       results.push(...findTestFiles(full, base));
     } else if (entry.endsWith('.test.mjs')) {
+      // Flat mobile paths are legacy CLI aliases with the same case IDs.
+      const [platform, wrapper] = relative(base, full).split(sep);
+      if (platform === 'mobile' && wrapper !== 'modules') continue;
       results.push(full);
     }
   }
   return results;
 }
 
-export async function getTestRegistry(): Promise<TestGroup[]> {
-  const files = findTestFiles(TESTS_DIR, TESTS_DIR);
+export async function getTestRegistry(scope?: 'mobile'): Promise<TestGroup[]> {
+  const files = findTestFiles(scope === 'mobile' ? join(TESTS_DIR, 'mobile', 'modules') : TESTS_DIR, TESTS_DIR);
   const groups: TestGroup[] = [];
 
   for (const file of files) {
     try {
-      const mod = await import(`${pathToFileURL(file).href}?t=${Date.now()}`);
+      const mod = await import(pathToFileURL(file).href + (scope ? '' : `?t=${Date.now()}`));
       if (!mod.testCases || !Array.isArray(mod.testCases)) continue;
 
       const rel = relative(TESTS_DIR, file);
@@ -123,6 +127,10 @@ export async function getTestRegistry(): Promise<TestGroup[]> {
       const WRAPPER_SEGMENTS = new Set(['modules']);
       let pathSegs = isPlatformDir ? parts.slice(1) : [...parts];
       while (pathSegs.length > 0 && WRAPPER_SEGMENTS.has(pathSegs[0])) {
+        pathSegs = pathSegs.slice(1);
+      }
+      // mobile/modules/ios/wallet/test/... belongs under 钱包, not "Ios".
+      if (platform === 'mobile' && ['android', 'ios'].includes(pathSegs[0])) {
         pathSegs = pathSegs.slice(1);
       }
       const moduleSeg = pathSegs[0] ?? '';
@@ -163,6 +171,7 @@ export async function getTestRegistry(): Promise<TestGroup[]> {
         cases: mod.testCases.map((c: any) => ({
           id: c.id,
           name: c.name,
+          ...(platform === 'mobile' && c.optIn ? { optIn: c.optIn } : {}),
           ...(c.skipSteps?.length > 0 ? { skipSteps: c.skipSteps } : {}),
           ...(c.channel ? { channel: c.channel } : {}),
           ...(c.network ? { network: c.network } : {}),

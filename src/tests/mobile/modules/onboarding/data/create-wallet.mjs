@@ -1,13 +1,10 @@
-/** 创建软件钱包 — 测试数据 */
-
-const DEFAULT_PASSWORD = '11111111';
+import { fixture, requireDisposable } from './fixtures.mjs';
 
 export function loadCreateWalletData() {
-  return {
-    password: process.env.WALLET_PASSWORD || DEFAULT_PASSWORD,
-  };
+  requireDisposable();
+  return { password: fixture('TEST_PASSWORD', value => /^(?:\d{6}|[!-~]{8,128})$/.test(value)) };
 }
 
 export const CREATE_WALLET_CASES = [
-  { id: 'MOBILE-ONBOARD-001', name: '创建软件钱包基础流程' },
+  { id: 'MOBILE-ONBOARD-001', name: '创建软件钱包并核对未备份状态' },
 ];
