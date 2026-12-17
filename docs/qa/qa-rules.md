@@ -148,6 +148,7 @@
 - 转账：构建→签名→广播→Pending→Success/Fail
 - 资金一致性：资产页/详情页/交易记录三处一致
 - 功能覆盖：主币转账、代币转账、NFT、法币出入金、UTXO 管理
+- 发送到 Binance 仅 iOS / Android；发送页收款人列表、相似地址与加入地址簿见 `wallet-rules.md` §5.06、§5.07
 - **详细规则**：`docs/qa/rules/wallet-rules.md`
 
 ### Swap
@@ -206,7 +207,7 @@
 - 设置：语言、主题、通知偏好、安全设置
 - 通知：推送→到达→点击跳转→已读
 - 风控：设备检测、交易拦截、隐私保护
-- 通用功能：地址簿、扫码、搜索、App 升级
+- 通用功能：地址簿、扫码、搜索、App 升级、WalletConnect Pay
 - **详细规则**：`docs/qa/rules/utility-rules.md`
 
 ### Prime
