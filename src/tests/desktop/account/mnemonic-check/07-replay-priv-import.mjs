@@ -442,6 +442,10 @@ function report(kind, copied, expected) {
   return ok;
 }
 
+function checkLine(label, copied, ok) {
+  return `${label} ${ok ? 'match' : 'MISMATCH'} len ${copied.length} prefix ${String(copied).slice(0, 4)}`;
+}
+
 async function replaceInput(page, locator, value) {
   const box = await locator.boundingBox();
   if (!box) throw new Error('input box missing');
@@ -732,14 +736,35 @@ async function importOne(page, row) {
   await searchImportedAccount(page, row.accountName, row.address1);
   const address = await copyAddress(page);
   const addressOk = report(`${row.network} ${row.path} address`, address, row.address1);
+  const lines = [checkLine('地址', address, addressOk)];
   let pubOk = true;
   if (row.pub !== 'N/A') {
     const pub = await exportPublicKey(page);
     pubOk = report(`${row.network} ${row.path} public`, pub, row.pub);
+    lines.push(checkLine('公钥', pub, pubOk));
   }
   const priv = await exportPrivateKey(page);
   const privOk = report(`${row.network} ${row.path} private`, priv, row.priv);
-  return addressOk && pubOk && privOk;
+  lines.push(checkLine('私钥', priv, privOk));
+  return { ok: addressOk && pubOk && privOk, detail: lines.join('；') };
+}
+
+export async function importPrivateRow(page, row) {
+  try {
+    const outcome = await importOne(page, row);
+    return {
+      status: outcome.ok ? 'passed' : 'failed',
+      detail: outcome.detail,
+    };
+  } catch (error) {
+    await escapeToHome(page).catch(() => {});
+    if (String(error.message).startsWith('network not offered')) {
+      console.log('SKIP', row.sourceLabel, row.network, row.path, error.message);
+      return { status: 'skipped', detail: error.message };
+    }
+    console.log('FAIL', row.sourceLabel, row.network, row.path, error.message);
+    return { status: 'failed', detail: error.message };
+  }
 }
 
 function printPlan(plan) {
@@ -770,19 +795,8 @@ if (!rows.length) throw new Error(single ? `no row ${argv[1] || ''}` : 'no rows 
 const { page } = await connectPage();
 let failed = 0;
 for (const row of rows) {
-  try {
-    const ok = await importOne(page, row);
-    if (!ok) failed += 1;
-  } catch (error) {
-    if (String(error.message).startsWith('network not offered')) {
-      console.log('SKIP', row.sourceLabel, row.network, row.path, error.message);
-      await escapeToHome(page).catch(() => {});
-      continue;
-    }
-    failed += 1;
-    console.log('FAIL', row.sourceLabel, row.network, row.path, error.message);
-    await escapeToHome(page).catch(() => {});
-  }
+  const result = await importPrivateRow(page, row);
+  if (result.status === 'failed') failed += 1;
 }
 console.log(`done main=${plan.mainLabel} polkadot=${plan.polkadotLabel} rows=${rows.length} failed=${failed}`);
 process.exit(failed ? 1 : 0);

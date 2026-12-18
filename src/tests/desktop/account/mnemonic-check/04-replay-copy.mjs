@@ -3,7 +3,7 @@
 import { execSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import {
-  ACCOUNTS, clickVisible, connectPage, escapeToHome, focusWallet, ignoreWordLengthToast, isVisible, selectedCases,
+  ACCOUNTS, clickVisible, connectPage, escapeToHome, focusWallet, ignoreWordLengthToast, isVisible, selectedCases, waitUntil,
 } from './common.mjs';
 import { loadRows, matchPathOption } from './rows.mjs';
 
@@ -70,23 +70,61 @@ async function openDerivation(page) {
   await page.waitForTimeout(450);
 }
 
+async function derivationPathOptions(page) {
+  const options = await page.evaluate(() => [...document.querySelectorAll('[data-testid^="select-item-"]')]
+    .filter((el) => el.closest('[data-onekey-overlay-layer="modal"]'))
+    .filter((el) => el.getBoundingClientRect().width > 40 && (el.innerText || '').trim())
+    .map((el) => ({ id: el.getAttribute('data-testid'), text: (el.innerText || '').replace(/\s+/g, ' ').trim() }))
+    .filter((item) => item.id && !item.id.includes('account-derivation-network')));
+  return options.length ? options : null;
+}
+
 async function chooseCasePath(page, row) {
   if (row.path === 'N/A') return;
   if (!row.chain.derivation) throw new Error(`${row.network} ${row.path} has no derivation row`);
   await openDerivation(page);
   await clickVisible(page, row.chain.derivation);
   await page.waitForTimeout(400);
-  const options = await page.evaluate(() => [...document.querySelectorAll('[data-testid^="select-item-"]')]
-    .filter((el) => el.closest('[data-onekey-overlay-layer="modal"]'))
-    .filter((el) => el.getBoundingClientRect().width > 40 && (el.innerText || '').trim())
-    .map((el) => ({ id: el.getAttribute('data-testid'), text: (el.innerText || '').replace(/\s+/g, ' ').trim() }))
-    .filter((item) => item.id && !item.id.includes('account-derivation-network')));
+  const options = await waitUntil(page, () => derivationPathOptions(page)) || [];
   const option = matchPathOption(row.path, options);
   if (!option) throw new Error(`${row.network} path ${row.path} not found: ${options.map((item) => item.text).join(' / ')}`);
   await page.locator(`[data-testid="${option.id}"]`).locator('visible=true').last().click({ force: true });
   await page.waitForTimeout(500);
   await escapeToHome(page);
   console.log('path', row.network, row.path);
+}
+
+async function openAccountMenu(page, account, mode) {
+  const opened = await page.evaluate(({ wanted, mode }) => {
+    const inView = (el) => {
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return r.width > 20 && r.height > 10 && r.top >= 0 && r.bottom <= window.innerHeight + 40 ? el : null;
+    };
+    const items = [...document.querySelectorAll('[data-testid^="account-item-index-"]')]
+      .filter((el) => (el.innerText || '').includes(wanted));
+    const target = items.find((el) => inView(el.querySelector(`[data-testid="account-item-edit-button-${wanted}"]`)))
+      || items.find((el) => inView(el));
+    const edit = inView(target?.querySelector(`[data-testid="account-item-edit-button-${wanted}"]`));
+    if (!edit) return false;
+    const rect = edit.getBoundingClientRect();
+    const point = { clientX: rect.left + rect.width / 2, clientY: rect.top + rect.height / 2 };
+    if (mode === 'click') {
+      edit.click();
+      return true;
+    }
+    const pointer = (type) => edit.dispatchEvent(new PointerEvent(type, {
+      bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', isPrimary: true, ...point,
+    }));
+    const mouse = (type) => edit.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, ...point }));
+    pointer('pointerdown');
+    mouse('mousedown');
+    pointer('pointerup');
+    mouse('mouseup');
+    edit.click();
+    return true;
+  }, { wanted: account, mode });
+  if (!opened) throw new Error(`not visible account-item-edit-button-${account}`);
 }
 
 async function clickCopyItem(page) {
@@ -127,7 +165,7 @@ async function revealAccount(page, account) {
         || items[0];
       if (!target) return false;
       const edit = target.querySelector(`[data-testid="account-item-edit-button-${wanted}"]`);
-      (edit || target).scrollIntoView({ block: 'center' });
+      if (!inView(edit || target)) (edit || target).scrollIntoView({ block: 'nearest' });
       return inView(edit || target);
     }, account);
     if (visible) return true;
@@ -187,22 +225,19 @@ async function copyAccounts(page, row) {
       }
     }
     const before = pasted();
-    const editId = `account-item-edit-button-${account}`;
     try {
-      await clickVisible(page, editId);
+      await openAccountMenu(page, account, 'full');
     } catch (error) {
       await escapeToHome(page);
       await clickVisible(page, 'account-name');
       await page.waitForTimeout(500);
       if (!await revealAccount(page, account)) throw error;
-      await clickVisible(page, editId);
+      await openAccountMenu(page, account, 'full');
     }
     await page.waitForTimeout(350);
     let result = await clickCopyItem(page);
     if (result !== 'clicked') {
-      await page.keyboard.press('Escape');
-      await page.waitForTimeout(200);
-      await clickVisible(page, editId);
+      await openAccountMenu(page, account, 'click');
       await page.waitForTimeout(350);
       result = await clickCopyItem(page);
     }
@@ -223,11 +258,9 @@ async function copyAccounts(page, row) {
   return copied;
 }
 
-const wallets = selectedCases();
-const { page } = await connectPage();
-const results = [];
-mkdirSync(RESULT_DIR, { recursive: true });
-try {
+export async function replayAddresses(page, wallets, onRow) {
+  const results = [];
+  mkdirSync(RESULT_DIR, { recursive: true });
   for (const wallet of wallets) {
     const rows = loadRows(wallet.label);
     await focusWallet(page, wallet.name);
@@ -244,21 +277,32 @@ try {
         path = row.path;
       }
       const copies = await copyAccounts(page, row);
-      results.push({ label: row.label, network: row.network, path: row.path, copies });
+      const item = { label: row.label, network: row.network, path: row.path, copies };
+      results.push(item);
+      if (onRow) await onRow(item);
     }
   }
-} catch (error) {
-  console.log('FATAL', error.stack || error.message);
-  process.exitCode = 1;
+  const copies = results.flatMap((item) => item.copies);
+  const summary = {
+    rows: results.length,
+    match: copies.filter((item) => item.status === 'match').length,
+    mismatch: copies.filter((item) => item.status === 'MISMATCH').length,
+    empty: copies.filter((item) => item.status === '无地址').length,
+    other: copies.filter((item) => !['match', 'MISMATCH', '无地址'].includes(item.status)).length,
+  };
+  writeFileSync(`${RESULT_DIR}/address-${wallets.map((item) => item.label).join('-')}.json`, JSON.stringify({ summary, results }, null, 2));
+  console.log('ADDRESS', JSON.stringify(summary));
+  return summary;
 }
-const copies = results.flatMap((item) => item.copies);
-const summary = {
-  rows: results.length,
-  match: copies.filter((item) => item.status === 'match').length,
-  mismatch: copies.filter((item) => item.status === 'MISMATCH').length,
-  empty: copies.filter((item) => item.status === '无地址').length,
-  other: copies.filter((item) => !['match', 'MISMATCH', '无地址'].includes(item.status)).length,
-};
-writeFileSync(`${RESULT_DIR}/address-${wallets.map((item) => item.label).join('-')}.json`, JSON.stringify({ summary, results }, null, 2));
-console.log('ADDRESS', JSON.stringify(summary));
-process.exit(process.exitCode || 0);
+
+if (process.argv[1]?.endsWith('04-replay-copy.mjs')) {
+  const wallets = selectedCases();
+  const { page } = await connectPage();
+  try {
+    await replayAddresses(page, wallets);
+  } catch (error) {
+    console.log('FATAL', error.stack || error.message);
+    process.exitCode = 1;
+  }
+  process.exit(process.exitCode || 0);
+}

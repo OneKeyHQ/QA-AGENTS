@@ -2,7 +2,7 @@
 // 每条路径只切换一次，然后给本次钱包（12/15/18/21/24）的第 1、第 20、第 50 个账户创建地址。
 import {
   ACCOUNTS, NETWORKS, clickVisible, connectPage, escapeToHome, focusWallet, modalOpen,
-  ruleName, selectedCases, walletTitle,
+  ruleName, selectedCases, waitUntil, walletTitle,
 } from './common.mjs';
 
 async function selectNetwork(page, spec) {
@@ -36,16 +36,21 @@ async function openDerivation(page) {
   await page.waitForTimeout(450);
 }
 
-async function pathOptions(page, row) {
-  await openDerivation(page);
-  await clickVisible(page, row);
-  await page.waitForTimeout(400);
+async function readPathOptions(page) {
   const options = await page.evaluate(() => [...document.querySelectorAll('[data-testid^="select-item-"]')]
     .filter((el) => el.closest('[data-onekey-overlay-layer="modal"]'))
     .filter((el) => el.getBoundingClientRect().width > 40 && (el.innerText || '').trim())
     .map((el) => ({ id: el.getAttribute('data-testid'), text: (el.innerText || '').replace(/\s+/g, ' ').trim() }))
     .filter((item) => item.id && !item.id.includes('account-derivation-network')));
-  if (!options.length) throw new Error('path menu empty');
+  return options.length ? options : null;
+}
+
+async function pathOptions(page, row) {
+  await openDerivation(page);
+  await clickVisible(page, row);
+  await page.waitForTimeout(400);
+  const options = await waitUntil(page, () => readPathOptions(page));
+  if (!options) throw new Error('path menu empty');
   return options;
 }
 

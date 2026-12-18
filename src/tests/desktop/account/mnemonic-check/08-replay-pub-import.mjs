@@ -317,6 +317,10 @@ function report(kind, copied, expected) {
   return ok;
 }
 
+function checkLine(label, copied, ok) {
+  return `${label} ${ok ? 'match' : 'MISMATCH'} len ${copied.length} prefix ${String(copied).slice(0, 4)}`;
+}
+
 async function confirmWatch(page) {
   const button = page.locator('[data-testid="page-footer-confirm"]').locator('visible=true').last();
   await button.waitFor({ timeout: 8000 });
@@ -350,7 +354,24 @@ async function importOne(page, row) {
   const addressOk = report('address', address, row.address1);
   const pub = await exportPublicKey(page, row.address1);
   const pubOk = report('public', pub, row.pub);
-  return addressOk && pubOk;
+  return {
+    ok: addressOk && pubOk,
+    detail: [checkLine('地址', address, addressOk), checkLine('公钥', pub, pubOk)].join('；'),
+  };
+}
+
+export async function importPublicRow(page, row) {
+  try {
+    const outcome = await importOne(page, row);
+    return {
+      status: outcome.ok ? 'passed' : 'failed',
+      detail: outcome.detail,
+    };
+  } catch (error) {
+    console.log('FAIL', row.sourceLabel, row.accountName, error.message);
+    await escapeToHome(page).catch(() => {});
+    return { status: 'failed', detail: error.message };
+  }
 }
 
 const invokedDirectly = process.argv[1]?.endsWith('08-replay-pub-import.mjs');
@@ -378,14 +399,8 @@ if (!rows.length) throw new Error(single ? `no row ${argv[1] || ''}` : 'no rows 
 const { page } = await connectPage();
 let failed = 0;
 for (const row of rows) {
-  try {
-    const ok = await importOne(page, row);
-    if (!ok) failed += 1;
-  } catch (error) {
-    failed += 1;
-    console.log('FAIL', row.sourceLabel, row.accountName, error.message);
-    await escapeToHome(page).catch(() => {});
-  }
+  const result = await importPublicRow(page, row);
+  if (result.status === 'failed') failed += 1;
 }
 console.log(`done label=${plan.label} rows=${rows.length} failed=${failed}`);
 process.exit(failed ? 1 : 0);

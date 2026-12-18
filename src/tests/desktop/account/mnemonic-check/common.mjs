@@ -90,6 +90,11 @@ export async function connectPage() {
   return { page, sleep };
 }
 
+export async function isEmptyWallet(page) {
+  if (await isVisible(page, 'empty-wallet-create-button')) return true;
+  return isVisible(page, 'Wallet-No-Wallet-Empty');
+}
+
 export async function isVisible(page, testid) {
   const loc = page.locator(`[data-testid="${testid}"]`);
   const n = await loc.count();
@@ -97,6 +102,16 @@ export async function isVisible(page, testid) {
     if (await loc.nth(i).isVisible().catch(() => false)) return true;
   }
   return false;
+}
+
+export async function waitUntil(page, probe, timeout = 5000) {
+  const deadline = Date.now() + timeout;
+  let value = await probe();
+  while (!value && Date.now() < deadline) {
+    await page.waitForTimeout(Math.min(200, Math.max(0, deadline - Date.now())));
+    value = await probe();
+  }
+  return value;
 }
 
 export async function clickVisible(page, testid, timeout = 8000) {
@@ -206,6 +221,7 @@ async function clickAccountLeft(page, label) {
 
 export async function focusWallet(page, label) {
   await escapeToHome(page);
+  if (await isEmptyWallet(page)) throw new Error('没有钱包，无法核对');
   const trigger = await isVisible(page, 'account-name') ? 'account-name' : 'AccountSelectorTriggerBase';
   await clickVisible(page, trigger);
   await page.waitForTimeout(600);

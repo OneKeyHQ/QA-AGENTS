@@ -3,7 +3,7 @@
 import { execSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import {
-  clickVisible, connectPage, escapeToHome, focusWallet, isVisible, modalOpen, selectedCases, submitAppPassword,
+  clickVisible, connectPage, escapeToHome, focusWallet, isVisible, modalOpen, selectedCases, submitAppPassword, waitUntil,
 } from './common.mjs';
 import { loadRows, matchPathOption } from './rows.mjs';
 
@@ -29,17 +29,18 @@ async function closeLayers(page) {
   }
 }
 
-async function selectExportNetwork(page, row) {
-  await clickVisible(page, 'network-selector-input-text');
+async function visibleChainSearch(page) {
   const search = page.locator('[data-testid="nav-header-search-chain-selector-section-list-search-bar"]');
-  let input = null;
   const count = await search.count();
   for (let i = 0; i < count; i += 1) {
-    if (await search.nth(i).isVisible().catch(() => false)) {
-      input = search.nth(i);
-      break;
-    }
+    if (await search.nth(i).isVisible().catch(() => false)) return search.nth(i);
   }
+  return null;
+}
+
+async function selectExportNetwork(page, row) {
+  await clickVisible(page, 'network-selector-input-text');
+  const input = await waitUntil(page, () => visibleChainSearch(page));
   if (!input) throw new Error('chain search box not visible');
   for (const query of row.chain.query) {
     await clickVisible(page, 'nav-header-search-chain-selector-section-list-search-bar');
@@ -72,13 +73,18 @@ async function selectExportNetwork(page, row) {
   throw new Error(`export network ${row.network} not in the list`);
 }
 
+async function exportPathOptions(page) {
+  const options = await page.evaluate(() => [...document.querySelectorAll('[data-testid^="select-item-"]')]
+    .filter((el) => el.getBoundingClientRect().width > 40 && el.getBoundingClientRect().height > 10)
+    .map((el) => ({ id: el.getAttribute('data-testid'), text: (el.innerText || '').replace(/\s+/g, ' ').trim() })));
+  return options.length ? options : null;
+}
+
 async function chooseExportPath(page, row) {
   if (row.path === 'N/A') return;
   await clickVisible(page, 'select-trigger');
   await page.waitForTimeout(400);
-  const options = await page.evaluate(() => [...document.querySelectorAll('[data-testid^="select-item-"]')]
-    .filter((el) => el.getBoundingClientRect().width > 40 && el.getBoundingClientRect().height > 10)
-    .map((el) => ({ id: el.getAttribute('data-testid'), text: (el.innerText || '').replace(/\s+/g, ' ').trim() })));
+  const options = await waitUntil(page, () => exportPathOptions(page)) || [];
   const option = matchPathOption(row.path, options);
   if (!option) throw new Error(`${row.network} export path ${row.path} not found: ${options.map((item) => item.text).join(' / ')}`);
   await page.locator(`[data-testid="${option.id}"]`).locator('visible=true').last().click({ force: true });
@@ -90,7 +96,7 @@ async function exportRow(page, row) {
   await clickVisible(page, 'account-name');
   await page.waitForTimeout(400);
   await clickVisible(page, 'account-item-edit-button-Account #1');
-  await page.waitForTimeout(300);
+  await page.waitForTimeout(350);
   await clickVisible(page, 'popover-export-public-key-Account #1');
   await page.waitForTimeout(700);
   await selectExportNetwork(page, row);
@@ -98,6 +104,10 @@ async function exportRow(page, row) {
   const before = pasted();
   await clickVisible(page, 'account-key-copy-btn');
   await page.waitForTimeout(400);
+  await waitUntil(page, async () => {
+    if (await isVisible(page, 'password-input')) return true;
+    return page.locator('input[placeholder="输入密码"], input[type="password"]').locator('visible=true').first().isVisible().catch(() => false);
+  });
   if (!await submitAppPassword(page)) throw new Error(`${row.network} public key copy did not ask for the app password`);
   let copied = pasted();
   for (let i = 0; i < 8 && copied === before; i += 1) {
@@ -118,27 +128,36 @@ async function exportRow(page, row) {
   };
 }
 
-const wallets = selectedCases();
-const { page } = await connectPage();
-const results = [];
-mkdirSync(RESULT_DIR, { recursive: true });
-try {
+export async function replayPublicKeys(page, wallets, onRow) {
+  const results = [];
+  mkdirSync(RESULT_DIR, { recursive: true });
   for (const wallet of wallets) {
     await focusWallet(page, wallet.name);
     for (const row of loadRows(wallet.label).filter((item) => item.pub !== 'N/A')) {
-      results.push({ label: wallet.label, ...await exportRow(page, row) });
+      const item = { label: wallet.label, ...await exportRow(page, row) };
+      results.push(item);
+      if (onRow) await onRow(item);
     }
   }
-} catch (error) {
-  console.log('FATAL', error.stack || error.message);
-  process.exitCode = 1;
+  const summary = {
+    rows: results.length,
+    match: results.filter((item) => item.status === 'match').length,
+    mismatch: results.filter((item) => item.status === 'MISMATCH').length,
+    unchanged: results.filter((item) => item.status === 'clipboard unchanged').length,
+  };
+  writeFileSync(`${RESULT_DIR}/pubkey-${wallets.map((item) => item.label).join('-')}.json`, JSON.stringify({ summary, results }, null, 2));
+  console.log('PUBKEY', JSON.stringify(summary));
+  return summary;
 }
-const summary = {
-  rows: results.length,
-  match: results.filter((item) => item.status === 'match').length,
-  mismatch: results.filter((item) => item.status === 'MISMATCH').length,
-  unchanged: results.filter((item) => item.status === 'clipboard unchanged').length,
-};
-writeFileSync(`${RESULT_DIR}/pubkey-${wallets.map((item) => item.label).join('-')}.json`, JSON.stringify({ summary, results }, null, 2));
-console.log('PUBKEY', JSON.stringify(summary));
-process.exit(process.exitCode || 0);
+
+if (process.argv[1]?.endsWith('06-replay-pubkey.mjs')) {
+  const wallets = selectedCases();
+  const { page } = await connectPage();
+  try {
+    await replayPublicKeys(page, wallets);
+  } catch (error) {
+    console.log('FATAL', error.stack || error.message);
+    process.exitCode = 1;
+  }
+  process.exit(process.exitCode || 0);
+}
