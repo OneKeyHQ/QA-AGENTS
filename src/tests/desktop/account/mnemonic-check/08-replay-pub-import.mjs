@@ -1,7 +1,8 @@
-// 随机抽一位助记词，导入该位数下公钥1 不是 N/A 的全部网络和派生规则。
+// 每次执行都在脚本内重新随机抽一位助记词，不沿用上一次的位数。
+// 导入该位数下公钥1 不是 N/A 的全部网络和派生规则。
 // 范围是 BCH、DOGE、Neurai，以及 BTC、LTC 的每条派生规则。
 // 导入页直接命名：多派生规则为「网络 派生规则」，例如 BTC Legacy；只有一条时用网络名称。
-// 确认后搜索该名称并点中，复制地址，再导出公钥。不在导入后再重命名。
+// 确认后按名称搜索。结果只保留一条且位于首位，在该行打开菜单，复制地址，再导出公钥。不滚动，不在导入后再重命名。
 import { execSync } from 'node:child_process';
 import {
   clickVisible, connectPage, escapeToHome, isVisible,
@@ -47,28 +48,56 @@ function pasted() {
 }
 
 async function mouseClickTestId(page, testid) {
-  const loc = page.locator(`[data-testid="${testid}"]`).locator('visible=true').first();
+  const loc = page.locator(`[data-testid="${testid}"]`).locator('visible=true').last();
   await loc.waitFor({ timeout: 8000 });
-  const box = await loc.boundingBox();
-  if (!box) throw new Error(`not visible ${testid}`);
-  await page.mouse.click(box.x + Math.min(24, box.width / 2), box.y + Math.min(8, box.height / 2));
+  await loc.scrollIntoViewIfNeeded();
+  await loc.click({ timeout: 5000 });
   await page.waitForTimeout(300);
 }
 
 async function clickExact(page, exact) {
+  const target = page.getByText(exact, { exact: true }).locator('visible=true').last();
+  if (await target.count()) {
+    await target.scrollIntoViewIfNeeded();
+    await target.click({ timeout: 5000 });
+    await page.waitForTimeout(400);
+    return;
+  }
   const point = await page.evaluate((wanted) => {
     const hit = [...document.querySelectorAll('button, [role="button"], div, span')].find((el) => {
       const text = (el.innerText || '').replace(/\s+/g, ' ').trim();
       const rect = el.getBoundingClientRect();
-      return text === wanted && rect.width > 20 && rect.height > 12 && rect.height < 64
-        && rect.top >= 0 && rect.bottom <= window.innerHeight;
+      return text === wanted && rect.width > 20 && rect.width < 240 && rect.height > 12 && rect.height < 64;
     });
     if (!hit) return null;
+    hit.scrollIntoView({ block: 'center' });
     const rect = hit.getBoundingClientRect();
-    return { x: rect.x + Math.min(24, rect.width / 2), y: rect.y + rect.height / 2 };
+    return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
   }, exact);
   if (!point) throw new Error(`text not visible ${exact}`);
   await page.mouse.click(point.x, point.y);
+  await page.waitForTimeout(400);
+}
+
+async function clickMenuText(page, exact) {
+  const clicked = await page.evaluate((wanted) => {
+    const hit = [...document.querySelectorAll('button, [role="button"], div, span')].find((el) => {
+      const text = (el.innerText || '').replace(/\s+/g, ' ').trim();
+      const rect = el.getBoundingClientRect();
+      return text === wanted && rect.width > 20 && rect.height > 16 && rect.height < 80 && rect.top >= 0 && rect.bottom <= window.innerHeight;
+    });
+    if (!hit) return false;
+    const fire = (type) => hit.dispatchEvent(new PointerEvent(type, {
+      bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', isPrimary: true,
+    }));
+    fire('pointerdown');
+    hit.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+    fire('pointerup');
+    hit.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true }));
+    hit.click();
+    return true;
+  }, exact);
+  if (!clicked) throw new Error(`text not visible ${exact}`);
   await page.waitForTimeout(400);
 }
 
@@ -91,16 +120,33 @@ async function accountName(page) {
   return (await loc.innerText()).replace(/\s+/g, ' ').trim();
 }
 
+async function waitForImportEntry(page) {
+  const deadline = Date.now() + 15000;
+  while (Date.now() < deadline) {
+    if (await isVisible(page, 'onboarding-import-wallet-button')) return 'import';
+    if (await isVisible(page, 'account-name')) return 'account';
+    if (await isVisible(page, 'empty-wallet-create-button')) return 'empty';
+    await page.waitForTimeout(300);
+  }
+  throw new Error('import entry missing');
+}
+
 async function openWatchImport(page) {
   await escapeToHome(page);
   if (await isVisible(page, 'account-selector-accountList')) {
     await page.keyboard.press('Escape');
     await page.waitForTimeout(400);
   }
-  await clickVisible(page, 'account-name');
-  await page.waitForTimeout(400);
-  await clickVisible(page, 'add-wallet');
-  await page.waitForTimeout(400);
+  const entry = await waitForImportEntry(page);
+  if (entry === 'account') {
+    await clickVisible(page, 'account-name');
+    await page.waitForTimeout(400);
+    await clickVisible(page, 'add-wallet');
+    await page.waitForTimeout(400);
+  } else if (entry === 'empty') {
+    await clickVisible(page, 'empty-wallet-create-button');
+    await page.waitForTimeout(500);
+  }
   await clickVisible(page, 'onboarding-import-wallet-button');
   await page.waitForTimeout(400);
   await clickVisible(page, 'select-item-onboarding-create-or-import-wallet-option-watch-btn');
@@ -198,7 +244,7 @@ async function waitForNamedAccount(page, name, ui) {
   throw new Error(`imported account not settled for ${name}`);
 }
 
-async function searchAccount(page, name, address) {
+async function showSingleSearchResult(page, name, address) {
   if (!(await isVisible(page, 'account-selector-accountList'))) {
     await clickVisible(page, 'account-name');
     await page.waitForTimeout(400);
@@ -208,32 +254,36 @@ async function searchAccount(page, name, address) {
   await replaceInput(page, input, name);
   await page.waitForTimeout(500);
   const tail = address.slice(-4);
-  const row = await page.evaluate(({ wanted, addressTail }) => {
-    const hits = [...document.querySelectorAll('[data-testid^="account-item-index-"]')].filter((el) => {
+  const result = await page.evaluate(({ wanted, addressTail }) => {
+    const rows = [...document.querySelectorAll('[data-testid^="account-item-index-"]')].filter((el) => {
       const rect = el.getBoundingClientRect();
-      const text = (el.innerText || '').replace(/\s+/g, ' ').trim();
-      return rect.width > 100 && rect.height > 24 && rect.top >= 0 && rect.bottom <= window.innerHeight && text.startsWith(wanted);
-    });
-    const hit = hits.find((el) => (el.innerText || '').includes(addressTail)) || (hits.length === 1 ? hits[0] : null);
-    if (!hit) return null;
-    const rect = hit.getBoundingClientRect();
-    return { x: rect.x + 48, y: rect.y + rect.height / 2 };
+      return rect.width > 100 && rect.height > 24 && rect.top >= 0 && rect.bottom <= window.innerHeight;
+    }).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
+    const text = (el) => (el.innerText || '').replace(/\s+/g, ' ').trim();
+    const matched = rows.filter((el) => text(el).startsWith(wanted) && text(el).includes(addressTail));
+    return {
+      count: rows.length,
+      matches: matched.length,
+      first: Boolean(rows[0] && text(rows[0]).startsWith(wanted) && text(rows[0]).includes(addressTail)),
+    };
   }, { wanted: name, addressTail: tail });
-  if (!row) throw new Error(`search missed ${name}`);
-  await page.mouse.click(row.x, row.y);
-  await page.waitForTimeout(500);
-  const selected = await accountName(page);
-  if (selected !== name) throw new Error(`search opened ${selected}`);
+  if (result.count !== 1 || result.matches !== 1 || !result.first) {
+    throw new Error(`search result rows ${result.count} matches ${result.matches} first ${result.first}`);
+  }
   console.log('searched', name);
 }
 
-async function copyAddress(page) {
+async function openNamedMenu(page, name, address) {
+  await showSingleSearchResult(page, name, address);
+  await clickVisible(page, `account-item-edit-button-${name}`);
+  await page.waitForTimeout(300);
+}
+
+async function copyAddress(page, address) {
   const before = pasted();
   const name = await accountName(page);
-  await clickVisible(page, 'account-name');
-  await page.waitForTimeout(400);
-  await mouseClickTestId(page, `account-item-edit-button-${name}`);
-  await clickExact(page, '复制地址');
+  await openNamedMenu(page, name, address);
+  await clickMenuText(page, '复制地址');
   let copied = pasted();
   for (let i = 0; i < 8 && copied === before; i += 1) {
     await page.waitForTimeout(200);
@@ -244,15 +294,13 @@ async function copyAddress(page) {
   return copied;
 }
 
-async function exportPublicKey(page) {
+async function exportPublicKey(page, address) {
   const before = pasted();
   const name = await accountName(page);
-  await clickVisible(page, 'account-name');
+  await openNamedMenu(page, name, address);
+  await clickVisible(page, `popover-export-public-key-${name}`);
   await page.waitForTimeout(400);
-  await mouseClickTestId(page, `account-item-edit-button-${name}`);
-  await mouseClickTestId(page, `popover-export-public-key-${name}`);
-  await page.waitForTimeout(400);
-  await mouseClickTestId(page, 'account-key-copy-btn');
+  await clickVisible(page, 'account-key-copy-btn');
   let copied = pasted();
   for (let i = 0; i < 10 && copied === before; i += 1) {
     await page.waitForTimeout(200);
@@ -269,6 +317,19 @@ function report(kind, copied, expected) {
   return ok;
 }
 
+async function confirmWatch(page) {
+  const button = page.locator('[data-testid="page-footer-confirm"]').locator('visible=true').last();
+  await button.waitFor({ timeout: 8000 });
+  const deadline = Date.now() + 8000;
+  while (Date.now() < deadline) {
+    if ((await button.getAttribute('aria-disabled')) !== 'true') break;
+    await page.waitForTimeout(300);
+  }
+  if ((await button.getAttribute('aria-disabled')) === 'true') throw new Error('confirm stayed disabled');
+  await button.click({ timeout: 5000 });
+  await page.waitForTimeout(800);
+}
+
 async function importOne(page, row) {
   const ui = uiName(row.network);
   console.log('import', row.sourceLabel, row.accountName);
@@ -283,35 +344,40 @@ async function importOne(page, row) {
   const nameInput = page.locator('[data-testid="onboarding-input"]').locator('visible=true').first();
   await nameInput.waitFor({ timeout: 8000 });
   await replaceInput(page, nameInput, row.accountName);
-  await clickVisible(page, 'page-footer-confirm');
-  await page.waitForTimeout(800);
+  await confirmWatch(page);
   await waitForNamedAccount(page, row.accountName, ui);
-  await searchAccount(page, row.accountName, row.address1);
-  const address = await copyAddress(page);
+  const address = await copyAddress(page, row.address1);
   const addressOk = report('address', address, row.address1);
-  const pub = await exportPublicKey(page);
+  const pub = await exportPublicKey(page, row.address1);
   const pubOk = report('public', pub, row.pub);
   return addressOk && pubOk;
 }
 
+const invokedDirectly = process.argv[1]?.endsWith('08-replay-pub-import.mjs');
+if (invokedDirectly) {
 const argv = process.argv.slice(2);
-const planOnly = argv[0] === 'plan';
-if (planOnly) argv.shift();
-const label = /^\d+$/.test(argv[0] || '') ? argv.shift() : undefined;
-const filter = argv.join(' ');
-const plan = buildPubPlan(label);
-if (filter) {
-  plan.rows = plan.rows.filter((row) => row.accountName === filter || row.network === filter || `${row.network} ${row.path}` === filter);
+if (argv[0] === 'plan') {
+  const label = /^\d+$/.test(argv[1] || '') ? argv[1] : undefined;
+  const planPreview = buildPubPlan(label);
+  console.log(`label ${planPreview.label}`);
+  console.log(`rows ${planPreview.rows.length}`);
+  for (const row of planPreview.rows) console.log(`${row.sourceLabel} | ${row.network} | ${row.path} | ${row.accountName}`);
+  process.exit(0);
 }
+
+const single = argv[0] === 'one';
+const plan = buildPubPlan(single && /^\d+$/.test(argv[2] || '') ? argv[2] : undefined);
+const rows = single
+  ? plan.rows.filter((row) => row.network === argv[1] && (!argv[3] || row.path === argv[3]))
+  : plan.rows;
 console.log(`label ${plan.label}`);
-console.log(`rows ${plan.rows.length}`);
-for (const row of plan.rows) console.log(`${row.sourceLabel} | ${row.network} | ${row.path} | ${row.accountName}`);
-if (planOnly) process.exit(0);
-if (!plan.rows.length) throw new Error('no rows selected');
+console.log(`rows ${rows.length}`);
+for (const row of rows) console.log(`${row.sourceLabel} | ${row.network} | ${row.path} | ${row.accountName}`);
+if (!rows.length) throw new Error(single ? `no row ${argv[1] || ''}` : 'no rows selected');
 
 const { page } = await connectPage();
 let failed = 0;
-for (const row of plan.rows) {
+for (const row of rows) {
   try {
     const ok = await importOne(page, row);
     if (!ok) failed += 1;
@@ -321,5 +387,6 @@ for (const row of plan.rows) {
     await escapeToHome(page).catch(() => {});
   }
 }
-console.log(`done label=${plan.label} rows=${plan.rows.length} failed=${failed}`);
+console.log(`done label=${plan.label} rows=${rows.length} failed=${failed}`);
 process.exit(failed ? 1 : 0);
+}
