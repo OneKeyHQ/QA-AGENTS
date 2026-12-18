@@ -326,7 +326,7 @@
 | 找不到网络 | 点击「找不到想要的网络」可展开所有网络列表选择 |
 | 同前缀路径 | BTC Legacy 与 Taproot 的私钥前缀都是 xprv，公钥前缀都是 xpub。导入公/私钥时按目标派生路径选择，不能凭前缀区分 |
 | Cosmos 兼容网络 | 私钥导入时，Akash、Babylon、Celestia、cosmos、Cronos POS Chain、Fetch.ai、Osmosis、Secret 可能一起被预测到，必须再选中目标网络 |
-| Polkadot 兼容网络 | 私钥导入时，Astar、KSM、Polkadot 可能一起被预测到，必须再选中目标网络 |
+| Polkadot 兼容网络 | 私钥导入时，Astar、KUSAMA AssetHub、Polkadot AssetHub 可能一起被预测到，必须再选中目标网络 |
 | BTC/fork 链 | 导入私钥的 BTC 及 fork 链账户可以导出对应公钥 |
 
 ### 4.5 公钥导出规则
