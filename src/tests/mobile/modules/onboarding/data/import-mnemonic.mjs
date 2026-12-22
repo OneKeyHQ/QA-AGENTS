@@ -1,8 +1,8 @@
 import { loadCreateWalletData } from './create-wallet.mjs';
 import { fixture, testAddress } from './fixtures.mjs';
 
-export function loadImportMnemonicData() {
-  const { password } = loadCreateWalletData();
+export function loadImportMnemonicData(driver) {
+  const { password } = loadCreateWalletData(driver);
   const mnemonic = fixture('TEST_MNEMONIC', value =>
     /^[a-z]+(?:\s+[a-z]+)*$/.test(value) && [12, 15, 18, 21, 24].includes(value.split(/\s+/).length),
   ).replace(/\s+/g, ' ');

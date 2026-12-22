@@ -633,7 +633,7 @@
 
 ### 9.7 Find Address（BTC 查找地址）
 
-> 需求来源：`docs/qa/requirements/Account-Find Address`  
+> 需求来源：`docs/qa/requirements/Account-Find Address.md`  
 > v1 范围：仅 BTC 接收分支（change=0）；支持 HD 钱包、OneKey HW 钱包（USB / 蓝牙）、OneKey QR 钱包；排除 Ledger / 第三方硬件。
 
 | 规则项 | 规则描述 |

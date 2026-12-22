@@ -25,7 +25,9 @@ type Job = Case & {
   steps: Step[]; started?: number; ended?: number; error?: string;
 };
 type Session = {
-  execute(job: Job, step: (value: Step) => void, signal: AbortSignal): Promise<{ status: string; reason?: string; errors?: string[] }>;
+  execute(job: Job, step: (value: Step) => void, signal: AbortSignal): Promise<{
+    status: string; reason?: string; errors?: string[]; fatalRestore?: boolean;
+  }>;
   close(): Promise<void>;
 };
 
@@ -107,7 +109,14 @@ const runtime = {
         const tc = suite.testCases.find((c: Case) => c.id === job.id);
         if (!reports.has(job.file)) reports.set(job.file, await suite.setup?.(driver));
         if (reports.get(job.file)?.shouldSkip(job.id)) return { status: 'skipped', reason: '前置条件未满足' };
-        return withStepListener(step, () => tc.fn(driver), signal);
+        const state = { restoreFailed: false };
+        try {
+          const result = await withStepListener(step, () => tc.fn(driver), signal, state);
+          return state.restoreFailed ? { ...result, fatalRestore: true } : result;
+        } catch (err) {
+          if (state.restoreFailed && err && typeof err === 'object') Object.assign(err, { fatalRestore: true });
+          throw err;
+        }
       },
       async close() { await driver.deleteSession(); },
     };
@@ -115,6 +124,7 @@ const runtime = {
 };
 
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err)).slice(0, 350);
+const RESTORE_FAILED = '用例恢复失败，已跳过该设备剩余任务；请人工恢复设备状态后重新执行';
 
 // A single owner manages Appium. Every device gets a serial queue and a distinct
 // UiAutomator2 forwarding port. A disconnected lane is never moved to another phone.
@@ -154,8 +164,8 @@ export class AndroidBatch {
 
   async detect() {
     if (!this.scan) this.scan = this.io.devices().finally(() => { this.scan = undefined; });
-    const devices = await this.scan;
-    for (const device of devices) if (device.serial === this.sandbox?.serial) device.managed = true;
+    const devices = (await this.scan).map(device => device.serial === this.sandbox?.serial
+      ? { ...device, managed: true, disposable: true } : device);
     for (const [serial, controller] of this.controllers) {
       if (!devices.some(d => d.serial === serial && d.state === 'device')) controller.abort('设备已断开或失去授权');
     }
@@ -252,14 +262,20 @@ export class AndroidBatch {
           const result = await session.execute(job, step => job.steps.push(step), signal);
           job.status = result?.status === 'passed' ? 'passed' : result?.status === 'skipped' ? 'skipped' : 'failed';
           if (job.status !== 'passed') job.error = result?.reason || result?.errors?.[0] || '未取得通过结果';
+          if (result?.fatalRestore) {
+            job.status = 'failed';
+            job.error = result.errors?.at(-1) || RESTORE_FAILED;
+            reason = RESTORE_FAILED;
+          }
         } catch (err) {
           job.status = 'failed';
           job.error = message(err);
           if (!session) reason = '设备会话创建失败';
+          if ((err as { fatalRestore?: boolean })?.fatalRestore) reason = RESTORE_FAILED;
         } finally {
           if (signal.aborted) {
             job.status = 'interrupted';
-            job.error = signal.reason;
+            job.error = reason === RESTORE_FAILED ? RESTORE_FAILED : signal.reason;
           }
           if (job.onboarding) await close();
           if (job.onboarding && sandbox && verified) {

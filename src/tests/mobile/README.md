@@ -1,6 +1,8 @@
 # OneKey 手机自动化
 
-正式入口是 `modules/<模块>/test/*.test.mjs`，Android 与 iOS 共用 Appium + WebdriverIO。旧路径只转发，不再维护两份用例。Dashboard 选择 Mobile 和目标系统后，按组或 ID 执行；修改脚本后重启已运行的 Dashboard。
+正式入口是 `modules/<模块>/test/*.test.mjs`，Android 与 iOS 共用 Appium + WebdriverIO。旧路径只转发，不再维护两份用例。Dashboard 选择 Mobile 和目标系统后，按组或 ID 执行；修改脚本后重启已运行的 Dashboard。单机面板只能勾选当前目标系统的用例，执行中不能切换目标；「全选」不含 Android 专项、偏好切换和首次引导。手动勾选写入类用例后，开始前会列出目标系统、用例和动作，确认后服务端再校验一次。
+
+步骤契约：`safeStep` 失败时记录并返回 `false`，供只读或可降级步骤使用；`strictStep` 失败时记录后抛错，用于后续依赖该结果的步骤；`restoreStep` 用于 `finally` 中的回滚与回读，停止后仍会执行，失败时标记 `fatalRestore`，CLI 跳过本文件剩余用例，面板跳过该设备剩余任务。
 
 ## Android 网页执行（单机 / 多设备）
 
@@ -8,7 +10,7 @@
 2. 在仓库根目录运行 `npm run dashboard`，打开 `http://localhost:5050/android`，也可从主面板「移动端 → Android 多设备」进入。面板只接受本机访问设备接口。无需启动桌面 OneKey 或手动启动 Appium。
 3. 点击「立即检测」，或保留每 3 秒自动检测。列表显示已连接、未授权、离线、已断开和最近的连接事件。关闭自动检测只影响页面刷新，执行中服务端仍会监测设备。ADB 在线不代表钱包已解锁。
 4. 点击分类名称独立展开或折叠，左侧复选框控制该组可用用例的选择。折叠不会取消已选或已指派的用例。可一键展开或收起全部。只有一台符合条件的设备时自动指派；多台时选「批量指派设备」→「指派已选」，也可以逐行改派。检查每台设备的条数，点击「开始执行」。未指派、设备断开或类型不符时不允许开始。
-5. 不同设备并行、每台按页面顺序串行。展开结果查看实时步骤、耗时及失败原因。停止会在当前操作结束后拦截后续步骤。断连仅中断对应设备，剩余用例标为跳过；不会自动改派或重试。重新连接后确认页面状态，再手动选择重跑。
+5. 不同设备并行、每台按页面顺序串行。展开结果查看实时步骤、耗时及失败原因。停止会在当前操作结束后拦截后续步骤，已开始的恢复步骤仍会执行。断连或恢复失败仅中断对应设备，剩余用例标为跳过；其他设备继续，不会自动改派或重试。人工恢复设备状态后再手动选择重跑。
 6. 整批结束并保存后，执行页自动进入本批测试报告。也可点击右上角「测试报告」或访问 `http://localhost:5050/android/reports`，按批次查看各设备的用例、耗时、步骤及失败原因，支持按结果筛选。通过率的分母为本批全部指派用例。
 
 每批报告独立保存在 Dashboard 所在电脑的 `shared/reports/android/<批次编号>.json`，不提交 Git。即使关闭浏览器，服务仍会在批次结束时保存；重启后无需连接设备即可查看历史。失败、跳过、中断也会记录。保存失败时执行页保留结果，可排除磁盘或权限问题后点击「重试保存」。运行中强制结束服务不会生成完整报告，因此请等报告保存后再重启。此报告入口仅统计 Android 多设备页批次，不含 CLI 直跑和旧版面板。
@@ -73,14 +75,14 @@ node src/tests/mobile/modules/settings/test/information.test.mjs MOBILE-SETTINGS
 ## Android 专项：按需选择
 
 - 设置 → `ANDROID-SETTINGS-001`：保留原有的只读行校验，另外逐个点击官网、X、GitHub、Reddit、Instagram，验证 Chrome 路径或原生 App 包名与账号，逐次返回 OneKey。预期在 `modules/android/settings/data/official-links.mjs`，简中 X 为 OneKeyCN，英文为 OneKeyHQ。Chrome 需完成首次引导。若要覆盖原生跳转，需在测试设备预装相应 App、允许打开支持的链接，必要时由测试人员提前登录。不自动登录或关注。Instagram 登录页仅在 next 指向预期账号时通过链接检查，主页落地标为跳过。
-- 通讯录 → `ANDROID-ADDR-002`：在已初始化、无资产且不与个人账户同步的独立测试钱包上运行。启动 Dashboard 前指定 `MOBILE_ADDRESS_BOOK_UDID`（多台用逗号分隔）和 `MOBILE_ADDRESS_BOOK_ROWS`，如 `1,5,55`（Bitcoin、Ethereum、XRP Tag），或 `all` 选择全部。网络、地址、Memo/Tag 和预期分组来自 `docs/qa/testcases/cases/utility/2026-04-13_通用-地址簿-添加地址.md` §2，名称用每轮随机 `QA-<随机串>-<序号>`。保存可能影响转账允许列表。每条重进核对后，仅当编辑页的随机名称、完整地址、网络和备注匹配时才删除，再重进验证。断连、中断或身份不符时检查报告中的测试名称，手动核对残留，不按同地址批量删除。数据可加载不代表每条都已实机验证。
+- 通讯录 → `ANDROID-ADDR-002`：在已初始化、无资产且不与个人账户同步的独立测试钱包上运行。启动 Dashboard 前指定 `MOBILE_ADDRESS_BOOK_UDID`（多台用逗号分隔）和 `MOBILE_ADDRESS_BOOK_ROWS`，如 `1,5,55`（Bitcoin、Ethereum、XRP Tag），或 `all` 选择全部。网络、地址、Memo/Tag 和预期分组来自 `docs/qa/testcases/cases/utility/2026-04-13_通用-地址簿-添加地址.md` §2，名称用每轮随机 `QA-<随机串>-<序号>`。保存可能影响转账允许列表。每条重进核对后，仅当编辑页的随机名称、完整地址、网络和备注匹配时才删除，再重进验证。点击保存后即使停止或断言失败，也会先清理本轮记录。断连、中断或身份不符时报告会给出测试名称并停止该设备，请手动核对残留，不按同地址批量删除。数据可加载不代表每条都已实机验证。
 - CLI 单独运行时使用上述 Android 安装包参数和对应的 `APPIUM_ANDROID_UDID`，分别执行 `node src/tests/mobile/modules/android/settings/test/official-links.test.mjs` 或 `node src/tests/mobile/modules/android/address-book/test/save.test.mjs`。不要将常用手机配置为写入设备。
 
 ## 首次引导：独立空实例
 
-同一设备不要与日常回归混跑。未使用面板自动回收模式时，创建、导入、观察地址、公钥每条单独准备一次性空实例并显式设置 `MOBILE_ONBOARD_DISPOSABLE=1`，用完取消。外部设备和 CLI 不会自动清除钱包。`IOS-ONBOARD-001` 仅检查首屏，无需写入开关。
+同一设备不要与日常回归混跑。未使用面板自动回收模式时，创建、导入、观察地址、公钥每条单独准备一次性空实例并显式授权，用完取消。授权只绑定本次 Appium 会话实际连接的设备，不会延续到其他平台、设备或会话。外部设备和 CLI 不会自动清除钱包。`IOS-ONBOARD-001` 仅检查首屏，无需授权。
 
-Android 必须将 `APPIUM_ANDROID_UDID` 设为 `adb devices` 中一次性实例的完整序列号，不能仅指定设备名称。启动前核对安装包、启动 Activity 和空白状态。每次只运行一个文件，下一条换用全新实例或还原专用模拟器的空白快照。不要重置日常使用的设备。
+Android 设置 `MOBILE_ONBOARD_DISPOSABLE=1`，并将 `APPIUM_ANDROID_UDID` 设为 `adb devices` 中一次性实例的完整序列号，不能仅指定设备名称。iOS 不读取 Android 开关，需将 `MOBILE_IOS_ONBOARD_UDID` 设为与 `APPIUM_IOS_UDID` 相同的一次性设备 UDID。启动前核对安装包、启动 Activity 和空白状态。每次只运行一个文件，下一条换用全新实例或还原专用模拟器的空白快照。不要重置日常使用的设备。
 
 ```sh
 # 在已配置专用测试变量的独立 shell 内，示例使用 6.9.0 的启动别名

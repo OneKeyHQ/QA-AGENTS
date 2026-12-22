@@ -8,6 +8,7 @@
 import 'dotenv/config';
 import { spawn } from 'node:child_process';
 import { remote } from 'webdriverio';
+import { grantOnboarding, requestedOnboarding } from './helpers/onboarding-grant.mjs';
 
 // Appium needs ANDROID_HOME in its own env. Fall back to the default macOS
 // SDK location so a fresh checkout works without manual env setup.
@@ -49,7 +50,8 @@ export async function startAppium() {
   console.log(`[appium] starting server on :${APPIUM_PORT}`);
   // WebDriver request bodies may contain test input. Keep them out of console
   // logs even when verbose diagnostics are enabled for other test suites.
-  const sensitive = process.env.MOBILE_ONBOARD_DISPOSABLE === '1';
+  const sensitive = process.env.MOBILE_ONBOARD_DISPOSABLE === '1' || Boolean(process.env.MOBILE_SANDBOX_APK) ||
+    Boolean(process.env.MOBILE_IOS_ONBOARD_UDID);
   const proc = spawn('appium', ['-a', APPIUM_HOST, '-p', String(APPIUM_PORT), '--log-level', 'warn'], {
     env: Object.fromEntries(Object.entries(process.env).filter(([key]) =>
       !key.startsWith('MOBILE_ONBOARD_') && key !== 'WALLET_PASSWORD')),
@@ -90,8 +92,9 @@ export async function connectDriver({ platform, androidSession } = {}) {
   // UiAutomator2 ignores deviceName for target selection. Never let a first-run
   // test pick an arbitrary USB phone when an emulator is also connected.
   const androidUdid = androidSession?.serial ?? process.env.APPIUM_ANDROID_UDID?.trim();
-  const disposable = androidSession?.onboarding ?? (process.env.MOBILE_ONBOARD_DISPOSABLE === '1');
-  if (platform === 'android' && disposable && !androidUdid) {
+  const onboarding = requestedOnboarding(platform, { androidSession });
+  const disposable = platform === 'android' && Boolean(onboarding);
+  if (onboarding && !onboarding.udid) {
     throw new Error('首次引导必须通过 APPIUM_ANDROID_UDID 绑定一次性 Android 设备');
   }
   if (!androidSession) await startAppium();
@@ -149,13 +152,18 @@ export async function connectDriver({ platform, androidSession } = {}) {
       ...(androidSession ? { connectionRetryCount: 0, connectionRetryTimeout: disposable ? 180000 : 90000 } : {}),
       capabilities: caps,
     });
-    if (androidSession) {
-      const caps = driver.capabilities;
-      const actual = caps.deviceUDID ?? caps['appium:deviceUDID'] ?? caps['appium:udid'];
-      if (actual !== androidUdid) {
+    const actualCaps = driver.capabilities;
+    const actual = actualCaps.deviceUDID ?? actualCaps['appium:deviceUDID'] ?? actualCaps['appium:udid'] ?? actualCaps.udid;
+    if (androidSession && actual !== androidUdid) {
+      await driver.deleteSession().catch(() => {});
+      throw new Error('Android 会话设备与指派不一致，已拒绝执行');
+    }
+    if (onboarding) {
+      if (actual !== onboarding.udid) {
         await driver.deleteSession().catch(() => {});
-        throw new Error('Android 会话设备与指派不一致，已拒绝执行');
+        throw new Error('会话设备与首次引导授权的一次性实例不一致，已拒绝执行');
       }
+      grantOnboarding(driver, onboarding);
     }
     console.log(`[appium] session ready (${platform})`);
     return driver;

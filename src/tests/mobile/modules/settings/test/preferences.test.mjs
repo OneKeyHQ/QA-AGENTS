@@ -1,6 +1,6 @@
 // OK-23878: change one preference at a time, verify after navigation, then roll back.
 import assert from 'node:assert/strict';
-import { createStepTracker, restoreStep, safeStep } from '../../../helpers/components.mjs';
+import { createStepTracker, restoreStep, strictStep } from '../../../helpers/components.mjs';
 import { createMobileRunner, runAsMain } from '../../../run-mobile.mjs';
 import { PREFERENCE_CASES, filters, options, popular, titles } from '../data/preferences.mjs';
 import { PreferencesPage } from '../pages/preferences.mjs';
@@ -52,7 +52,7 @@ export const testCases = PREFERENCE_CASES.map(({ id, name, kind, targets }) => (
   fn: async (driver) => {
     const t = createStepTracker(id);
     const page = new PreferencesPage(driver);
-    const step = (label, fn) => safeStep(driver, t, label, fn);
+    const step = (label, fn) => strictStep(driver, t, label, fn);
     let before;
     await step('前置：打开偏好并记录原值', async () => {
       before = await page.enter();

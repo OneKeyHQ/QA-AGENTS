@@ -1,6 +1,6 @@
 // ANDROID-SETTINGS-001：五个官方渠道 → 外部应用身份或浏览器目标 → 返回。
 // K-557：核对可点击祖先的名称；外部应用不截图、不记录原始网址或用户页面。
-import { createStepTracker, safeStep } from '../../../../helpers/components.mjs';
+import { createStepTracker, strictStep } from '../../../../helpers/components.mjs';
 import { createMobileRunner, runAsMain } from '../../../../run-mobile.mjs';
 import { officialLinks, OFFICIAL_LINK_CASES } from '../data/official-links.mjs';
 import { OfficialLinksPage } from '../pages/official-links.mjs';
@@ -45,7 +45,7 @@ export const testCases = OFFICIAL_LINK_CASES.map(def => ({
   fn: async driver => {
     const t = createStepTracker(def.id);
     const page = new OfficialLinksPage(driver);
-    const step = (name, fn) => safeStep(driver, t, name, fn, null);
+    const step = (name, fn) => strictStep(driver, t, name, fn, null);
     await step('前置：进入设置首页', () => page.enterSettings());
     try {
       await step('进入官方渠道', () => page.open('channels'));
@@ -64,7 +64,7 @@ export const testCases = OFFICIAL_LINK_CASES.map(def => ({
           });
           if (loginRequired) t.skip('Instagram 主页落地', '平台要求登录，未看到账号主页');
         } catch {
-          // safeStep 已记为失败。只有确认恢复列表后才可检查下一个独立渠道。
+          // strictStep 已记为失败。只有确认恢复列表后才可检查下一个独立渠道。
         } finally {
           await step(`从${label}返回 OneKey`, () => page.returnToChannels());
         }

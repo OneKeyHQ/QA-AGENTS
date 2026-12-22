@@ -1,7 +1,7 @@
 import { fixture, requireDisposable } from './fixtures.mjs';
 
-export function loadCreateWalletData() {
-  requireDisposable();
+export function loadCreateWalletData(driver) {
+  requireDisposable(driver);
   return { password: fixture('TEST_PASSWORD', value => /^(?:\d{6}|[!-~]{8,128})$/.test(value)) };
 }
 

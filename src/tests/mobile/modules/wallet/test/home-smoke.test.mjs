@@ -2,7 +2,7 @@
 // docs/qa/rules/wallet-rules.md §2；K-134：排除隐藏副本，菜单检查后回到首页。
 
 import { resolve } from 'node:path';
-import { createStepTracker, safeStep } from '../../../helpers/components.mjs';
+import { createStepTracker, strictStep } from '../../../helpers/components.mjs';
 import { createMobileRunner, runAsMain } from '../../../run-mobile.mjs';
 import { WalletHomePage } from '../pages/wallet-home.mjs';
 import { BOTTOM_TAB_LABELS, HOME_SMOKE_CASES } from '../data/home-smoke.mjs';
@@ -18,8 +18,8 @@ export const testCases = HOME_SMOKE_CASES.map((caseDef) => ({
   fn: async (driver) => {
     const t = createStepTracker(caseDef.id);
     const home = new WalletHomePage(driver);
-    const step = (name, fn) => safeStep(driver, t, name, fn, screenshotDir);
-    await safeStep(driver, t, '前置：钱包页头和账户选择器就绪', () => home.ensureHome(), null);
+    const step = (name, fn) => strictStep(driver, t, name, fn, screenshotDir);
+    await strictStep(driver, t, '前置：钱包页头和账户选择器就绪', () => home.ensureHome(), null);
 
     if (caseDef.kind === 'header') {
       await step('账户选择器可用', () => home.assertElementVisible('wallet.account.selector.trigger'));

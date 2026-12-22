@@ -1,6 +1,6 @@
 // OK-38137 §1–5, 7–10. Do not open external sites or modify local history.
 import assert from 'node:assert/strict';
-import { createStepTracker, restoreStep, safeStep } from '../../../helpers/components.mjs';
+import { createStepTracker, restoreStep, strictStep } from '../../../helpers/components.mjs';
 import { createMobileRunner, runAsMain } from '../../../run-mobile.mjs';
 import { SEARCH_CASES, edges, tabs } from '../data/universal.mjs';
 import { UniversalSearchPage } from '../pages/universal.mjs';
@@ -131,7 +131,7 @@ export const testCases = SEARCH_CASES.map(({ id, name, kind, params }) => ({
     const t = createStepTracker(id);
     const page = new UniversalSearchPage(driver);
     // No failure screenshots: recent searches and account names may be visible.
-    const step = (label, fn) => safeStep(driver, t, label, fn);
+    const step = (label, fn) => strictStep(driver, t, label, fn);
     try {
       await step('前置：从钱包首页打开通用搜索', () => page.open());
       if (kind === 'tabs') {

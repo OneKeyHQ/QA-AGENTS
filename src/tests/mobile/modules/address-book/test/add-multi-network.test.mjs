@@ -4,7 +4,7 @@
 
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
-import { createStepTracker, safeStep } from '../../../helpers/components.mjs';
+import { createStepTracker, strictStep } from '../../../helpers/components.mjs';
 import { createMobileRunner, runAsMain } from '../../../run-mobile.mjs';
 import { AddressBookPage } from '../pages/address-book.mjs';
 import { WalletHomePage } from '../../wallet/pages/wallet-home.mjs';
@@ -29,13 +29,13 @@ export const testCases = ADD_MULTI_NETWORK_CASES.map((caseDef) => ({
     const t = createStepTracker(caseDef.id);
     const home = new WalletHomePage(driver);
     const book = new AddressBookPage(driver);
-    const step = (name, fn) => safeStep(driver, t, name, fn, screenshotDir);
+    const step = (name, fn) => strictStep(driver, t, name, fn, screenshotDir);
     const fill = async (field, value) => {
       assert.equal(await book.fill(field, value), value, `${field} 回显不一致`);
     };
 
     let menu;
-    await safeStep(driver, t, '前置：返回钱包首页', () => home.ensureHome(), null);
+    await strictStep(driver, t, '前置：返回钱包首页', () => home.ensureHome(), null);
     try {
       await step('打开钱包个人抽屉或更多菜单', async () => {
         menu = await home.openMore();

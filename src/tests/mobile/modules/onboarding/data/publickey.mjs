@@ -1,7 +1,7 @@
 import { fixture, requireDisposable, testAddress } from './fixtures.mjs';
 
-export function loadPublicKeyData() {
-  requireDisposable();
+export function loadPublicKeyData(driver) {
+  requireDisposable(driver);
   // Keep the oracle independent of the app. An xpub alone does not imply Legacy.
   const expectedAddress = testAddress('EXPECTED_BTC_ADDRESS', 'Bitcoin');
   const deriveLabel = [

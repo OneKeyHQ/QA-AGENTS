@@ -6,6 +6,7 @@ import { getTestRegistry } from './test-registry.js';
 import { AndroidBatch, androidCases, plan } from './android.js';
 import { AndroidReports } from './android-reports.js';
 import { startAndroidSandbox } from './android-sandbox.js';
+import { checkMobileRun } from './mobile-scope.js';
 import { startRun, startApiRun, getApiEvidence, stopRun, resumeRun, restartRun, resetRun, getState, isRunActive, onEvent, isReadOnlySelection, type RunEvent } from './test-executor.js';
 import { createApiPlanner } from './api-plan.js';
 import { apiRevision, apiSource } from './api-source.js';
@@ -16,11 +17,8 @@ const PROJECT_ROOT = resolve(import.meta.dirname, '..', '..');
 loadDotenv({ path: join(PROJECT_ROOT, '.env') });
 const SHARED_DIR = join(PROJECT_ROOT, 'shared');
 const androidReports = new AndroidReports(join(SHARED_DIR, 'reports', 'android'));
+// The sandbox serial is authorized per Android session by AndroidBatch, not via process env.
 const sandbox = process.env.MOBILE_SANDBOX_APK ? await startAndroidSandbox(process.env.MOBILE_SANDBOX_APK) : undefined;
-if (sandbox) {
-  process.env.MOBILE_ONBOARD_DISPOSABLE = '1';
-  process.env.APPIUM_ANDROID_UDID = sandbox.serial;
-}
 const android = new AndroidBatch(undefined, androidReports, sandbox);
 const RECORDINGS_DIR = join(PROJECT_ROOT, 'midscene_run', 'recordings');
 const HTML_PATH = join(import.meta.dirname, 'index.html');
@@ -371,6 +369,7 @@ export const server = createServer(async (req, res) => {
     return;
   }
   if (url.pathname === '/api/mobile-target' && req.method === 'POST') {
+    if (isRunActive()) return reply(409, { error: '执行中不能切换移动端目标平台' });
     let body = '';
     req.on('data', (c) => (body += c));
     req.on('end', () => {
@@ -533,6 +532,11 @@ export const server = createServer(async (req, res) => {
         const ids=new Set(cases);
         if (registryCache.some(g=>g.platform==='api' && g.cases.some(c=>ids.has(c.id)))) {
           return reply(409,{error:'请从接口页预览并确认执行范围'});
+        }
+        try {
+          checkMobileRun(cases,registryCache,process.env.MOBILE_TARGET_PLATFORM==='ios'?'ios':'android',data.mobileWrites);
+        } catch (err) {
+          return reply(409,{error:err instanceof Error?err.message:String(err)});
         }
         await startRun(cases,registryCache);
       } else if (action==='resume') resumeRun();

@@ -7,16 +7,10 @@ const actions = {
   hardware: 'onboarding-connect-hardware-button',
 };
 
+// Write flows call requireDisposable(driver) first; the session grant already
+// binds platform and device. The read-only iOS smoke needs no grant.
 export class OnboardingPage extends MobilePage {
   async waitForReady() {
-    if (await this.platform() === 'android') {
-      const caps = this.driver.capabilities;
-      const selected = process.env.APPIUM_ANDROID_UDID?.trim();
-      const actual = caps.deviceUDID ?? caps['appium:deviceUDID'] ?? caps['appium:udid'];
-      if (!selected || actual !== selected) {
-        throw new Error('前置阻塞：当前会话与指定的 Android 一次性实例不匹配');
-      }
-    }
     if (await this.find('AccountSelectorTriggerBase') || await this.find('password-input')) {
       throw new Error('前置阻塞：已存在钱包或锁屏，请换用空实例');
     }

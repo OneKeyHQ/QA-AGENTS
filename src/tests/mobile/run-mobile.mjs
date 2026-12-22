@@ -17,9 +17,15 @@ export function createMobileRunner({
     const driver = await connectDriver(connectOptions);
     let failed = false;
     let skipped = false;
+    let restoreFailed = false;
     try {
       const pre = await (setup ?? defaultSetup)(driver);
       for (const tc of selected) {
+        if (restoreFailed) {
+          skipped = true;
+          console.log(`  SKIP  ${tc.id}  上一用例恢复失败，请人工恢复设备状态后重新执行`);
+          continue;
+        }
         if (pre.shouldSkip(tc.id)) {
           skipped = true;
           console.log(`  SKIP  ${tc.id}  ${tc.name}`);
@@ -29,6 +35,11 @@ export function createMobileRunner({
         const start = Date.now();
         try {
           const result = await tc.fn(driver);
+          if (result?.fatalRestore) {
+            failed = restoreFailed = true;
+            console.log(`  FAIL  ${tc.id}  恢复失败：${result.errors?.at(-1) ?? ''}`);
+            continue;
+          }
           if (result?.status === 'skipped') {
             skipped = true;
             console.log(`  SKIP  ${tc.id}  ${result.reason || tc.name}`);
@@ -39,6 +50,7 @@ export function createMobileRunner({
           console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${tc.id}  ${((Date.now() - start) / 1000).toFixed(1)}s`);
         } catch (err) {
           failed = true;
+          if (err?.fatalRestore) restoreFailed = true;
           console.log(`  FAIL  ${tc.id}  ${((Date.now() - start) / 1000).toFixed(1)}s  ${err.message}`);
         }
       }

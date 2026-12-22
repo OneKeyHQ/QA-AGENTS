@@ -73,16 +73,29 @@ export class SaveContactPage extends AddressBookPage {
       throw Error('当前非独立新增表单，拒绝覆盖已有联系人');
     }
     await this.waitForText(['添加地址', 'Add address']);
+    // Register before the tap result is known so a stop or timeout still cleans up.
+    this.#created = Object.freeze({ ...row });
     await this.tap('address-book-form-save-btn');
     await this.waitFor('address-book-safe-notification-btn', { timeout: 15000 });
-    this.#created = Object.freeze({ ...row });
     return `已返回列表，本轮测试记录 ${row.name}`;
   }
 
+  get hasCreated() {
+    return Boolean(this.#created);
+  }
+
   async removeCreated() {
-    this.requireTestDevice();
     const row = this.#created;
     if (!row) throw Error('没有本轮已保存记录，拒绝删除');
+    try {
+      return await this.#remove(row);
+    } catch (e) {
+      throw Error(`无法确认并清理本轮联系人 ${row.name}，请在测试机地址簿人工核对并删除：${e.message}`, { cause: e });
+    }
+  }
+
+  async #remove(row) {
+    this.requireTestDevice();
     await this.waitFor('address-book-safe-notification-btn');
     const unique = async key => {
       const matches = await this.driver.$$(`//*[${matchId(key, row)}]`);

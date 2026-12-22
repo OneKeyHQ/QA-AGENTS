@@ -1,6 +1,8 @@
 // node --import tsx --test scripts/android-dashboard.test.mjs
 import assert from 'node:assert/strict';
 import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import { runInContext } from 'node:vm';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -8,6 +10,8 @@ import { setImmediate as tick } from 'node:timers/promises';
 import { JSDOM } from 'jsdom';
 import { AndroidBatch, androidCases, parseDevices, plan } from '../src/dashboard/android.ts';
 import { AndroidReports, newReportId } from '../src/dashboard/android-reports.ts';
+import { checkMobileRun } from '../src/dashboard/mobile-scope.ts';
+import { getTestRegistry } from '../src/dashboard/test-registry.ts';
 import { createStepTracker, safeStep, withStepListener } from '../src/tests/mobile/helpers/components.mjs';
 
 const devices = ['A', 'B'].map(serial => ({ serial, state: 'device', disposable: false }));
@@ -190,6 +194,102 @@ test('运行中 A 掉线：标记中断、跳过后续，不转派，B 继续', 
   await batch.completion;
   assert.deepEqual(batch.state().jobs.map(j=>j.status), ['interrupted',...Array(6).fill('skipped'),...Array(3).fill('passed')]);
   assert.equal(log.filter(s=>s.startsWith('A ')).length,1);
+});
+
+test('恢复失败：停止当前设备剩余任务并提示恢复，其他设备继续', async () => {
+  const { batch, log } = harness(async job => {
+    if (job.id === 'case-0') return { status: 'failed', fatalRestore: true, errors: ['恢复并复核三项原值: 语言未恢复'] };
+    if (job.id === 'case-7') throw Object.assign(Error('恢复：退出地址簿失败'), { fatalRestore: true });
+    return passed;
+  });
+  batch.start(plan(split, devices, cases));
+  await batch.completion;
+  const { jobs } = batch.state();
+  assert.deepEqual(jobs.map(j => j.status),
+    ['failed', ...Array(6).fill('skipped'), 'failed', 'skipped', 'skipped']);
+  assert.match(jobs[0].error, /语言未恢复/);
+  assert.match(jobs[1].error, /恢复失败.*人工恢复/);
+  assert.match(jobs[8].error, /恢复失败/);
+  assert.equal(log.filter(s => s.startsWith('A ')).length, 1);
+  assert.equal(log.filter(s => s.startsWith('B ')).length, 1);
+});
+
+test('服务端：拒绝另一平台专属用例，写入类用例需匹配平台和用例的确认', async () => {
+  const groups = await getTestRegistry('mobile');
+  assert.throws(() => checkMobileRun(['IOS-ONBOARD-001'], groups, 'android', undefined), /仅适用于 iOS/);
+  assert.throws(() => checkMobileRun(['ANDROID-ADDR-002'], groups, 'ios', undefined), /仅适用于 Android/);
+  assert.doesNotThrow(() => checkMobileRun(['MOBILE-SMOKE-001'], groups, 'ios', undefined));
+  const writes = ['MOBILE-SETTINGS-004', 'MOBILE-ONBOARD-001'];
+  assert.throws(() => checkMobileRun(writes, groups, 'android', undefined), /确认/);
+  assert.throws(() => checkMobileRun(writes, groups, 'android', { platform: 'ios', cases: writes }), /确认/);
+  assert.throws(() => checkMobileRun(writes, groups, 'android', { platform: 'android', cases: writes.slice(1) }), /确认/);
+  assert.doesNotThrow(() => checkMobileRun(writes, groups, 'android', { platform: 'android', cases: writes }));
+});
+
+test('单机面板：全选只含当前平台日常用例，切换平台清理勾选，写入前确认设备及动作', async t => {
+  const groups = await getTestRegistry('mobile');
+  const html = await readFile(join(import.meta.dirname, '../src/dashboard/index.html'), 'utf8');
+  const dom = new JSDOM(html, { runScripts: 'outside-only', url: 'http://localhost:5050/' });
+  t.after(() => dom.window.close());
+  const { window } = dom;
+  const run = script => runInContext(script, dom.getInternalVMContext());
+  const posts = [], confirms = [];
+  window.alert = () => {};
+  window.confirm = message => { confirms.push(message); return true; };
+  window.setInterval = () => 0;
+  window.EventSource = class { addEventListener() {} close() {} };
+  window.fetch = async (url, options = {}) => {
+    if (options.method === 'POST') posts.push([url, JSON.parse(options.body || '{}')]);
+    const value = {
+      '/api/tests': groups, '/api/run-state': { state: 'idle' }, '/api/cdp-status': {},
+      '/api/checklists': { checklists: [] }, '/api/mobile-target': { platform: 'android' },
+    }[url] ?? { ok: true };
+    return { ok: true, json: async () => structuredClone(value) };
+  };
+  run(window.document.querySelector('script').textContent);
+  await tick();
+  run("switchPlatform('mobile')");
+  await tick();
+  const selected = () => Array.from(run('selected'));
+
+  run('toggleSelectAll()');
+  const android = selected();
+  assert.ok(android.includes('MOBILE-SMOKE-001'));
+  assert.ok(!android.some(id => id.startsWith('IOS-')));
+  for (const id of ['MOBILE-SETTINGS-004', 'MOBILE-ONBOARD-001', 'ANDROID-ADDR-002', 'ANDROID-SETTINGS-001']) {
+    assert.ok(!android.includes(id), `${id} 不应被全选`);
+  }
+  run("toggleCase('IOS-ONBOARD-001')");
+  assert.ok(!selected().includes('IOS-ONBOARD-001'));
+
+  await run("setMobileTarget('ios')");
+  assert.ok(!selected().some(id => id.startsWith('ANDROID-')));
+  run("selected.clear(); toggleCase('MOBILE-SMOKE-001'); toggleCase('MOBILE-SETTINGS-004')");
+  await run("startRun()");
+  assert.equal(confirms.length, 1);
+  assert.match(confirms[0], /iOS[\s\S]*MOBILE-SETTINGS-004：临时修改并恢复偏好设置/);
+  const [, body] = posts.find(([url]) => url === '/api/run');
+  assert.deepEqual(body.mobileWrites, { platform: 'ios', cases: ['MOBILE-SETTINGS-004'] });
+});
+
+test('临时模拟器只在本批次检测结果中标为一次性，不写入进程环境', async t => {
+  t.mock.property(process, 'env', {});
+  const { batch } = harness(async () => passed, { serial: 'B', async verify() {}, async reset() {} });
+  const listed = await batch.detect();
+  assert.deepEqual(listed.map(d => [d.serial, Boolean(d.disposable), Boolean(d.managed)]),
+    [['A', false, false], ['B', true, true]]);
+  assert.equal(process.env.MOBILE_ONBOARD_DISPOSABLE, undefined);
+  assert.equal(devices[1].disposable, false);
+});
+
+test('恢复失败不影响其他设备', async () => {
+  const { batch } = harness(async job => (job.id === 'case-0'
+    ? { status: 'passed', fatalRestore: true, steps: [] } : passed));
+  batch.start(plan(split, devices, cases));
+  await batch.completion;
+  const { jobs } = batch.state();
+  assert.equal(jobs[0].status, 'failed');
+  assert.deepEqual(jobs.slice(7).map(j => j.status), ['passed', 'passed', 'passed']);
 });
 
 test('多条写入任务每次重新连接，必须明确恢复，等待期间可终止', async () => {

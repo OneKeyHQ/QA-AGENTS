@@ -1,7 +1,7 @@
 import { requireDisposable, testAddress } from './fixtures.mjs';
 
-export function loadWatchAddressData(chain = process.env.MOBILE_ONBOARD_WATCH_CHAIN ?? 'BTC') {
-  requireDisposable();
+export function loadWatchAddressData(driver, chain = process.env.MOBILE_ONBOARD_WATCH_CHAIN ?? 'BTC') {
+  requireDisposable(driver);
   if (!['BTC', 'ETH'].includes(chain)) {
     throw new Error('前置阻塞：MOBILE_ONBOARD_WATCH_CHAIN 仅支持 BTC 或 ETH');
   }

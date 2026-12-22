@@ -1,6 +1,6 @@
 // 通用-地址簿-添加地址 §2：按选择的行实际保存，重新打开列表核对同一条记录。
 // K-555/K-558：复用地址簿导航和切链后收起键盘；不触发观察账户导入。
-import { createStepTracker, safeStep } from '../../../../helpers/components.mjs';
+import { createStepTracker, restoreStep, strictStep } from '../../../../helpers/components.mjs';
 import { createMobileRunner, runAsMain } from '../../../../run-mobile.mjs';
 import { WalletHomePage } from '../../../wallet/pages/wallet-home.mjs';
 import { loadSaveRows, SAVE_CASES } from '../data/save.mjs';
@@ -28,7 +28,7 @@ export const testCases = SAVE_CASES.map(def => ({
     const t = createStepTracker(def.id);
     const book = new SaveContactPage(driver);
     const home = new WalletHomePage(driver);
-    const step = (name, fn) => safeStep(driver, t, name, fn, null);
+    const step = (name, fn) => strictStep(driver, t, name, fn, null);
     let rows;
     await step('前置：核对写入设备、数据集及钱包首页', async () => {
       book.requireTestDevice();
@@ -52,20 +52,25 @@ export const testCases = SAVE_CASES.map(def => ({
         await step(`${key} 检查列表冲突`, () => book.assertAbsent(row));
         await step(`${key} 新增地址`, () => book.openAddForm());
         await step(`${key} 填写联系人并核对保存状态`, () => book.fillContact(row));
-        await step(`${key} 保存并返回列表`, () => book.saveNew(row));
         try {
+          await step(`${key} 保存并返回列表`, () => book.saveNew(row));
           await step(`${key} 退出后重新打开地址簿`, reopen);
           await step(`${key} 核对新记录`, async () => verifyContact(row, await book.readContact(row)));
         } finally {
-          await step(`${key} 复核完整字段并清理本轮记录`, () => book.removeCreated());
-          await step(`${key} 重进确认记录已移除`, async () => {
-            await reopen();
-            return book.assertAbsent(row);
-          });
+          if (book.hasCreated) {
+            await restoreStep(driver, t, `恢复：${key} 复核完整字段并清理本轮记录`, async () => {
+              await reopen();
+              return book.removeCreated();
+            });
+            await restoreStep(driver, t, `恢复：${key} 重进确认记录已移除`, async () => {
+              await reopen();
+              return book.assertAbsent(row);
+            });
+          }
         }
       }
     } finally {
-      await step('退出地址簿', () => book.returnToWallet(home, menu));
+      await restoreStep(driver, t, '恢复：退出地址簿', () => book.returnToWallet(home, menu));
     }
     return t.result();
   },

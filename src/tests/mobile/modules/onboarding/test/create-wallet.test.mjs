@@ -2,7 +2,7 @@
 // Account-钱包首页状态-未备份与余额态联动 §1；account-rules.md §3.1/3.4。
 // 每条需独立空实例；涉及密码和引导过渡，全流程不截图。K-134：仅核对可见控件。
 
-import { createStepTracker, safeStep } from '../../../helpers/components.mjs';
+import { createStepTracker, strictStep } from '../../../helpers/components.mjs';
 import { createMobileRunner, runAsMain } from '../../../run-mobile.mjs';
 import { OnboardingPage } from '../pages/onboarding.mjs';
 import { SetPasswordPage } from '../pages/set-password.mjs';
@@ -22,15 +22,15 @@ export const testCases = CREATE_WALLET_CASES.map((caseDef) => ({
     const result = new WalletResultPage(driver);
     let data;
 
-    await safeStep(driver, t, '前置：一次性空实例、测试密码和首次引导页', async () => {
-      data = loadCreateWalletData();
+    await strictStep(driver, t, '前置：一次性空实例、测试密码和首次引导页', async () => {
+      data = loadCreateWalletData(driver);
       return onboarding.waitForReady();
     }, null);
-    await safeStep(driver, t, '创建新钱包并选择助记词钱包', () => onboarding.startCreation(), null);
-    await safeStep(driver, t, '设置并确认测试密码', () => setup.setPassword(data.password), null);
-    await safeStep(driver, t, '核对钱包就绪并进入首页', () => onboarding.enterReadyWallet(), null);
-    await safeStep(driver, t, '核对未备份引导及操作限制', () => result.assertNewWallet(), null);
-    await safeStep(driver, t, '确认账户列表包含新建首账户', () => result.assertFirstAccount(), null);
+    await strictStep(driver, t, '创建新钱包并选择助记词钱包', () => onboarding.startCreation(), null);
+    await strictStep(driver, t, '设置并确认测试密码', () => setup.setPassword(data.password), null);
+    await strictStep(driver, t, '核对钱包就绪并进入首页', () => onboarding.enterReadyWallet(), null);
+    await strictStep(driver, t, '核对未备份引导及操作限制', () => result.assertNewWallet(), null);
+    await strictStep(driver, t, '确认账户列表包含新建首账户', () => result.assertFirstAccount(), null);
 
     return t.result();
   },

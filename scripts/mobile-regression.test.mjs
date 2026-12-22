@@ -1,7 +1,7 @@
 // Offline runner/POM contracts, not device coverage. No app session or wallet data.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createStepTracker, restoreStep, safeStep, withStepListener } from '../src/tests/mobile/helpers/components.mjs';
+import { createStepTracker, restoreStep, safeStep, strictStep, withStepListener } from '../src/tests/mobile/helpers/components.mjs';
 import { nativeView } from '../src/tests/mobile/helpers/native-view.mjs';
 import { searchFrame } from '../src/tests/mobile/modules/search/pages/universal.mjs';
 import { fixtureQueries } from '../src/tests/mobile/modules/search/data/universal.mjs';
@@ -19,13 +19,22 @@ import { loadPublicKeyData } from '../src/tests/mobile/modules/onboarding/data/p
 import { officialLinks } from '../src/tests/mobile/modules/android/settings/data/official-links.mjs';
 import { instagramLoginTarget, matchesChannel } from '../src/tests/mobile/modules/android/settings/test/official-links.test.mjs';
 import { loadSaveRows } from '../src/tests/mobile/modules/android/address-book/data/save.mjs';
-import { verifyContact } from '../src/tests/mobile/modules/android/address-book/test/save.test.mjs';
+import { testCases as saveCases, verifyContact } from '../src/tests/mobile/modules/android/address-book/test/save.test.mjs';
+import { WalletHomePage } from '../src/tests/mobile/modules/wallet/pages/wallet-home.mjs';
 import { SaveContactPage } from '../src/tests/mobile/modules/android/address-book/pages/save.mjs';
 import { SetPasswordPage } from '../src/tests/mobile/modules/onboarding/pages/set-password.mjs';
 import { WatchAccountPage } from '../src/tests/mobile/modules/onboarding/pages/watch-account.mjs';
 import { loadCreateWalletData } from '../src/tests/mobile/modules/onboarding/data/create-wallet.mjs';
 import { buildWatchAddressCases, loadWatchAddressData } from '../src/tests/mobile/modules/onboarding/data/watch-address.mjs';
 import { OfficialLinksPage } from '../src/tests/mobile/modules/android/settings/pages/official-links.mjs';
+import { grantOnboarding, requestedOnboarding } from '../src/tests/mobile/helpers/onboarding-grant.mjs';
+import { requireDisposable } from '../src/tests/mobile/modules/onboarding/data/fixtures.mjs';
+
+function granted(udid = 'emulator-5576') {
+  const driver = { sessionId: `session-${udid}` };
+  grantOnboarding(driver, { platform: 'android', udid });
+  return driver;
+}
 
 test('通用搜索：区分同名分类和标题，不能借用另一行的价格或隐藏文本', () => {
   const ids = { input: 'query', token: 'token-', article: 'article-', option: 'option' };
@@ -101,7 +110,7 @@ test('面板停止拦截业务步骤但仍可恢复原值、报告恢复失败�
   };
   const t = createStepTracker('test');
   await withStepListener(s => events.push(s), async () => {
-    await assert.rejects(safeStep({}, t, '未执行', () => assert.fail()), /abort/i);
+    await assert.rejects(strictStep({}, t, '未执行', () => assert.fail()), /abort/i);
     await restoreStep({}, t, '恢复', () => rollback(page, 'theme', 'system', before));
   }, AbortSignal.abort());
   assert.equal(events.length, 1);
@@ -114,20 +123,22 @@ test('面板停止拦截业务步骤但仍可恢复原值、报告恢复失败�
 test('两条观察地址按链独立取值，兼容原有单地址配置', t => {
   const env = { MOBILE_ONBOARD_DISPOSABLE: '1', MOBILE_ONBOARD_WATCH_ADDRESS: `1${'a'.repeat(28)}` };
   t.mock.property(process, 'env', env);
+  const driver = granted();
   assert.equal(buildWatchAddressCases().length, 1);
-  assert.equal(loadWatchAddressData().address, env.MOBILE_ONBOARD_WATCH_ADDRESS);
+  assert.equal(loadWatchAddressData(driver).address, env.MOBILE_ONBOARD_WATCH_ADDRESS);
   env.MOBILE_ONBOARD_WATCH_ADDRESS_ETH = `0x${'0'.repeat(40)}`;
   env.MOBILE_ONBOARD_WATCH_ADDRESS_BTC = `3${'a'.repeat(28)}`;
-  const data = buildWatchAddressCases().map(c => loadWatchAddressData(c.chain));
+  const data = buildWatchAddressCases().map(c => loadWatchAddressData(driver, c.chain));
   assert.deepEqual(data.map(d => d.address), [env.MOBILE_ONBOARD_WATCH_ADDRESS_BTC, env.MOBILE_ONBOARD_WATCH_ADDRESS_ETH]);
 });
 
 test('六位数字走两次 PIN 自动提交，拒绝六位字母及透传输入异常', async t => {
   const env = { MOBILE_ONBOARD_DISPOSABLE: '1', MOBILE_ONBOARD_TEST_PASSWORD: 'a'.repeat(6) };
   t.mock.property(process, 'env', env);
-  assert.throws(loadCreateWalletData);
+  const driver = granted();
+  assert.throws(() => loadCreateWalletData(driver), /TEST_PASSWORD/);
   env.MOBILE_ONBOARD_TEST_PASSWORD = '0'.repeat(6);
-  const { password } = loadCreateWalletData();
+  const { password } = loadCreateWalletData(driver);
   const page = new SetPasswordPage(phone('Android'));
   page.find = async id => id === 'password-btn' ? {} : null;
   const ids = [];
@@ -382,15 +393,87 @@ test('Android 轮询重新查找，跳过隐藏副本，未登记 ID 立即失�
   assert.equal(calls, 2);
 });
 
-test('未执行或跳过的用例不报通过，失败步骤向上抛错', async t => {
+test('未执行或跳过的用例不报通过；strictStep 失败抛错，safeStep 保持布尔契约', async t => {
   t.mock.method(console, 'log', () => {});
   const tracker = createStepTracker('unit');
   assert.equal(tracker.result().status, 'skipped');
   tracker.add('入口', 'passed', '已进入');
   tracker.skip('关键断言', '没有数据');
   assert.equal(tracker.result().status, 'skipped');
-  await assert.rejects(safeStep({}, tracker, '失败', () => { throw Error('stop'); }, null), /stop/);
+  await assert.rejects(strictStep({}, tracker, '失败', () => { throw Error('stop'); }, null), /stop/);
   assert.equal(tracker.result().status, 'failed');
+  const legacy = createStepTracker('legacy');
+  assert.equal(await safeStep({}, legacy, '旧调用方失败', () => { throw Error('boom'); }, null), false);
+  assert.equal(await safeStep({}, legacy, '旧调用方通过', () => 'ok', null), true);
+  assert.deepEqual(legacy.result().errors, ['旧调用方失败: boom']);
+  await withStepListener(() => {}, async () => {
+    await assert.rejects(safeStep({}, legacy, '停止后不执行', () => assert.fail()), /abort/i);
+  }, AbortSignal.abort());
+});
+
+test('恢复步骤失败：错误、结果和上下文均标记 fatalRestore', async t => {
+  t.mock.method(console, 'log', () => {});
+  const tracker = createStepTracker('restore');
+  const state = {};
+  const error = await withStepListener(() => {}, () =>
+    restoreStep({}, tracker, '恢复并复核三项原值', () => { throw Error('语言未恢复'); }), AbortSignal.abort(), state)
+    .catch(e => e);
+  assert.match(error.message, /语言未恢复/);
+  assert.equal(error.fatalRestore, true);
+  assert.equal(state.restoreFailed, true);
+  assert.equal(tracker.result().fatalRestore, true);
+  assert.equal(createStepTracker('clean').result().fatalRestore, undefined);
+});
+
+test('地址簿保存后点停止：仍按身份清理本轮联系人并回读；清理失败标记恢复失败', async t => {
+  t.mock.method(console, 'log', () => {});
+  t.mock.property(process, 'env', { MOBILE_ADDRESS_BOOK_UDID: 'B', MOBILE_ADDRESS_BOOK_ROWS: '55' });
+  const P = SaveContactPage.prototype;
+  let created = false;
+  let calls = [];
+  let failRemove = false;
+  let controller;
+  for (const name of ['requireTestDevice', 'openAddForm', 'fillContact', 'returnToWallet', 'openFromMore', 'assertAbsent']) {
+    t.mock.method(P, name, async () => { calls.push(name); return name; });
+  }
+  t.mock.method(WalletHomePage.prototype, 'ensureHome', async () => 'home');
+  t.mock.method(WalletHomePage.prototype, 'openMore', async () => 'menu');
+  t.mock.method(P, 'saveNew', async () => {
+    created = true;
+    calls.push('save');
+    controller.abort('用户停止执行');
+    return 'saved';
+  });
+  t.mock.getter(P, 'hasCreated', () => created);
+  t.mock.method(P, 'removeCreated', async () => {
+    calls.push('remove');
+    if (failRemove) throw Error('无法确认并清理本轮联系人，请在测试机地址簿人工核对并删除');
+    created = false;
+    return 'removed';
+  });
+  const run = async () => {
+    calls = [];
+    controller = new AbortController();
+    const state = {};
+    const error = await withStepListener(() => {}, () => saveCases[0].fn({}), controller.signal, state)
+      .catch(e => e);
+    return { error, state };
+  };
+
+  const stopped = await run();
+  assert.match(String(stopped.error?.message ?? stopped.error), /abort|停止/i);
+  assert.equal(calls.filter(c => c === 'save').length, 1);
+  assert.equal(calls.filter(c => c === 'remove').length, 1);
+  assert.equal(calls.at(-2), 'assertAbsent', '删除后需重进回读');
+  assert.equal(calls.at(-1), 'returnToWallet');
+  assert.ok(!stopped.state.restoreFailed);
+
+  failRemove = true;
+  created = false;
+  const failed = await run();
+  assert.equal(failed.state.restoreFailed, true);
+  assert.equal(failed.error.fatalRestore, true);
+  assert.equal(calls.filter(c => c === 'remove').length, 1);
 });
 
 test('首次引导写入流程未启用一次性实例时不操作设备', async t => {
@@ -407,22 +490,27 @@ test('首次引导写入流程未启用一次性实例时不操作设备', async
   }
 });
 
-test('首次引导拒绝未绑定、错连或已有钱包的 Android 会话', async t => {
-  const previous = process.env.APPIUM_ANDROID_UDID;
-  t.after(() => {
-    if (previous === undefined) delete process.env.APPIUM_ANDROID_UDID;
-    else process.env.APPIUM_ANDROID_UDID = previous;
-  });
-  const driver = phone('Android');
-  const page = new OnboardingPage(driver);
-  const query = t.mock.method(driver, '$$');
-  delete process.env.APPIUM_ANDROID_UDID;
-  await assert.rejects(page.waitForReady(), /实例不匹配/);
-  process.env.APPIUM_ANDROID_UDID = 'test-target';
-  driver.capabilities.deviceUDID = 'other-target';
-  await assert.rejects(page.waitForReady(), /实例不匹配/);
-  assert.equal(query.mock.callCount(), 0);
-  driver.capabilities.deviceUDID = 'test-target';
+test('首次引导授权按平台、设备和会话隔离，iOS 不继承 Android 配置', async t => {
+  t.mock.property(process, 'env', {});
+  const androidEnv = { MOBILE_ONBOARD_DISPOSABLE: '1', APPIUM_ANDROID_UDID: 'emulator-5576' };
+  assert.deepEqual(requestedOnboarding('android', { env: androidEnv }), { platform: 'android', udid: 'emulator-5576' });
+  assert.equal(requestedOnboarding('ios', { env: { ...androidEnv, APPIUM_IOS_UDID: 'SIM-1' } }), undefined);
+  assert.equal(requestedOnboarding('ios', { env: { MOBILE_IOS_ONBOARD_UDID: 'SIM-2', APPIUM_IOS_UDID: 'SIM-1' } }), undefined);
+  assert.deepEqual(requestedOnboarding('ios', { env: { MOBILE_IOS_ONBOARD_UDID: 'SIM-1', APPIUM_IOS_UDID: 'SIM-1' } }),
+    { platform: 'ios', udid: 'SIM-1' });
+  assert.equal(requestedOnboarding('android', { androidSession: { serial: 'A', onboarding: false }, env: androidEnv }), undefined);
+
+  const ios = { sessionId: 'ios-1' };
+  assert.throws(() => requireDisposable(ios), /MOBILE_IOS_ONBOARD_UDID/);
+  const android = granted('emulator-5576');
+  assert.doesNotThrow(() => requireDisposable(android));
+  assert.throws(() => requireDisposable({ sessionId: android.sessionId }), /未绑定一次性空实例/);
+  android.sessionId = 'next-session';
+  assert.throws(() => requireDisposable(android), /未绑定一次性空实例/);
+});
+
+test('首次引导页仍拒绝已有钱包或锁屏的实例', async () => {
+  const page = new OnboardingPage(phone('Android'));
   await assert.rejects(page.waitForReady(), /已存在钱包/);
 });
 
@@ -468,12 +556,13 @@ test('xpub 按独立预期地址识别路径，不从公钥前缀猜 Legacy', t 
   const env = { ...process.env, MOBILE_ONBOARD_DISPOSABLE: '1', APPIUM_VERBOSE: '',
     MOBILE_ONBOARD_TEST_XPUB: `xpub${'a'.repeat(107)}` };
   t.mock.property(process, 'env', env);
+  const driver = granted();
   for (const [prefix, label] of [['bc1p', 'Taproot'], ['bc1q', 'Native SegWit'], ['3', 'Nested SegWit'], ['1', 'Legacy']]) {
     env.MOBILE_ONBOARD_EXPECTED_BTC_ADDRESS = prefix + 'a'.repeat(32);
-    assert.equal(loadPublicKeyData().deriveLabel, label);
+    assert.equal(loadPublicKeyData(driver).deriveLabel, label);
   }
   env.MOBILE_ONBOARD_EXPECTED_BTC_ADDRESS = `bc1z${'a'.repeat(32)}`;
-  assert.throws(loadPublicKeyData, /派生类型/);
+  assert.throws(() => loadPublicKeyData(driver), /派生类型/);
 });
 
 test('地址簿错误提示与保存状态必须同时满足', async () => {

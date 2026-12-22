@@ -1,7 +1,7 @@
 // 设置 → 客服 / 官方渠道 / 关于 OneKey。docs/qa/rules/utility-rules.md §2
 // K-134：只认当前可见行；K-168：导入用例不会创建 Appium 会话。
 import { resolve } from 'node:path';
-import { createStepTracker, safeStep } from '../../../helpers/components.mjs';
+import { createStepTracker, strictStep } from '../../../helpers/components.mjs';
 import { createMobileRunner, runAsMain } from '../../../run-mobile.mjs';
 import { ABOUT_ROWS, CHANNELS, INFORMATION_CASES } from '../data/information.mjs';
 import { InformationPage } from '../pages/information.mjs';
@@ -16,8 +16,8 @@ export const testCases = INFORMATION_CASES.map(({ id, name, kind }) => ({
     const t = createStepTracker(id);
     const page = new InformationPage(driver);
     // 客服页面可能展示既有对话，失败也不截屏。
-    const step = (label, fn) => safeStep(driver, t, label, fn, kind === 'support' ? null : screenshotDir);
-    await safeStep(driver, t, '前置：进入设置首页', () => page.enterSettings(), null);
+    const step = (label, fn) => strictStep(driver, t, label, fn, kind === 'support' ? null : screenshotDir);
+    await strictStep(driver, t, '前置：进入设置首页', () => page.enterSettings(), null);
     try {
       if (kind === 'about') {
         await step('核对设置页底部 App 版本', async () => {
