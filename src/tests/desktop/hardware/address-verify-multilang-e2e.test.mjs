@@ -944,7 +944,8 @@ function writeChineseMarkdownReport(results, cfg) {
     '| --- | --- | --- | ---: | --- |',
   ];
 
-  const sanitizeCell = (v) => String(v || '').replace(/\s+/g, ' ').replace(/\|/g, '\\|').trim().slice(0, 220);
+  const sanitizeCell = (v) =>
+    String(v || '').replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim().slice(0, 220);
 
   for (const r of results) {
     const dur = `${((r.duration || 0) / 1000).toFixed(1)}s`;

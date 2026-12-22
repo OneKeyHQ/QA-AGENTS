@@ -1241,11 +1241,13 @@ function writeChineseMarkdownReport(results, cfg) {
     '| --- | --- | --- | ---: | --- |',
   ];
 
+  const escapeMdCell = (v) => String(v || '').replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
+
   for (const r of results) {
     const dur = `${((r.duration || 0) / 1000).toFixed(1)}s`;
     const detail = r.error
       || (r.errors?.length ? r.errors.join('；') : (r.steps?.map((s) => `${s.name}: ${s.detail || s.status}`).join(' ｜ ') || '全部步骤通过'));
-    lines.push(`| \`${r.testId}\` | ${r.name} | ${statusLabel(r.status)} | ${dur} | ${String(detail).replace(/\|/g, '\\|')} |`);
+    lines.push(`| \`${r.testId}\` | ${r.name} | ${statusLabel(r.status)} | ${dur} | ${escapeMdCell(detail)} |`);
   }
   lines.push('');
   writeFileSync(SUMMARY_MD_PATH, lines.join('\n'), 'utf-8');
