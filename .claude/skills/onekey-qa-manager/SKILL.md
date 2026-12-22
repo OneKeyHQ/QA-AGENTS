@@ -12,36 +12,23 @@ user-invocable: true
 
 ## 工作目录
 
-`/Users/chole/onekey-agent-test/`
+本文命令从当前 QA-AGENTS 仓库根目录执行。
 
 ## Phase 1: 读取失败结果
 
-读取 `shared/results/<TEST-ID>.json`：
-
-```bash
-ls /Users/chole/onekey-agent-test/shared/results/*.json
-cat /Users/chole/onekey-agent-test/shared/results/SEARCH-001.json
-```
-
-结果文件包含：
-- `status`: pass / fail / skip
-- `duration`: 耗时（ms）
-- `error`: 错误信息
-- `screenshot`: 失败截图路径（如有）
-- `timestamp`: 执行时间
+按 [Result File Format](../../../.claude/CLAUDE.md#result-file-format) 核实本批结果，结合首错、恢复读回和可用截图定位失败步骤。
 
 ## Phase 2: 根因分类
 
-分析错误信息，归入以下 5 类：
+以下特征只用于提出假设，须对照本批证据确认根因。恢复失败时停止受影响队列，单列未执行项。
 
 ### 2.1 `selector_stale` — 选择器失效
 
 **特征：**
 - `Element not found`, `No element matches selector`
 - `waiting for selector` timeout
-- `page.click: Target closed`
 
-**修复建议：** 调用 `/onekey-knowledge-builder` 更新 `shared/ui-map.json`
+**修复建议** 先排除页面未就绪和目标已关闭，再交 [Knowledge Builder](../onekey-knowledge-builder/SKILL.md) 核实定位源和运行时映射。
 
 ### 2.2 `data_missing` — 数据/状态缺失
 
@@ -65,15 +52,10 @@ cat /Users/chole/onekey-agent-test/shared/results/SEARCH-001.json
 
 **特征：**
 - `connect ECONNREFUSED` — CDP 断开
-- `Browser closed` — OneKey 崩溃
-- `Navigation timeout` — 页面未加载
+- `Browser closed` 或 `Target closed` — 浏览器或目标页面已关闭
+- `Navigation timeout` — 导航超时
 
-**修复建议：** 重启 OneKey：
-
-```bash
-pkill -f "OneKey" 2>/dev/null; sleep 2
-$ONEKEY_BIN --remote-debugging-port=9222 &
-```
+**修复建议** 核实首错时的实例、连接和页面状态，说明复验条件，不自动重启或重试。
 
 ### 2.5 `timing` — 时序问题
 
@@ -82,7 +64,7 @@ $ONEKEY_BIN --remote-debugging-port=9222 &
 - `Element is not visible` 但截图显示正在加载
 - 动画/过渡期间点击
 
-**修复建议：** 在操作前添加 `await sleep(ms)` 或 `page.waitForSelector()`
+**修复建议** 核对元素可见、可交互或加载结束等就绪信号及超时条件，避免固定等待。
 
 ## Phase 3: 输出诊断
 
@@ -97,10 +79,10 @@ $ONEKEY_BIN --remote-debugging-port=9222 &
       "rootCause": "selector_stale",
       "confidence": "high",
       "evidence": "Error: Element [data-testid='old-search-input'] not found",
-      "recommendation": "Update ui-map: old-search-input → search-input",
+      "recommendation": "请 Knowledge Builder 核实搜索框定位",
       "suggestedFix": {
-        "file": "shared/ui-map.json",
-        "action": "update selector for search-input"
+        "file": "shared/locators/perps.json",
+        "action": "检查能否复用 perps.selector.search_input"
       }
     }
   ]
@@ -109,11 +91,10 @@ $ONEKEY_BIN --remote-debugging-port=9222 &
 
 ## Phase 4: 实时 DOM 对比（可选）
 
-如果需要对比预期 vs 实际，通过 CDP 探测：
+仅在本批已授权实机、已确认目标且需要补证时，通过 CDP 只读核对。离线诊断跳过此步。
 
 ```javascript
-import { connectCDP } from '../helpers/index.mjs';
-const { page } = await connectCDP();
+// 复用本批已核实的 page，断连时停止探测。
 
 // 检查失败的选择器是否还存在
 const exists = await page.evaluate((sel) => {
@@ -138,25 +119,8 @@ const alternatives = await page.evaluate(() => {
 - **NEVER** 重新执行测试 — 那是 Runner 的职责
 - **NEVER** 猜测根因 — 必须基于错误信息和证据
 
-## 诊断流程图
-
-```
-读取 results/*.json
-    ↓
-错误信息匹配分类
-    ↓
-[selector_stale] → 推荐 Knowledge Builder
-[data_missing]   → 推荐更新 preconditions
-[assertion_logic] → 提供代码修改建议
-[environment]     → 推荐重启
-[timing]          → 推荐加 wait
-    ↓
-写入 diagnosis.json
-```
-
 ## 关键路径
 
-- Results: `shared/results/<TEST-ID>.json`
 - Diagnosis output: `shared/diagnosis.json`
 - UI Map (只读): `shared/ui-map.json`
 - Test scripts (只读): `src/tests/**/*.test.mjs`

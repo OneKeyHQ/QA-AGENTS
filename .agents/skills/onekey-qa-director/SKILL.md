@@ -12,7 +12,7 @@ user-invocable: true
 
 ## 工作目录
 
-`/Users/chole/onekey-agent-test/`
+本文命令从当前 QA-AGENTS 仓库根目录执行。
 
 ## 先路由任务，再准备环境
 
@@ -22,36 +22,20 @@ user-invocable: true
 
 ## Phase 1: 环境准备
 
-### 1.1 检查 CDP 连接
+### 1.1 核对执行平台
 
-```bash
-curl -s http://127.0.0.1:9222/json/version
-```
-
-- **已响应** → 继续
-- **无响应** → 先杀残留进程再重启：
-
-```bash
-pkill -f "OneKey" 2>/dev/null; sleep 2
-$ONEKEY_BIN --remote-debugging-port=9222 &
-sleep 5
-curl -s http://127.0.0.1:9222/json/version
-```
+仅常规实机任务按[执行前分组与诊断](../../../docs/qa/rules/code-review-and-ui-regression.md#b3-执行前按副作用分组)核对平台、安装包和适用的本批账户与授权。按 `.claude/CLAUDE.md` 的平台规则准备目标。移动端确认设备和 `MOBILE_TARGET_PLATFORM`，走 Appium 和 POM，跳过 CDP 和 `runPreconditions(page, …)`。其他常规 UI 核对 CDP 页面身份与就绪状态。运行中断连保留首错，不自动重启或重试。身份不符或恢复失败立即停止受影响队列。
 
 ### 1.2 检查 Dashboard
 
-Dashboard 在 http://localhost:5050。如果需要启动：
-
-```bash
-cd /Users/chole/onekey-agent-test && npx tsx src/dashboard/server.ts &
-```
+仅选择面板时按 [QATest 的面板步骤](../onekey-qatest/SKILL.md#打开面板) 检查服务。仅预览面板跳过实机准备和后续执行。
 
 ## Phase 2: 前置条件检查
 
-测试执行前，通过 `runPreconditions(page, testIds)` 检查数据依赖。
+移动端按模块的设备和页面前置检查。以下示例用于 Desktop，通过 `runPreconditions(page, testIds)` 检查数据依赖。
 
 ```javascript
-import { runPreconditions } from '../helpers/preconditions.mjs';
+import { runPreconditions } from './src/tests/helpers/preconditions.mjs';
 const pre = await runPreconditions(page, ['SEARCH-001', 'SEARCH-002']);
 if (!pre.canRun) { /* 中止并报告缺失条件 */ }
 ```
@@ -75,29 +59,22 @@ curl -X POST http://localhost:5050/api/run \
 
 ```bash
 # 运行整个模块
-node /Users/chole/onekey-agent-test/src/tests/run.mjs perps
+node src/tests/run.mjs desktop/perps
 
 # 运行单个测试文件
-node /Users/chole/onekey-agent-test/src/tests/perps/token-search.test.mjs
+node src/tests/desktop/perps/token-search.test.mjs
 
-# 列出所有可用测试
-node /Users/chole/onekey-agent-test/src/tests/run.mjs
+# 离线列出 Desktop 模块
+node src/tests/run.mjs
 ```
 
 ### 测试模块契约
 
-每个 `.test.mjs` 文件必须导出：
-- `testCases[]` — `{ id, name, fn }` 数组，`fn(page)` 接收单个 page 参数
-- `setup(page)` — 执行前置条件 + 导航
-- `run()` — CLI 入口，自动连接 CDP 并执行所有用例
+按 `.claude/CLAUDE.md` 的 Test Module Contract 和 Mobile Test Module Contract 区分浏览器页面 `fn(page)` 与移动端 `fn(driver)`。上述 CLI 示例仅适用于 Desktop。
 
 ## Phase 4: 结果汇总
 
-执行完毕后，读取 `shared/results/<TEST-ID>.json` 文件：
-
-```bash
-ls /Users/chole/onekey-agent-test/shared/results/*.json
-```
+常规脚本按 [Result File Format](../../../.claude/CLAUDE.md#result-file-format) 汇总本批用例，单列受阻和未执行项。
 
 汇总格式：
 
@@ -117,17 +94,16 @@ ls /Users/chole/onekey-agent-test/shared/results/*.json
 
 1. 调用 `/onekey-qa-manager` 分析失败结果
 2. 根据诊断分类决定下一步：
-   - `selector_stale` → 调用 `/onekey-knowledge-builder` 更新 ui-map
-   - `data_missing` → 更新 `shared/preconditions.json`
+   - `selector_stale` → 交 `/onekey-knowledge-builder` 核实并维护对应定位源
+   - `data_missing` → 核对缺失数据，需改前置规则时交 Knowledge Builder
    - `assertion_logic` → 提示用户修改测试代码
-   - `environment` → 重启 OneKey 重试
-   - `timing` → 建议加 wait/sleep
+   - `environment` → 保留首错并核实环境，不自动重启或重试
+   - `timing` → 核对可观察的就绪状态与超时条件
 
 ## 绝不做
 
 - **NEVER** 用 `open` 命令启动 OneKey（用完整路径直接执行）
 - **NEVER** 启动第二个 OneKey 实例（先检查 CDP 是否已响应）
-- **NEVER** 引用 `src/runner/index.mjs`（已废弃）
 - **NEVER** 改变窗口大小（不调用 `page.setViewportSize()`）
 - **NEVER** 跳过前置条件检查
 
@@ -135,8 +111,7 @@ ls /Users/chole/onekey-agent-test/shared/results/*.json
 
 - OneKey: `$ONEKEY_BIN`（env 可配，默认 TF 包路径）
 - CDP: `http://127.0.0.1:9222`
-- Tests: `src/tests/{cosmos,perps,wallet,referral,settings}/*.test.mjs`
-- Results: `shared/results/<TEST-ID>.json`
+- UI 用例见 `src/tests/<platform>/`，移动端见 `src/tests/mobile/modules/`
 - Preconditions: `shared/preconditions.json`
 - Dashboard: `src/dashboard/server.ts` (port 5050)
-- CLI Runner: `src/tests/run.mjs`
+- Desktop CLI 见 `src/tests/run.mjs`

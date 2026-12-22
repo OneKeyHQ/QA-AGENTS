@@ -43,11 +43,10 @@ user-invocable: true
 
 ### 1.1 探测当前 DOM
 
-通过 CDP 连接实时分析页面 DOM：
+先按 1.3 核对已有定位。仅本批已授权实机且目标已确认时，才通过 CDP 补查 DOM。离线维护不连接，缺现场证据标待验证。
 
 ```javascript
-import { connectCDP } from '../helpers/index.mjs';
-const { page } = await connectCDP();
+// 复用本批已核实的 page，断连时停止探测。
 
 // 查找目标元素的当前选择器
 const result = await page.evaluate(() => {
@@ -88,11 +87,10 @@ const result = await page.evaluate(() => {
 ### 1.3 更新流程
 
 1. 读取 `shared/diagnosis.json` 获取失败的选择器
-2. 优先检查 `shared/ui-semantic-map.json` 与 `shared/generated/app-monorepo-testid-index.json` 是否已有可复用公共定位
-3. 若无可复用项，再通过 CDP 连接探测当前 DOM，找到正确选择器
-4. 公共语义元素更新 `shared/locators/<module>.json` 并运行 `node scripts/build-locator-map.mjs`；执行层需要落地时再同步 `shared/ui-map.json`
-5. 如果测试脚本硬编码了选择器，同步更新脚本
-6. 验证：用新选择器在 CDP 中执行确认匹配
+2. 依次核对语义映射、同步索引和运行时映射，已有定位优先复用，缺证据按 1.1 处理。
+3. 按 `.claude/CLAUDE.md`「Locator 维护流程」在 `shared/locators/<module>.json` 维护公共定位并重建，禁止直接编辑生成物。
+4. 仅需执行层同步时按 1.2 更新 `shared/ui-map.json`。脚本若硬编码了旧选择器，改用已登记的定位。
+5. 获准实机验证后核实目标唯一匹配，再更新验证日期。
 
 ## 任务 2: 前置条件维护
 
@@ -140,8 +138,7 @@ const result = await page.evaluate(() => {
 
 - 修改测试代码的业务逻辑（只改选择器）
 - 写入不属于自己的文件（如 `results/`, `diagnosis.json`）
-- 使用未经验证的选择器（必须 CDP 实测）
-- 引用 `src/runner/index.mjs`（已废弃）
+- 将未经 CDP 实测的定位当作已验证选择器使用
 
 ## 关键路径
 

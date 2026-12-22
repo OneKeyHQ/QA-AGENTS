@@ -5,12 +5,9 @@
 #   ./tx.sh <合约地址> <原始整数>   用你自己的值（原始金额=最小单位整数）
 #   ./tx.sh 0xdac17f958d2ee523a2206206994597c13d831ec7 5000000   # USDT → 5
 # 终端打印「是否内置 / decimals / 原始 / 换算」，并弹出交易页 GUI（鼠标=触摸，可点 Overview/Details）。
-SIM="$HOME/workspace/codex-workspace/firmware-pro2-sim"
+SIM="${0:A:h}"
 cd "$SIM" || { echo "找不到 sim 目录"; exit 1; }
 REG="src/token_registry.inc"
-
-pkill -f 'build/onekey-sim' 2>/dev/null
-sleep 0.3
 
 if [[ -n "$1" && -n "$2" ]]; then
   addr="$1"; raw="$2"
