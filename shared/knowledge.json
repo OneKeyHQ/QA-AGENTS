@@ -1,22 +1,14 @@
 {
-  "version": "2.4.3",
-  "lastUpdated": "2026-12-17",
-  "scenarios": {
-    "mobile-appium": {
-      "description": "手机端原生导航、等待、断言及恢复",
-      "applicable_to": ["Android UiAutomator2", "iOS XCUITest", "移动端 Dashboard"],
-      "required_knowledge": ["K-553", "K-554"],
-      "common_pitfalls": ["K-168", "K-555", "K-556", "K-557", "K-558", "K-559", "K-560", "K-561", "K-562", "K-563", "K-564", "K-565", "K-566", "K-567", "K-568", "K-569", "K-570", "K-571", "K-572", "K-573"]
-    }
-  },
+  "version": "2.5.18",
+  "lastUpdated": "2026-12-22",
   "categoryIndex": {
     "_description": "按类别索引，AI 先看这里快速定位相关条目，不用扫全文",
-    "locator": "K-001,K-017,K-047,K-048,K-050,K-051,K-059,K-072,K-074,K-101,K-106,K-111,K-113,K-115,K-130,K-134,K-141,K-142,K-146,K-164,K-170,K-183,K-186,K-190,K-191,K-213,K-217,K-223 — DOM定位/选择器/testid陷阱,K-233,K-235,K-244,K-245,K-258,K-262, K-297,K-300,K-322,K-361",
-    "quirk": "K-002,K-003,K-004,K-005,K-011,K-012,K-013,K-014,K-015,K-016,K-018,K-021,K-022,K-023,K-024,K-025,K-026,K-027,K-028,K-029,K-031,K-033,K-034,K-035,K-036,K-037,K-039,K-040,K-041,K-042,K-043,K-044,K-045,K-046,K-049,K-052,K-053,K-054,K-055,K-060,K-065,K-066,K-079,K-129,K-131,K-137,K-138,K-139,K-140,K-162,K-163,K-165,K-169,K-171,K-172,K-173,K-188,K-189,K-195,K-215,K-224 — OneKey/Electron/React行为异常,K-255,K-305,K-542,K-545,K-552",
-    "process": "K-006,K-007,K-032,K-038,K-058,K-061,K-062,K-063,K-068,K-069,K-071,K-073,K-076,K-077,K-078,K-082,K-083,K-086,K-092,K-096,K-097,K-104,K-119,K-121,K-122,K-123,K-124,K-125,K-126,K-127,K-128,K-136,K-143,K-145,K-148,K-157,K-158,K-167,K-168,K-175,K-187,K-192,K-197,K-198,K-199,K-200,K-202,K-203,K-204,K-206,K-207,K-208,K-210,K-214,K-220,K-221,K-222 — 工作流/前置条件/状态恢复,K-231,K-234,K-236,K-238,K-240,K-241,K-242,K-249,K-251,K-252,K-254,K-256, K-296,K-299,K-334,K-341,K-366,K-398,K-409,K-422,K-423,K-425,K-427,K-428,K-429,K-430,K-431,K-436,K-437,K-438,K-440,K-441,K-444,K-439,K-442,K-445,K-446,K-447,K-449,K-450,K-451,K-452,K-453,K-454,K-455,K-456,K-457,K-443,K-458,K-459,K-460,K-461,K-464,K-465,K-468,K-469,K-470,K-471,K-472,K-473,K-474,K-475,K-476,K-480,K-485,K-488,K-489,K-492,K-493,K-496,K-497,K-499,K-500,K-501,K-502,K-503,K-506,K-507,K-508,K-510,K-511,K-512,K-518,K-521,K-523,K-525,K-528,K-529,K-531,K-536,K-538,K-539,K-541,K-544,K-546,K-549,K-550,K-551",
-    "assertion": "K-008,K-020,K-030,K-056,K-057,K-064,K-067,K-075,K-080,K-084,K-085,K-087,K-088,K-089,K-090,K-091,K-093,K-094,K-095,K-105,K-120,K-132,K-133,K-135,K-147,K-150,K-151,K-152,K-153,K-154,K-155,K-156,K-159,K-160,K-161,K-177,K-178,K-180,K-181,K-182,K-184,K-185,K-193,K-196,K-205,K-209,K-211,K-212,K-216,K-219,K-225,K-228,K-229,K-230 — 断言策略/校验方法,K-237,K-246,K-247,K-248,K-250,K-253,K-259,K-263,K-264,K-265,K-298,K-301,K-302,K-303,K-319,K-321,K-333,K-335,K-336,K-337,K-338,K-339,K-340,K-342,K-343,K-344,K-345,K-346,K-347,K-348,K-349,K-350,K-351,K-352,K-353,K-354,K-355,K-356,K-357,K-358,K-359,K-360,K-362,K-363,K-364,K-365,K-367,K-368,K-369,K-370,K-371,K-372,K-373,K-374,K-375,K-376,K-377,K-378,K-379, K-380, K-381, K-382, K-383, K-384, K-385, K-386, K-387,K-388, K-389, K-390, K-391, K-392, K-393, K-394,K-395,K-396,K-397,K-399,K-400,K-401,K-402,K-403,K-405,K-407,K-408,K-418,K-420,K-421,K-424,K-426,K-432,K-433,K-434,K-435,K-239,K-448,K-462,K-463,K-466,K-467,K-479,K-481,K-482,K-483,K-484,K-486,K-487,K-490,K-491,K-494,K-495,K-498,K-505,K-509,K-513,K-516,K-517,K-519,K-522,K-526,K-527,K-534,K-535,K-477,K-478,K-530,K-532,K-533,K-537,K-543,K-548",
-    "recording": "K-009,K-010,K-019,K-098,K-099,K-100,K-102,K-103,K-108,K-109,K-116,K-117,K-118 — 录制器相关,K-419",
-    "timing": "K-107,K-110,K-112,K-114,K-144,K-149,K-166,K-174,K-176,K-179,K-201,K-218,K-226,K-227 — 时序/异步/页面状态切换,K-232,K-243,K-257,K-266,K-267, K-268,K-269,K-304,K-318,K-320,K-404,K-406,K-417,K-504,K-514,K-515,K-520,K-524,K-540,K-547"
+    "locator": "K-001,K-017,K-047,K-048,K-050,K-051,K-059,K-072,K-074,K-101,K-106,K-111,K-113,K-115,K-130,K-134,K-141,K-142,K-146,K-164,K-170,K-183,K-186,K-190,K-191,K-194,K-213,K-217,K-223,K-233,K-235,K-244,K-245,K-258,K-262,K-272,K-276,K-281,K-282,K-285,K-286,K-292,K-293,K-297,K-300,K-306,K-314,K-322,K-328,K-361,K-414,K-554,K-557,K-560,K-576,K-595,K-598,K-600,K-601,K-603,K-604,K-610,K-611,K-613,K-614,K-616,K-641,K-642,K-644,K-647,K-650,K-652,K-655,K-657,K-658",
+    "quirk": "K-002,K-003,K-004,K-005,K-011,K-012,K-013,K-014,K-015,K-016,K-018,K-021,K-022,K-023,K-024,K-025,K-026,K-027,K-028,K-029,K-031,K-033,K-034,K-035,K-036,K-037,K-039,K-040,K-041,K-042,K-043,K-044,K-045,K-046,K-049,K-052,K-053,K-054,K-055,K-060,K-065,K-066,K-079,K-129,K-131,K-137,K-138,K-139,K-140,K-162,K-163,K-165,K-169,K-171,K-172,K-173,K-188,K-189,K-195,K-215,K-224,K-255,K-305,K-542,K-545,K-552,K-561,K-570,K-618",
+    "process": "K-006,K-007,K-032,K-038,K-058,K-061,K-062,K-063,K-068,K-069,K-071,K-073,K-076,K-077,K-078,K-082,K-083,K-086,K-092,K-096,K-097,K-104,K-119,K-121,K-122,K-123,K-124,K-125,K-126,K-127,K-128,K-136,K-143,K-145,K-148,K-157,K-158,K-167,K-168,K-175,K-187,K-192,K-197,K-198,K-199,K-200,K-202,K-203,K-204,K-206,K-207,K-208,K-210,K-214,K-220,K-221,K-222,K-231,K-234,K-236,K-238,K-240,K-241,K-242,K-249,K-251,K-252,K-254,K-256,K-260,K-296,K-299,K-307,K-313,K-325,K-326,K-329,K-334,K-341,K-366,K-398,K-409,K-410,K-422,K-423,K-425,K-427,K-428,K-429,K-430,K-431,K-436,K-437,K-438,K-439,K-440,K-441,K-442,K-443,K-444,K-445,K-446,K-447,K-449,K-450,K-451,K-452,K-453,K-454,K-455,K-456,K-457,K-458,K-459,K-460,K-461,K-464,K-465,K-468,K-469,K-470,K-471,K-472,K-473,K-474,K-475,K-476,K-480,K-485,K-488,K-489,K-492,K-493,K-496,K-497,K-499,K-500,K-501,K-502,K-503,K-506,K-507,K-508,K-510,K-511,K-512,K-518,K-521,K-523,K-525,K-528,K-529,K-531,K-536,K-538,K-539,K-541,K-544,K-546,K-549,K-550,K-551,K-556,K-558,K-564,K-569,K-571,K-585,K-586,K-587,K-588,K-596,K-599,K-605,K-609,K-612,K-617,K-621,K-623,K-624,K-649,K-653,K-656,K-659",
+    "assertion": "K-008,K-020,K-030,K-056,K-057,K-064,K-067,K-075,K-080,K-084,K-085,K-087,K-088,K-089,K-090,K-091,K-093,K-094,K-095,K-105,K-120,K-132,K-133,K-135,K-147,K-150,K-151,K-152,K-153,K-154,K-155,K-156,K-159,K-160,K-161,K-177,K-178,K-180,K-181,K-182,K-184,K-185,K-193,K-196,K-205,K-209,K-211,K-212,K-216,K-219,K-225,K-228,K-229,K-230,K-237,K-239,K-246,K-247,K-248,K-250,K-253,K-259,K-261,K-263,K-264,K-265,K-271,K-273,K-274,K-277,K-278,K-280,K-283,K-284,K-287,K-288,K-290,K-291,K-294,K-295,K-298,K-301,K-302,K-303,K-308,K-309,K-310,K-311,K-312,K-316,K-317,K-319,K-321,K-324,K-327,K-330,K-331,K-332,K-333,K-335,K-336,K-337,K-338,K-339,K-340,K-342,K-343,K-344,K-345,K-346,K-347,K-348,K-349,K-350,K-351,K-352,K-353,K-354,K-355,K-356,K-357,K-358,K-359,K-360,K-362,K-363,K-364,K-365,K-367,K-368,K-369,K-370,K-371,K-372,K-373,K-374,K-375,K-376,K-377,K-378,K-379,K-380,K-381,K-382,K-383,K-384,K-385,K-386,K-387,K-388,K-389,K-390,K-391,K-392,K-393,K-394,K-395,K-396,K-397,K-399,K-400,K-401,K-402,K-403,K-405,K-407,K-408,K-411,K-412,K-413,K-416,K-418,K-420,K-421,K-424,K-426,K-432,K-433,K-434,K-435,K-448,K-462,K-463,K-466,K-467,K-477,K-478,K-479,K-481,K-482,K-483,K-484,K-486,K-487,K-490,K-491,K-494,K-495,K-498,K-505,K-509,K-513,K-516,K-517,K-519,K-522,K-526,K-527,K-530,K-532,K-533,K-534,K-535,K-537,K-543,K-548,K-559,K-565,K-567,K-568,K-572,K-573,K-575,K-577,K-579,K-581,K-582,K-583,K-584,K-589,K-590,K-591,K-592,K-597,K-607,K-608,K-615,K-619,K-620,K-625,K-626,K-627,K-628,K-629,K-630,K-631,K-632,K-633,K-634,K-635,K-636,K-637,K-638,K-639,K-643,K-646,K-648,K-654,K-660",
+    "recording": "K-009,K-010,K-019,K-098,K-099,K-100,K-102,K-103,K-108,K-109,K-116,K-117,K-118,K-419,K-622",
+    "timing": "K-107,K-110,K-112,K-114,K-144,K-149,K-166,K-174,K-176,K-179,K-201,K-218,K-226,K-227,K-232,K-243,K-257,K-266,K-267,K-268,K-269,K-270,K-275,K-279,K-289,K-304,K-315,K-318,K-320,K-323,K-404,K-406,K-415,K-417,K-504,K-514,K-515,K-520,K-524,K-540,K-547,K-553,K-555,K-562,K-563,K-566,K-574,K-578,K-580,K-593,K-594,K-602,K-606,K-640,K-645,K-651"
   },
   "patterns": [
     {
@@ -31,8 +23,8 @@
       "id": "K-002",
       "category": "quirk",
       "platform": "desktop",
-      "pattern": "Sidebar home click blocked by modal overlay",
-      "details": "When APP-Modal-Screen is visible, [data-testid=home] click fails silently. Use page.evaluate() JS click to bypass.",
+      "pattern": "侧栏 home 被 APP-Modal-Screen 遮挡时先处理当前弹窗",
+      "details": "桌面端有前台弹窗时，点击底层 home 可能无效。确认可关闭当前弹窗后按流程返回或取消，等遮罩和弹层退出，再点击可见侧栏并核对钱包首页。遇到锁屏、签名或交易确认时保留当前状态并按已授权流程处理，不用 JS 点击穿透。",
       "confidence": 0.92
     },
     {
@@ -55,8 +47,8 @@
       "id": "K-005",
       "category": "quirk",
       "platform": "desktop",
-      "pattern": "Modal scope required for element search",
-      "details": "Always restrict element search to [data-testid=APP-Modal-Screen] when modal is open. Elements behind modal (wallet home) have matching text and are clickable but wrong.",
+      "pattern": "按活动弹窗限定搜索范围，区分 portal 与底层同名元素",
+      "details": "桌面弹窗打开时，钱包首页可能仍有匹配文本。先定位当前可交互的 APP-Modal-Screen，排除隐藏副本（K-134）。网络选择器等 portal 在弹窗外渲染时，按 K-050 核实所属浮层和目标。禁止穿透遮罩操作底层。",
       "confidence": 0.95
     },
     {
@@ -135,8 +127,8 @@
       "id": "K-015",
       "category": "quirk",
       "platform": "desktop",
-      "pattern": "投资组合模式下网络选择器 UI 完全不同",
-      "details": "单网络模式有 data-testid='account-network-trigger-button' 和 'account-network-trigger-button-text'。投资组合模式下这两个 testid 都不存在，取而代之的是链图标群和 '+N' 文字。切换时需要找 '+N' 的 span 来点击。2026-06-04 实跑补充：从单网络触发器打开的网络弹窗默认停在“网络/最近使用”页，`chain-selector-all-networks-toggle-all-btn` 是隐藏副本；必须先点击顶部“投资组合”tab，才会显示全选/取消全选按钮和完成按钮。完成后的首页可能不展示“全部网络/投资组合”文案，断言应看结构：单网络 trigger 消失、顶部出现 `+N`、DeFi/NFT/History tab 可见。getCurrentNetworkMode 需要兼容两种模式。",
+      "pattern": "Wallet 单网络与所有网络的选择器结构不同",
+      "details": "单网络检查 account-network-trigger-button 与名称；所有网络（旧称投资组合）可能只显示链图标和 +N。先打开当前可见选择器，切到「所有网络」后操作可见的全选与完成按钮，避开隐藏副本。返回首页检查单网络入口消失、链图标和资产页签等组合信号。见 K-185。",
       "confidence": 0.95
     },
     {
@@ -247,8 +239,8 @@
       "id": "K-029",
       "category": "quirk",
       "platform": "desktop",
-      "pattern": "TV 重置布局后需刷新页面才能完全清除指标残留",
-      "details": "点击 TV 工具栏的「重置布局」按钮后，非默认指标（如 MA）的标签可能短暂残留在 DOM 中。仅 sleep 等待不可靠。最稳定做法：重置后立即 page.reload() 再 waitForTVReady()，确保 webview 完全重载。然后用轮询检查指标标签是否只剩 Volume。",
+      "pattern": "TradingView 重置布局区分即时结果与刷新后的指标",
+      "details": "TradingView 重置布局后等待指标稳定并核对默认 Volume。若场景要求刷新，按 K-083 等待重新进入图表就绪后再核对。保留刷新前异常，不能用刷新消除残留后宣称立即重置通过。",
       "confidence": 0.95
     },
     {
@@ -263,16 +255,16 @@
       "id": "K-031",
       "category": "quirk",
       "platform": "desktop",
-      "pattern": "ovelay-popover overlay 会拦截所有 Playwright locator.click",
-      "details": "当有 popover 打开时，[data-testid='ovelay-popover'] 作为全屏透明 backdrop 拦截所有点击。Playwright locator.click 会报 'ovelay-popover intercepts pointer events' 超时。解决：操作前先 dismissOverlays(page) 或 dismissPopover(page)，或者用 page.evaluate 内部 JS click 绕过。注意 app 中 testid 拼写是 'ovelay'（少一个 r），不是 'overlay'。",
+      "pattern": "ovelay-popover 遮罩可拦截 Playwright locator.click",
+      "details": "遇到 intercepts pointer events 时先确认顶层浮层身份。普通 popover 可按当前流程调用 dismissPopover 或 dismissOverlays 并等遮罩消失，再重新定位目标。真实 testid 拼写为 ovelay-popover，见 shared/locators/global.json。不要对被挡住的底层控件执行 JS 点击。",
       "confidence": 0.97
     },
     {
       "id": "K-032",
       "category": "process",
       "platform": "desktop",
-      "pattern": "侧栏 tab 无 data-testid，只能用文本匹配",
-      "details": "侧栏导航的 9 个 tab（钱包/市场/交易/合约/DeFi/推荐/浏览器/设备/菜单）均无 data-testid。文本 tab 用 [data-testid='Desktop-AppSideBar-Content-Container'] >> text=市场 定位。设备 tab 无文字，用 svg[data-sentry-component='SvgPhone'] 定位。菜单 tab 用 svg[data-sentry-component='SvgDotGrid']。当前 app 语言为中文时，primary selector 应用中文文本。",
+      "pattern": "桌面端侧栏优先用已登记的 testid，旧版文字和图标只作回退",
+      "details": "旧版曾依赖 Desktop-AppSideBar-Content-Container 内的文字、SvgPhone 或 SvgDotGrid。K-183 的 TF 实测及 shared/locators/global.json 已有 sidebar 定位，先按 UI 语义查对应 data-testid，例如市场 market、合约 perp、DeFi earn。仅在确认目标版本缺少对应 testid 时才在可见侧栏内按当前语言或图标定位，并核对导航结果。",
       "confidence": 0.96
     },
     {
@@ -303,16 +295,16 @@
       "id": "K-036",
       "category": "quirk",
       "platform": "desktop",
-      "pattern": "Perps 交易对选择器搜索只在当前 tab 内生效",
-      "details": "交易对选择器 popover 有多个 tab（自选/永续合约/加密货币/股票/贵金属等），搜索只在当前选中的 tab 内匹配。switchPair 前必须先点击「永续合约」tab，否则搜索 BTC/ETH 等可能找不到结果。",
+      "pattern": "Perps 交易对选择器先区分资产类型与永续子分类",
+      "details": "switchPair 前选择目标主 Tab，自选只查已收藏资产，现货与永续分开。有关键词时匹配当前资产类型，不再按股票、加密货币等永续子分类二次过滤。清空后恢复当前子分类。旧的“只搜当前子分类”口径已由 OK-60844 修正，见 docs/qa/rules/perps-rules.md §2.8 和 K-239。",
       "confidence": 0.97
     },
     {
       "id": "K-037",
       "category": "quirk",
       "platform": "desktop",
-      "pattern": "测试中不要重启 app，用页面刷新代替",
-      "details": "在 Dashboard 执行器中重启 OneKey app 会导致 CDP 连接断开，后续所有用例无法执行（connectOverCDP timeout）。跨会话持久化验证改用 page.reload() + reloadAndWait()，效果等同但不断连。只有真正需要验证冷启动场景时才手动重启。",
+      "pattern": "Desktop 区分页面刷新与应用冷启动",
+      "details": "Dashboard 队列中重启应用会断开 CDP 并影响后续用例。刷新只证明当前文档重载。需要冷启动时单独安排，按指定平台重新连接原目标，未执行则标未验证。",
       "confidence": 0.98
     },
     {
@@ -423,8 +415,8 @@
       "id": "K-051",
       "category": "locator",
       "platform": "desktop",
-      "pattern": "网络搜索结果多个时的选择策略",
-      "details": "搜索网络时可能返回多条结果（如搜 'Cronos' 返回 Cronos 和 Cronos POS Chain；搜 'Ethereum' 返回多个 Ethereum 系）。正确策略：按优先级匹配 - ①完全匹配（text === keyLower，大小写忽略）②前缀匹配 ③后缀匹配 ④首条兜底。实现：遍历所有 div[data-testid^='select-item-']（height>=40, width>=100），按优先级选坐标点击。",
+      "pattern": "网络搜索结果多个时，按网络身份核实目标",
+      "details": "Cronos 与 Cronos POS Chain、多个 Ethereum 系网络可能同时命中。先核实当前选择器内可见的精确名称与网络标识，选中后回读目标网络。前缀、后缀或首条结果只能用于查找候选，无法唯一识别时停止，不能用相似网络继续转账。",
       "confidence": 0.98
     },
     {
@@ -503,16 +495,16 @@
       "id": "K-061",
       "category": "process",
       "platform": "desktop",
-      "pattern": "Dashboard 修改脚本后必须强制重启清端口",
-      "details": "修改 .test.mjs 后仅 pkill 可能留下 EADDRINUSE。标准重启：lsof -ti:5050 | xargs kill -9 → sleep 1 → npx tsx src/dashboard/server.ts。浏览器也需要 Cmd+Shift+R 强刷（避免 SSE 缓存旧状态）。",
+      "pattern": "Dashboard 脚本更新后先确认服务身份和队列状态，再重启核验",
+      "details": "编辑 .test.mjs 或其依赖后，按 K-249 先检查 /api/run-state，确认队列空闲及本仓库 Dashboard server 的进程身份。只重启目标服务，待旧实例退出后按项目入口启动。遇到 EADDRINUSE 先核实 5050 监听者，不按端口批量终止进程。核对 /api/tests 和浏览器界面，排除 SSE 视图残留。/api/restart 重启的是测试队列。",
       "confidence": 0.98
     },
     {
       "id": "K-062",
       "category": "process",
       "platform": "desktop",
-      "pattern": "Cursor vs Claude Code 工作流差异",
-      "details": "Cursor 没有 Skill 工具无法强制执行工作流，即使 .cursorrules 写了规则也是建议性的。Claude Code 的 Skill 系统（如 onekey-record-from-file）能强制 Phase 1→4 流程不跳过。要让 Cursor 接近 Claude Code 效果：①每次对话开头 @ 引用 Skill 文件 + knowledge.json + ui-semantic-map.json ②在 .cursorrules 写入详细 Phase 流程（而非简略描述）。PostToolUse hook 可用于规则双写提醒（Edit/Write 到 .cursorrules 或 .claude/CLAUDE.md 时自动提醒同步）。",
+      "pattern": "跨 AI 共享工作流要核对实际加载入口",
+      "details": "仓库的 AGENTS.md 与 .cursorrules 链接到 .claude/CLAUDE.md，只改真源。同名 Skill 分别检查 .agents/skills、.claude/skills 和已有 .cursor/rules 入口的正文与触发条件。可发现、检索命中和本批实际采用分别核实，不能仅凭文件存在推断各端都已执行。",
       "confidence": 0.9
     },
     {
@@ -543,8 +535,8 @@
       "id": "K-066",
       "category": "quirk",
       "platform": "desktop",
-      "pattern": "React 输入框搜索前清空用 select+Backspace，不用 fill('')",
-      "details": "连续搜索时，`fill('')` 对 React 输入框可能不触发 onChange，残留上次输入内容，导致下次搜索混入旧值（如上次搜 'Cronos POS Chain'，下次搜 'Cosmos' 实际变成 'Cronos POS ChainCosmos'）。可靠做法：page.evaluate(() => { el.focus(); el.select(); }) + page.keyboard.press('Backspace') 强制清空。或者用 Meta+A 选中再 Backspace（注意 Electron 下 Meta+A 可能触发全局快捷键，不如 el.select() 稳定）。",
+      "pattern": "React 搜索框清空用 select 和 Backspace，确认旧值已消失",
+      "details": "连续输入 Cronos POS Chain 和 Cosmos 时，fill('') 可能未触发 onChange，后续查询串会拼到旧值末尾。先聚焦当前可见输入框，用 input.select() 选中后发送真实 Backspace，确认控件已清空再 pressSequentially。Electron 中 Meta+A 可能触发全局快捷键。参见 src/tests/helpers/market-search.mjs 的 setSearchValueStrict。",
       "confidence": 0.95
     },
     {
@@ -567,8 +559,8 @@
       "id": "K-069",
       "category": "process",
       "platform": "desktop",
-      "pattern": "每次修复 bug 后的沉淀纪律",
-      "details": "修复任何非显 bug 后必须在同一轮对话内完成：①追加 K-NNN 到 shared/knowledge.json（不要堆到最后批量写）②如涉及规则/约定，同步更新 .claude/CLAUDE.md 和 .cursorrules 两处（规则双写）③如涉及用例文档的数据（网络名/地址/分组），同步更新 docs/qa/testcases/ 下的 .md 文件④git commit 前执行 git diff shared/knowledge.json，本次改了 bug 但 knowledge.json 无变更 = 漏沉淀，补上再提交。不等用户说「沉淀一下」才做。",
+      "pattern": "修复后当轮查重并复用现行经验",
+      "details": "按 docs/qa/rules/qa-workflow-rules.md 的经验检索与回写流程，先查相关场景和关键词，核对当前版本的适用范围。同一原因和处理复用现行编号，在报告或回复注明应用位置。只有新证据或结论变化才修订同条，独立问题再分配新编号。交给 Knowledge Builder 核对索引、引用和脱敏。检查实际证据，不能要求每次都产生知识库 diff。",
       "confidence": 0.98
     },
     {
@@ -584,15 +576,16 @@
       "category": "locator",
       "platform": "desktop",
       "pattern": "Portfolio 入口与钱包顶栏余额位置重叠 — 必须限定 y > 50",
-      "details": "Perps 页面的 Portfolio 入口（显示 $xx.xx）在 y~60-100 的位置。但钱包顶栏也有余额显示（y~18，如 $21.92）。openPortfolioPopup 的 evaluate 选择器必须加 r.y > 50（或 r.y >= 50）过滤掉顶栏，否则会误点到钱包余额导致 IN_PAGE_TAB_CONTAINER 不出现。",
-      "confidence": 0.95
+      "details": "已合并至 K-255。保留旧编号和标题供检索。",
+      "confidence": 0.95,
+      "superseded_by": "K-255"
     },
     {
       "id": "K-073",
       "category": "process",
       "platform": "desktop",
-      "pattern": "破坏性测试步骤（清空收藏/删除数据）后必须恢复，或下一个用例开头检查并自愈",
-      "details": "PERPS-003 Step 4 清空所有收藏后，PERPS-004 预期顶部栏 ≥3 个代币 → 全部 FAIL。解决：①破坏性步骤后添加恢复逻辑（如点击'添加到自选'）②下一个用例开头检查状态，为空则主动触发推荐列表恢复。后者更健壮因为恢复逻辑可能静默失败。同理适用于搜索残留 — 切 tab 前先 clearSearch()。",
+      "pattern": "清理收藏前先保存原集合，恢复失败停止队列",
+      "details": "用户允许变更时，先快照本次账户的准确收藏身份与顺序。结束或中断时在 finally 恢复并独立回读；恢复失败停止队列。推荐列表和下一条用例的初始化都不能恢复原集合。不可还原的删除操作不要用于准备样本。见 K-219、K-246。",
       "confidence": 0.95
     },
     {
@@ -631,8 +624,8 @@
       "id": "K-078",
       "category": "process",
       "platform": "desktop",
-      "pattern": "Portfolio 测试直接用有资产的观察账户，不切 HD 钱包",
-      "details": "Perps Portfolio 测试的主账户改用「高胜率」观察钱包（0x0aac...，有 Perps 持仓），不再切换到 HD 钱包 'ran' 下的 Account #1。好处：①观察钱包通过地址唯一标识，不受重命名影响 ②少一次钱包切换 + 账户搜索 ③高胜率本身有完整的持仓/PnL 数据，适合 Portfolio 全场景测试。空账户也用观察钱包（0xb308...）。三个观察地址在 WATCH_ADDRESSES 常量维护。",
+      "pattern": "Perps 投资组合的观察账户仅用于已确认的只读验证",
+      "details": "Perps Portfolio 只读场景使用本批已确认、能提供目标数据的观察账户，核对地址和当前账户。无样本则标明未覆盖，不替换指定账户。观察模式无法证明签名、下单或资金动作。见 K-387、K-398、K-400。",
       "confidence": 0.95
     },
     {
@@ -655,16 +648,16 @@
       "id": "K-082",
       "category": "process",
       "platform": "desktop",
-      "pattern": "Perps 搜索前必须先切到正确 tab（如永续合约），并清空残留搜索",
-      "details": "Perps 搜索相关测试必须：①每个 testCase 开头 goToPerps() 确保在合约页 ②搜索前 clickTab('永续合约') 确保在正确子 tab（搜索在不同 tab 下结果不同，如搜「比特」在永续合约有 BTC，在股票无结果）③搜索完或下一个测试前 clearSearch() 清空搜索框（残留内容会影响后续的收藏/Tab 操作）。",
+      "pattern": "Perps 单独执行搜索用例时准备主 Tab 并清除上一场残留",
+      "details": "每个独立用例用 goToPerps() 建立前置，按目标资产类型选择主 Tab，例如 clickTab('永续合约')。完成后或下一条独立用例开始前用 clearSearch() 清除残留。若验证同次带词切换则保留关键词，验证清空后恢复永续子分类。原来“股票子分类下搜比特无结果”的假设不再适用，见 K-239。",
       "confidence": 0.98
     },
     {
       "id": "K-083",
       "category": "process",
       "platform": "desktop",
-      "pattern": "TV webview 持久化测试用 Tab 切换替代 page.reload",
-      "details": "验证 TV 图表的指标/收藏/画图/周期持久化时，page.reload() 在 Electron 下导致 webview 完全重载 + canvas 重建，状态经常丢失。改用 sidebar Tab 切换（Perps → DeFi → Perps）：webview 只隐藏不销毁，localStorage 稳定，回来时状态完整，速度快 2-3x，更贴近真实用户行为。",
+      "pattern": "Perps TradingView 持久化要区分切 Tab、刷新和冷启动",
+      "details": "切 Tab 后返回只验证同会话留存。涉及刷新持久化时，用 src/tests/shared/perps/runtime.mjs 的 reloadPerps 等待文档重载、解锁、导航及图表就绪，分别核对周期、指标和绘图。状态丢失或加载失败须保留证据。冷启动按 K-037 独立验证。",
       "confidence": 0.98
     },
     {
@@ -744,7 +737,7 @@
       "category": "assertion",
       "platform": "all",
       "pattern": "最近转账数据源：API vs 本地历史，互不回退；0 金额双端都过滤",
-      "details": "发送页「最近转账」的两条路径是**独立的、不回退**的：① **API 路径**：indexer 支持链（EVM 七条 / UTXO BTC/LTC/DOGE/BCH / Tron）走 `transfer-recipient` 接口，服务端过滤合约交互 + scam + 中心化 Swap + Failed/Dropped + **0 金额**；② **本地历史路径**：非 indexer 链（Aptos / Sui / Cardano / Solana 当前阶段）走本地存储，客户端过滤合约交互 + **0 金额** + 账户隔离。**0 金额两条路径都过滤**（v2.8 更正），『转给自己』仍允许展示。API 返回空不回退本地历史；本地历史也不向上查 API。生成用例时不要写「API 没数据时回退到本地历史」或「API 路径 0 金额允许展示」——都是错的。源规则：`docs/qa/requirements/Wallet-最近转账.md` §2.1+§2.3（v2.8）。",
+      "details": "发送页「最近转账」按链分发。EVM 七条、BTC / LTC / DOGE / BCH、Tron、Solana 查询 transfer-recipient，接口为空直接显示空态。Aptos / Sui / Cardano 等未接入链只查当前账户本地历史，两条路径不互相回退。两端都过滤零金额、合约交互，允许转给自己。按需求，服务端还应过滤合约地址、诈骗、中心化 Swap 和失败或已丢弃记录。客户端 useRecentRecipientsData.ts 会在生成最近列表前过滤 isContract 或 isScam 标记为 true 的条目，须独立检查原始 API 返回与 UI 结果。依据 docs/qa/requirements/Wallet-最近转账.md §2.1、§2.3（v2.9）和 docs/qa/rules/wallet-rules.md §5.0。测试环境 2026-12-14 的 Solana 接口返回 supported=true。 2026-12-14 测试环境 EVM 同一响应的 20 条经 app-monorepo 428cbae14a 的过滤函数回放剩 17 条。比较截图时还应核对账户、环境、请求参数和取数时间。 按 2026-12-14 用户确认的接口巡检口径，最近转账收款人 isContract=true 不单独判失败，其余地址、网络、交易与风险标记逐行核验。",
       "confidence": 0.97
     },
     {
@@ -760,39 +753,39 @@
       "category": "assertion",
       "platform": "all",
       "pattern": "Swap /swap/v1/quote 命中 provider 不等于有效报价，必须排除 errorMessage",
-      "details": "`/swap/v1/quote` 响应的 `data` 数组会为**所有在档渠道**都返回一个条目（每个条目都有 `info.provider`），其中不支持本次询价的渠道会携带 `errorMessage: \"没有支持的报价结果\"`，但 `info.provider` 字段照样正常填充。Apifox 断言写 `data.some(x => x.info.provider.toLowerCase().includes('jupiter'))` 会**假阳性通过**——条目存在但报价无效。正确写法：`data.find(...)` 定位到对应 provider 条目后，**必须再校验** ① `errorMessage` 为空/undefined/null；② 存在 `toAmount`/`fromAmount` 等报价金额字段。Panora 模板也有同样问题，按需同步修复。该规则适用于所有渠道（Jupiter/Panora/0x/1inch/OKX/Cow/Near/Houdini/Exodus/Changelly 等）的 Apifox quote 用例。源：`docs/skills/apifox-testcase-generator/output/Swap-Jupiter-全网络全类型-Apifox-TestCases.json` 2026-04-20 修复。",
+      "details": "Jupiter 的 /swap/v1/quote 曾返回带 info.provider 且 errorMessage 非空的条目，只断言渠道存在会误判通过。按 docs/qa/rules/swap-rules.md「Apifox 渠道询价跳过口径」查目标 provider、错误与有效报价金额。上游无报价、目标未命中或返回渠道错误时记 SKIP 并停建。参数、变量等脚本错误，或报价有效却缺必需 quoteResultCtx 时记 failed。SSE 渠道按各自接口解析。此条用于成功集，主动构造的参数负例另见 K-608。 每日 Swap 全量以执行面板实际注册的 testCases[].fn() 为唯一依据。请求、断言和跳过条件均跟随原面板，不自动改动 Swap，不把其他场景的校验追加到面板。曾经额外加上的交易对、金额和报价唯一性检查会改变面板结果。历史记录只反映当轮执行版本，不能据此重判。离线对照见 scripts/qa/api-swap-panel.test.mjs。",
       "confidence": 0.98
     },
     {
       "id": "K-096",
       "category": "process",
       "platform": "all",
-      "pattern": "RocketX 渠道接入：provider=SwapRocketX，同链 + 跨链，构建依赖 quoteResultCtx",
-      "details": "新渠道 RocketX 接入约束（用于生成 Swap 用例）：① provider 标识统一为 `SwapRocketX`；② 同链 + 跨链均覆盖，分别写在 `2026-04-20_Swap-RocketX渠道同链测试.md` / `2026-04-20_Swap-RocketX渠道跨链测试.md`，对齐 Houdini 两份模板；③ 构建接口 `POST /swap/v1/build-tx` **依赖 `quoteResultCtx`**，每条用例必须按 `quote → 提取 RocketX quoteResultCtx → build-tx` 闭环执行，不允许直接 build（与 Exodus / CowSwap / 1inch Fusion / LiFi / Changelly / ChangeHero 同组）；④ 断言失败口径：`data` 未命中 `SwapRocketX` / 命中但携带 `errorMessage` / 命中但无 `quoteResultCtx`，任意一条都判定 failed，失败时输出 `providers=` 与 `rocketxQuote=` 便于定位；⑤ 目前 `app-monorepo` 的 `x` 分支未检索到 `SwapRocketX` 相关常量（`packages/shared/types/swap/SwapProvider.constants.ts` 仅枚举了 `Swap1inchFusion`），支持网络清单采用占位「EVM 七条 + Solana + BTC」，正式清单确认后必须先更新 `docs/qa/rules/swap-rules.md` 的 RocketX 网络节点，再回填用例中的具体场景。详见 `docs/qa/rules/swap-rules.md` 2026-04-20 变更记录。",
+      "pattern": "RocketX 同链与跨链构建需使用本次 SSE 报价的 quoteResultCtx",
+      "details": "按 docs/qa/rules/swap-rules.md 的 RocketX 节和已确认网络清单选择路由，旧 EVM 七条加 Solana、BTC 的占位范围已废弃。解析 /swap/v1/quote/events 的目标 SwapRocketX 条目，核实金额与错误后才向 /swap/v1/build-tx 传本次上下文。Apifox 询价无有效报价或上游瞬态按渠道规则记 SKIP 并停建，不能算通过。报价有效但缺必需 quoteResultCtx、请求参数或变量错误则记 failed。记录脱敏的 providers、rocketxQuote 诊断。构建可能返回换汇单，按渠道契约核对 data.tx、orderId 或 result。Apifox 成功集参数见 K-128。",
       "confidence": 0.9
     },
     {
       "id": "K-097",
       "category": "process",
       "platform": "all",
-      "pattern": "用例头部元数据 + 预期结果列禁用词（从 Houdini 模板复制时易遗漏）",
-      "details": "基于 Houdini 模板 (`docs/qa/testcases/cases/swap/2026-03-30_Swap-Houdini*.md`) 复制生成新渠道用例时，两类问题高频出现、会被 `/onekey-qa-review` Phase 4 block：① 头部元数据只保留了 `> 生成时间：...` 一行合并引用块，缺独立的 `> 规则文档：...` / `> 测试端：...` / `## 前置条件`（SKILL 4.2.1 要求三项全部必填）；② 预期结果列（表格第 4 列）残留 Houdini 模板里的「成功」/「尝试」等禁用词（SKILL 4.3）。**标准头部模板**（新建用例直接套用）：```\\n# <标题>\\n\\n> 生成时间：YYYY-MM-DD\\n> 规则文档：`docs/qa/rules/<module>-rules.md`\\n> 需求文档：（如有，否则声明引用规则文档）\\n> 测试端：iOS / Android / Desktop / Extension / Web\\n> 关联文档 / 参考模板：...\\n\\n## 前置条件\\n1. ...（≤5 行）\\n```。**禁用词改写口径**（预期结果列）：`成功 → build-tx 返回非空 data.tx / 状态可更新为 Success / Failed`、`报价成功 → 报价返回，命中 <provider> 条目且含 <字段>`、`提交成功 → 生成 Pending 历史记录`、`尝试 → 按此顺序依次降级回退`、UI 枚举值「已成功 / 已失败」建议改写为「按『执行机制』定义的状态流转至终态」（或用反引号标识为产品枚举值）；场景列（第 2 列）/ 操作步骤列（第 3 列）中的「成功」属于可观测前置条件，不判 block。2026-04-22 RocketX 两份用例一次性命中 23 处（6 处头部 + 17 处禁用词），已批量修复并沉淀入此条。",
+      "pattern": "复制手动模板时要复核头部、适用端与断言",
+      "details": "从 Houdini 复制到新渠道时曾遗漏规则文档、测试端和前置条件。按 onekey-qa-review §4.1、§4.3 和 docs/qa/qa-rules.md §7 核对来源路径与平台，公共前置不超过 5 行，单场景数据留在对应行。预期写可观察数值、状态或变化。已核实的 UI 原文如「兑换成功」可保留，笼统的「交易成功」仍须补充判据。",
       "confidence": 0.95
     },
     {
       "id": "K-098",
       "category": "recording",
       "platform": "android",
-      "pattern": "Android recorder 重启时必须先 pkill `adb getevent` 子进程，否则僵尸进程抢事件流导致新 recorder 收不到 tap",
-      "details": "`src/tests/android/recorder.mjs` 启动时 spawn `adb -s <udid> shell getevent -lt` 子进程监听触摸事件。kill 父 node 进程时**子 adb getevent 不会跟着死**（detached）。下一次启动 recorder 会再 spawn 一个新 getevent，同一台设备的事件被旧/新 getevent 竞争分发——新 recorder 经常 0 个 tap 捕获。**正确重启序列**：`pkill -f \"adb.*getevent\"; sleep 1; pkill -f \"tests/android/recorder.mjs\"; sleep 1; node src/tests/android/recorder.mjs`。验证方法：`pgrep -fa \"getevent\"` 启动后应只有 1 个（父进程是当前 recorder PID）。后续可在 recorder.mjs 的 SIGINT handler 加 `monitor.kill('SIGKILL')` + 主动杀子 adb，但目前还没做。2026-05-11 切 doubao 模型时连续重启 3 次累积 4 个僵尸 getevent，新 recorder 8 个 tap 全标 unknown（实际是事件根本没到 AI 调用层）。",
+      "pattern": "旧 Android recorder 重启后收不到 tap 时核对本设备 getevent 进程",
+      "details": "2026-05-11 旧 adb 录制器重启后曾遗留多个同设备 getevent 监听，导致新会话没有触摸事件。先按设备与父进程核对归属，仅处理本会话残留，验证当前监听与事件计数，不全局结束 adb 进程。src/tests/android/recorder.mjs 已在 f8ae44946a 移除，此记录只用于排查旧版，当前 Appium 用例不依赖它。",
       "confidence": 0.95
     },
     {
       "id": "K-099",
       "category": "recording",
       "platform": "android",
-      "pattern": "`adb kill-server` 会静默杀死 recorder 的 getevent 子进程，HTTP server 还在跑但触摸事件捕获已死",
-      "details": "Recorder 在 `startTouchMonitor()` 里 `spawn(ADB, ['-s', DEVICE_ID, 'shell', 'getevent', '-lt'])` 启动一个 adb 子进程持续监听触摸事件。**`adb kill-server` 会杀掉所有 adb 客户端连接**（不只是 daemon），包括 recorder spawn 出来的 getevent shell。child process 退出但 recorder.mjs **没有监控 child exit 也没有重连逻辑**——结果：①HTTP server (端口 3212) 继续 LISTEN，浏览器看着像在录制；②session.json 永远停在 eventCount=0；③用户点屏幕完全没反应。**诊断方法**：`pgrep -P <recorder_pid> -a` 若输出为空说明 getevent 子进程已死。**修复**：重启 recorder（`pkill -f tests/android/recorder.mjs && node src/tests/android/recorder.mjs`）。**预防**：调试 adb 时优先用 `adb reconnect` 或针对单个设备 `adb -s <udid> reconnect`，不要 `adb kill-server`；如必须 kill-server，**记得重启 recorder**。2026-05-11 排查录制问题时 `adb kill-server + start-server` 后 recorder 14377 永久失聋，浪费了 5 分钟才发现。",
+      "pattern": "旧 Android recorder 的 HTTP 服务可用不代表 getevent 仍在捕获触摸",
+      "details": "旧录制器在 adb kill-server 后可能失去监听子进程，3212 端口仍在监听但 session.json 的 eventCount 停在 0。核对本设备和录制会话的子进程与实际事件增量，区分监听中断和 K-098 的重复监听问题。仅在使用该旧版时恢复受影响的录制会话，避免影响其他设备。该入口已于 f8ae44946a 移除。",
       "confidence": 0.98
     },
     {
@@ -839,32 +832,32 @@
       "id": "K-105",
       "category": "assertion",
       "platform": "all",
-      "pattern": "Lista DeFi 预估年收益公式：USDT(USD) = (原生APY − 业绩费) × 认购价值；LISTA(USD) = LISTA奖励 APY × 认购价值（不扣业绩费）",
-      "details": "💡 推荐用简化版 K-130：sum(USD) ≈ APY × USD。本条拆分公式仍正确，作为 P1 深入验证。\n\nLista 简单赚币产品的预估年收益拆分：\n\n①USDT 部分(USD) = (原生 APY − 业绩费率) × 认购价值(USD)\n②LISTA 奖励(USD) = LISTA APY × 认购价值(USD)，**LISTA 奖励不扣业绩费**\n③综合 APY = 原生 APY + LISTA APY − 业绩费 ≈ 1.79% 之类\n④页面同时显示代币数量 = USD 收益 / 该代币当前价格（带四舍五入）\n⑤业绩费规则：利润的 10%（OneKey 5% + 金库管理者 5%），仅对利润收，不收本金（小金额测试时业绩费 ≈ 0）\n\n断言写法：从 APY 弹窗读 native/lista/perfFee 三个百分比值，从输入框附近读 USD 价值，套公式计算预期，允许误差 ±$0.01 或 5% 相对误差。\n\n触发场景：编写 / 维护 DeFi Lista 用例时使用；其他渠道的公式不同（Kamino / Pendle 等需各自验证）。",
+      "pattern": "Lista 预估年收益分别核对 USDT、LISTA 与综合 APY",
+      "details": "仅适用于 Lista 简单赚币。按 docs/qa/rules/defi-rules.md §4.2–4.4，USDT 收益为原生 APY 扣除业绩费率后乘认购美元价值，LISTA 奖励按 LISTA APY 乘认购美元价值，不扣业绩费。弹窗费用若已显示负号，按带符号数相加，避免重复扣减。业绩费只收利润的 10%（OneKey、金库管理者各 5%）。各币数量按对应币价换算。简化核对可比较两行 USD 合计与综合 APY × 认购美元价值，参考 src/tests/desktop/defi/lista-usdt.test.mjs 的 DEFI-LISTA-003。仅测算不提交，按场景区分展示误差和分项验证，不套用到其他渠道。",
       "confidence": 1
     },
     {
       "id": "K-106",
       "category": "locator",
       "platform": "desktop",
-      "pattern": "DeFi 渠道详情页关键 testid：APY icon 是 svg 兄弟；`testid=page-footer-confirm` 在「授权 → 确认 → 确认」中复用三次；`testid=ovelay-popover` 关闭收益组成弹窗",
-      "details": "⚠️ 历史记录入口的猜测（`redemption-history-btn`）是错的，正确 testid 见 K-126。\n\nDeFi 渠道详情页（如 Lista USDT）的稳定 testid：\n\n- `data-testid=\"page-footer-confirm\"`: 底部主操作按钮。同一容器在不同阶段文本不同（授权 / 确认 / 赎回），但 testid 不变 — 因此「授权 → 签名确认 → 认购交易确认」三次点击都用同一 selector，要靠轮询等待按钮文本/状态变化来区分。\n- `data-testid=\"ovelay-popover\"`: 收益组成弹窗、说明类弹窗的遮罩层，点击关闭。\n- `data-testid=\"nav-header-back\"` / `nav-header-close`: 返回 / 关闭子页面。\n- `data-testid=\"select-item-subtitle-...\"`: 列表项（历史记录里 Lista 条目用这个）。\n- `data-testid=\"APP-Modal-Screen\"`: 持仓「管理」面板（认购/赎回 tab 容器）。\n- 顶部综合 APY 旁的 icon 没有 testid，需通过「找包含 'XX% APY' 的元素 → 同 parent 下首个 svg」定位。\n- 认购输入框：`input[placeholder=\"0\"]` 是稳定的选择器（注意页面可能有多个隐藏的此类 input，需取可见的）。\n\n触发场景：编写 DeFi 渠道流程脚本时。",
+      "pattern": "DeFi Lista 详情页的 APY 弹窗、授权确认与历史入口按当前区域定位",
+      "details": "历史记录入口使用 shared/locators/defi.json 的 defi.staking-has-content-btn，存在多个实例时限定当前 Lista 详情页右上角和可见文案，参考 src/tests/desktop/defi/lista-usdt.test.mjs。APY 图标可从百分比文本同级 svg 定位，收益组成弹层用 ovelay-popover 关闭。认购输入框只取当前可见的 placeholder=0 控件。page-footer-confirm 在授权、签名确认和认购确认可能复用，按本次文案、按钮状态与弹层转换逐步辨认，不按固定次数点击。APP-Modal-Screen 用于持仓管理，select-item-subtitle-* 可辅助找列表项，nav-header-back 或 nav-header-close 返回子页。",
       "confidence": 0.9
     },
     {
       "id": "K-107",
       "category": "timing",
       "platform": "all",
-      "pattern": "DeFi 质押/赎回交易：提交立即返回成功，但历史记录列表更新延迟最长 60 秒，必须轮询",
-      "details": "用户实测：质押/赎回的两步签名（授权 + 认购，或单步赎回）按钮点击后立即返回成功状态。但要在「历史记录」入口的列表中看到对应条目，最长需要约 60 秒（链上确认 + 后端索引 + 前端轮询周期）。\n\n断言写法：进入历史记录后，用轮询循环（每 2 秒查一次，超时 60 秒），匹配条件「列表项文本同时包含 'Lista' 和质押金额字符串（如 '0.001'）」。\n\n触发场景：所有 DeFi 渠道质押/赎回后验证历史记录条目时；其他链上交易（Swap、Transfer）也建议用类似轮询模式。",
+      "pattern": "Lista 提交结果与历史列表更新分别验证，列表有 60 秒时限",
+      "details": "按 docs/qa/rules/defi-rules.md §4.5，Lista 质押提交后历史列表可能延迟，按约定起点有界轮询至 60 秒。按本次账户、协议、资产、方向和交易标识排除旧记录，同协议同金额不足以证明匹配。超时如实记录并按 K-619 核查原交易，不改判或重发。其他渠道按各自时限。",
       "confidence": 1
     },
     {
       "id": "K-108",
       "category": "recording",
       "platform": "desktop",
-      "pattern": "Monitor UI 打开报 ERR_CONNECTION_REFUSED 时，优先检查 listen.mjs 进程是否已退出，而不是怀疑 localhost 地址",
-      "details": "本次重录 Market favorite 时，浏览器访问 http://localhost:3210 直接报 ERR_CONNECTION_REFUSED。排查结果：3210 端口无 LISTEN，recorder 进程已退出；不是浏览器缓存，也不是 localhost 填错。/tmp/recorder.log 仍可能只保留旧的启动 banner，容易误判为 recorder 还活着。标准诊断顺序：1) `lsof -iTCP:3210 -sTCP:LISTEN -n -P` 确认端口是否在监听；2) 若无监听，再 `pkill -f \"src/recorder/listen.mjs\"` 后重启 `nohup node src/recorder/listen.mjs >/tmp/recorder.log 2>&1 &`；3) 用 `curl http://127.0.0.1:3210` 验证返回 HTML。触发场景：桌面端录制 Monitor UI 打不开时。",
+      "pattern": "桌面端 Monitor UI 报 ERR_CONNECTION_REFUSED 先核对录制进程与监听端口",
+      "details": "src/recorder/listen.mjs 的 Monitor UI 使用 3210。检查监听者和录制日志，确认是服务退出、端口冲突还是仅 CDP 断开。服务仍在且只是断连时使用 Reconnect。仅在确认目标服务已退出且本次需要录制时按项目流程启动，再核对监控页面和事件接收状态，不批量清理其他会话。",
       "confidence": 0.97
     },
     {
@@ -887,8 +880,8 @@
       "id": "K-111",
       "category": "locator",
       "platform": "desktop",
-      "pattern": "Market 搜索入口不总是弹 `APP-Modal-Screen`，有时直接走 header inline search；不要把 `nav-header-search` 限死在 modal 下",
-      "details": "本次修 `MARKET-FAV-004/007` 时，失败日志显示 `input[data-testid=\"nav-header-search\"]` 存在，但 Playwright 试图点 modal 里的隐藏 input 导致 30s 超时。实际页面上搜索可能是两种形态：①传统 `APP-Modal-Screen` 搜索弹层；②顶部 header inline search，输入框可见但不在 modal 内。稳定做法：定位所有可见 `input[data-testid=\"nav-header-search\"]`，取最后一个可见节点，用原生 value setter + input/change 事件注入内容，而不是依赖 locator.click() 的 actionability。触发场景：Market 搜索相关脚本、收藏/搜索用例。",
+      "pattern": "Market 搜索需区分弹层与 header inline search 两种可见输入框",
+      "details": "MARKET-FAV-004/007 曾因选中隐藏的 nav-header-search 等待 30 秒超时。先确认当前搜索形态，弹层模式在可见 APP-Modal-Screen 内找输入框，顶栏模式限定当前可见 header，避免命中后台副本。旧的 nativeInputValueSetter 加 input/change 事件可能未触发受控组件，改按 K-194 真实按键输入并核对查询已生效，不能把停在最近搜索页判作无结果。",
       "confidence": 0.98
     },
     {
@@ -928,23 +921,25 @@
       "category": "recording",
       "platform": "desktop",
       "pattern": "Market 右上角网络选择器点击容易被录成 IMG/market-page，需沿 composedPath 提升到按钮级节点",
-      "details": "用户实际点击了 Market 页面右上角的网络选择器，但旧版 recorder 只读取 event.target 或最近的 data-testid 父节点，结果把链图标点击记录成 `IMG market-page`，丢失真实语义。修复策略：点击录制优先沿 `event.composedPath()` 查找非泛容器 testid，再回退到 button / role=button / aria-haspopup 等可点击祖先，避免被 `market-page` 这类页面容器吞掉。已知关联稳定 testid：`market-render-trigger-btn`。",
-      "confidence": 0.98
+      "details": "已合并至 K-118。保留旧编号和标题供检索。",
+      "confidence": 0.98,
+      "superseded_by": "K-118"
     },
     {
       "id": "K-117",
       "category": "recording",
       "platform": "desktop",
       "pattern": "某些 Market 区域点击事件的 target 会直接落在整页容器，需要用 elementFromPoint(x,y) 反查真实落点",
-      "details": "继续排查 Market 首页右上角网络选择器录制时发现，即使 recorder 已沿 composedPath 提升祖先，事件对象里的 `target` 仍可能直接是 `market-page` 整页容器，导致所有点击都塌缩成同一个大 DIV。更稳的策略是：在 click 事件里先用 `document.elementFromPoint(event.clientX, event.clientY)` 反查点击坐标下的真实 DOM，再结合 composedPath / button / aria-haspopup 祖先提升，最后再回退到事件 target。触发场景：Market 页右上角时间周期、网络选择器、图标按钮等代理点击区域。",
-      "confidence": 0.98
+      "details": "已合并至 K-118。保留旧编号和标题供检索。",
+      "confidence": 0.98,
+      "superseded_by": "K-118"
     },
     {
       "id": "K-118",
       "category": "recording",
       "platform": "desktop",
-      "pattern": "如果 click 事件触发时页面已重绘，需在 pointerdown 阶段预采样真实点击元素",
-      "details": "继续验证 Market 首页右上角网络选择器时，发现即使 click 阶段增加了 `elementFromPoint(x,y)`，最终仍可能只拿到 `market-page` 容器。说明页面在 click 触发前就已重绘或把真实元素替换掉。更稳的 recorder 策略是：在 `pointerdown` 捕获阶段先用同一套提升逻辑保存候选元素与坐标，随后 click 事件若坐标偏差很小，优先复用 pointerdown 捕获到的元素。触发场景：点击后立即弹层/重绘的图标按钮、网络选择器、时间周期切换器。",
+      "pattern": "Market 图标录制须在 pointerdown 预取目标，结合坐标和事件路径识别按钮",
+      "details": "录制 Market 右上角网络选择器、周期或弹层图标时，event.target 可能是 IMG 或 market-page，click 时页面可能已重绘。src/recorder/listen.mjs 的 pickRecordedClickElement 在 pointerdown 捕获候选元素和坐标。click 时若节点仍连接且横纵偏移各不超过 12px，优先复用。否则用 elementFromPoint 反查，结合 composedPath 和目标节点，优先取排除 market-page、home-page、swap-content-container 后的具体 data-testid，再找 button、role=button 或 aria-haspopup 祖先。核对实际录制目标，例如 market-render-trigger-btn，不能只记录整页容器。",
       "confidence": 0.98
     },
     {
@@ -992,23 +987,25 @@
       "category": "process",
       "platform": "api",
       "pattern": "RocketX Solana -> SUI 询价需走 quote/events + SUI mainnet native token + 硬件钱包参数",
-      "details": "用户提供的成功 curl 显示 RocketX 的 Solana -> SUI 成功请求为 `/swap/v1/quote/events`（SSE，accept=text/event-stream），`fromNetworkId=sol--101`、`toNetworkId=sui--mainnet`、`toTokenAddress=0x2::sui::SUI`、`fromTokenAmount=10`、`walletDeviceType=pro`、`incognito=true`，且请求头 `X-Onekey-Wallet-Type=hw`。本地 RocketX Apifox 集合此前仍使用普通 `/swap/v1/quote`、`sui--0`、SUI native 空 token、旧 6.2/MAS header，因此返回 `providers=[]`。修复口径：RocketX quote 阶段改用 `/quote/events` 并解析 SSE `data:` 行，SUI native 按 `sui--mainnet + 0x2::sui::SUI`，硬件钱包 quote 参数带 `walletDeviceType=pro`。",
-      "confidence": 0.99
+      "details": "该样本曾使用 walletDeviceType=pro、incognito 和硬件钱包请求头，不再据此向 Apifox 成功集额外添加参数。仍需按 docs/qa/rules/swap-rules.md 区分 /swap/v1/quote/events 与普通报价，解析 SSE data 事件，SUI 原生资产按 sui--mainnet 与 0x2::sui::SUI 核对。",
+      "confidence": 0.99,
+      "superseded_by": "K-128"
     },
     {
       "id": "K-125",
       "category": "process",
       "platform": "api",
       "pattern": "RocketX 的 SUI.USDC -> Tron.TRX 路由不能沿用默认 0.5 滑点，需按桌面端成功参数使用 1",
-      "details": "继续维护 `Swap-RocketX-全网络全类型-Apifox-TestCases.json` 时，`SUI.USDC → Tron.TRX` 仍沿用通用 `slippagePercentage=0.5`，而用户给出的桌面端成功 curl 为 `/swap/v1/quote/events` + `fromTokenAddress=0xdba34672e30cb065b1f93e3ab55318768fd6fef66c15942c9f7cb846e2f900e7::usdc::USDC` + `fromNetworkId=sui--mainnet` + `toNetworkId=tron--0x2b6653dc` + `fromTokenAmount=100` + `slippagePercentage=1` + `walletDeviceType=pro` + `incognito=true`。修复口径：RocketX collection 对该路由单独覆盖 `slippagePercentage=1`，并让 build 阶段跟随对应 case 的滑点，不再把 `0.5` 硬编码到所有路由。",
-      "confidence": 0.99
+      "details": "该桌面样本曾使用 slippagePercentage=1，不能据此给 Apifox 模板添加单路由滑点覆盖。按对应运行方式核实 quote 与 build 的参数，区分 Apifox 成功集和本地 Node 构建。",
+      "confidence": 0.99,
+      "superseded_by": "K-128"
     },
     {
       "id": "K-126",
       "category": "process",
       "platform": "api",
-      "pattern": "RocketX 的跨链主币配对不能直接沿用 Houdini 模板；网络支持范围相同不代表具体路由也相同",
-      "details": "对比 `Swap-RocketX-全网络全类型-Apifox-TestCases.json` 与 `Swap-Houdini-全网络全类型-Apifox-TestCases.json` 的 `主币<>主币` 组后发现，RocketX 当前失败的 `Ethereum → BSC`、`BSC → Avalanche`、`Polygon → Arbitrum`、`Optimism → Base`、`Solana → SUI`、`BTC → Ethereum` 等配对，参数表与 Houdini 基本一致，说明问题不是网络 ID / 金额表本身，而是把 Houdini 的配对矩阵直接迁移到了 RocketX。用户截图中的 `BTC → Ethereum` 失败日志还显示 `quote HTTP 200 + code 0`，但 SSE 只有 `isStock / isMarketOpen / eventId / totalQuoteCount` 等中间态，没有最终 `SwapRocketX` 条目；这类现象要优先怀疑“路由未被 RocketX 当前支持或返回更慢”，而不是先改变量表。特别是 `Tron → BTC`：Houdini 主币组后来已经改成 `Tron → Ethereum`，继续把旧的 `Tron → BTC` 继承到 RocketX，命中失败的概率很高。修复口径：RocketX 的具体配对以该渠道自己的手工用例、成功 curl 或最新验证结果为准，不直接复用 Houdini 的主币跨链配对。",
+      "pattern": "RocketX 路由复用 Houdini 参数并不证明已取得有效报价",
+      "details": "Apifox 成功集按 K-128 维护。历史 BTC → Ethereum 等样本曾返回 HTTP 200 和 code 0，但 SSE 只有 isStock、isMarketOpen、eventId、totalQuoteCount 等中间状态，不能据此判断路由可用或永久不支持。等流返回有效 SwapRocketX 报价或结束，按 docs/qa/rules/swap-rules.md 区分缺报价、超时、脚本错误和有效报价缺上下文，不因单次失败擅自更换配对。",
       "confidence": 0.95
     },
     {
@@ -1016,15 +1013,16 @@
       "category": "process",
       "platform": "api",
       "pattern": "RocketX Apifox 成功集当前先对齐 Houdini 当前矩阵，Tron 代币到主币用 Ethereum 目标链",
-      "details": "用户明确要求参考 `Swap-Houdini-全网络全类型-Apifox-TestCases.json` 修改 RocketX Apifox，因为当前 RocketX 用例跑不通。对照后发现 RocketX 的 `代币<>主币` 组仍保留旧配对 `Tron.USDT → BTC.BTC`，而 Houdini 当前矩阵已使用 `Tron.USDT → Ethereum.ETH`。修复口径：RocketX collection 当前先以 Houdini 当前矩阵作为成功集配对来源，同时保留 RocketX 自身必需 quote 参数（`walletDeviceType=pro`、`X-Onekey-Wallet-Type=hw`、`incognito=true`）和已验证的 `SUI.USDC → Tron.TRX` 滑点 `1` 特例。",
-      "confidence": 0.99
+      "details": "曾在代币到主币组发现 Tron.USDT → BTC.BTC 与当时 Houdini 的 Tron.USDT → Ethereum.ETH 不一致。该例可用于排查旧配对残留，但不固定目标链，不另保留硬件钱包参数或单路由滑点特例。",
+      "confidence": 0.99,
+      "superseded_by": "K-128"
     },
     {
       "id": "K-128",
       "category": "process",
       "platform": "api",
-      "pattern": "RocketX Apifox 当前必须从 Houdini 集合参数级克隆，只替换 provider 为 SwapRocketX",
-      "details": "用户进一步纠正：RocketX 仍会失败，要求对照 Houdini 用例修改，所有参数保持一模一样，只是断言 / provider 改成 `SwapRocketX`。这覆盖了先前 K-124/K-125/K-127 中关于 RocketX 单独使用 `walletDeviceType=pro`、`X-Onekey-Wallet-Type=hw`、`walletType=hw`、单路由 `slippagePercentage=1` 的口径。修复口径：`Swap-RocketX-全网络全类型-Apifox-TestCases.json` 从 `Swap-Houdini-全网络全类型-Apifox-TestCases.json` 派生，仅替换展示名 Houdini→RocketX、provider `SwapHoudi`→`SwapRocketX`，并将断言 fallback key 改为 `rocketx`；其余请求参数、header、金额、滑点、钱包类型、路由配对全部保持与 Houdini 一致。",
+      "pattern": "RocketX Apifox 成功集沿用 Houdini 参数，独立核对目标渠道的报价",
+      "details": "按 docs/qa/rules/swap-rules.md 的 RocketX 规则，从 Swap-Houdini-全网络全类型-Apifox-TestCases.json 派生 Swap-RocketX-全网络全类型-Apifox-TestCases.json。替换展示名、provider（SwapHoudi → SwapRocketX）及断言 fallback key（rocketx）。其余 header、金额、滑点、钱包类型和路由配对保持一致，不额外添加旧样本中的硬件参数或单路由特例。询价解析 /swap/v1/quote/events 的 SSE data，SUI 原生资产使用 sui--mainnet 和 0x2::sui::SUI。有效报价及上下文按 K-096 检查。本地 Node 构建另按模块规则，不能反套到 Apifox 集合。",
       "confidence": 0.99
     },
     {
@@ -1047,8 +1045,8 @@
       "id": "K-131",
       "category": "quirk",
       "platform": "desktop",
-      "pattern": "`ovelay-popover` 残留会拦截账户选择器等首页元素点击",
-      "details": "NIGHTLY-PORTFOLIO-001 第三次执行时，`AccountSelectorTriggerBase` 已 visible/enabled/stable，但 Playwright 点击一直被 `<div data-testid=\"ovelay-popover\">` 拦截，导致记录创建前账户状态失败。修复口径：打开账户选择器前先按 Escape，并通过 DOM click + page.mouse.click 清理 `[data-testid=\"ovelay-popover\"]`；如果 Playwright click 仍报 `intercepts pointer events`，对目标 testid 使用 JS click 兜底。",
+      "pattern": "账户选择器可见但无法点击时核对残留的 ovelay-popover",
+      "details": "NIGHTLY-PORTFOLIO-001 曾在 AccountSelectorTriggerBase 已 visible、enabled、stable 时仍报 intercepts pointer events。先确认当前遮罩是否为可关闭的普通 popover，按 K-031 关闭后核对焦点与前台页面，再点击并确认进入目标账户选择器。锁屏或交易确认仍在时停止底层操作。",
       "confidence": 0.96
     },
     {
@@ -1143,8 +1141,8 @@
       "id": "K-143",
       "category": "process",
       "platform": "ext",
-      "pattern": "转账预览页最终确认后不能立刻结束，需要处理二次确认并等待发送完成",
-      "details": "排查 EXT-KASPA-002/003/004/005 时发现，脚本切换费用档并点击预览页 page-footer-confirm 后直接 return submitted，容易漏掉后续 signature-confirm-btn / 确认 / 发送 / 完成 等二次确认。同一流程 DOM 中会残留多个 page-footer-confirm（下一步/预览/确认 或隐藏历史页面按钮），Playwright locator.first().click() 可能命中隐藏按钮并卡在 element is not visible；即使元素 visible，RN 叠层下第一个“下一步”的中心点可能顶层实际是“预览”，单纯 containsTop/面积排序也会误选。正确做法：页脚提交按钮应按目标文案优先（预览/确认），遍历所有可见 page-footer-confirm，记录 btn.textContent 和 elementFromPoint 顶层文本，优先点击 btn 文案匹配目标的按钮，再兜底顶层文本匹配；如果没有目标文案，不能随便点候选按钮。点击“预览”后必须等待进入预览确认页（出现“确认”页脚 + 预估网络费用/sig-confirm-fee-selector-trigger），如果仍只有“预览/下一步”说明还在输入金额页，应重试点预览，不能马上进入最终确认。按当前用例口径：最终确认后不检查历史记录，不用旧历史/新增历史作为成功条件；应持续处理后续确认/发送/完成按钮，直到预览发送页/确认弹窗自动关闭，或页面出现明确发送/交易成功文案。若预览发送页未关闭则 fail。触发场景：插件端转账预览确认、费用弹窗保存后提交、签名页重渲染、最大值发送。",
+      "pattern": "插件端转账区分预览、二次确认和提交结果",
+      "details": "EXT-KASPA-002/003/004/005 中可有多个 page-footer-confirm 或 signature-confirm-btn。确认当前页面、目标文案、费用和顶层可交互状态，区分预览、签名和后续确认。已授权的每个独立动作仅触发一次。未看到下一步时核实原操作，不重复点击。弹窗消失不能证明发送成功。按用例区分预览与实际提交，失败按 K-181、K-182 处理，历史验证按 K-149，未知按 K-619。",
       "confidence": 0.94
     },
     {
@@ -1191,8 +1189,8 @@
       "id": "K-149",
       "category": "timing",
       "platform": "ext",
-      "pattern": "插件端转账历史校验只等待最新第一条记录匹配 token/amount，不遍历旧记录",
-      "details": "用户多次纠正 EXT-KASPA-005/006 的历史记录校验口径，并通过临时调试用例验证最终可行逻辑：verifyHistoryRecord() 只允许点击最新第一条历史记录，点击前最多轮询 30 秒，第一条摘要必须连续两轮稳定匹配发送方向 + token + 金额口径；匹配失败直接报错，不遍历旧记录、不用详情页文本兜底放行。金额口径必须区分场景：非全额/固定金额转账的历史摘要 amount 就是转出金额 sentAmount，不额外叠加网络费用；全额/Max 转账不依赖预览页 fee，而是用历史行里的“转账主金额 + 网络费用 = Max 输入金额”来匹配，按页面展示精度容忍尾数差。固定金额的 expectedAmount/historyAmount 均用 sentAmount；全额/Max 传 totalAmount=Max 输入金额 + historyAmountMode=amountPlusFeeEquals。金额匹配必须只取 token 左侧近邻窗口里的主金额，忽略 token 右侧、隐藏文本、时间、手续费档位或其它数字；debug 输出需包含 primary/historyFee/rowTotal/stable，便于判断为什么未匹配。触发场景：插件端 Kaspa/SILVER/KAS 转账后历史记录字段校验、链上交易异步刷新、固定金额与 Max 金额发送。",
+      "pattern": "插件端 Kaspa 历史验证只等最新第一条稳定匹配",
+      "details": "EXT-KASPA-005/006 核对本次转账时，verifyHistoryRecord 最多轮询 30 秒，只允许点击连续两轮稳定匹配的最新首条。方向见 K-152，固定额和 Max 金额见 K-156。摘要金额取 token 左侧对应主金额，排除时间、隐藏文本和其他数字。超时不翻找旧记录或用详情页兜底，不能由未匹配推断本次未广播。",
       "confidence": 0.99
     },
     {
@@ -1208,8 +1206,9 @@
       "category": "assertion",
       "platform": "ext",
       "pattern": "预览页网络费用可作为辅助信息，但 Max 历史匹配以历史行网络费用为准",
-      "details": "排查 EXT-KASPA-005/006 后用户纠正金额口径：非全额固定金额转账的历史摘要匹配金额就是 sentAmount，不额外加网络费用；全额/Max 转账不要再用预览页 fee 直接计算 historyAmount，因为预览页可能把 Max 输入金额、fee trigger、完整 modal 文本混在一起，导致 fee 被误解析成 sentAmount。稳定口径：固定金额 historyAmount=sentAmount；Max/fullAmount 传 totalAmount=Max 输入金额，历史行匹配时读取最新发送记录里的转账主金额和“网络费用”字段，校验主金额 + 网络费用 ≈ totalAmount（按历史行展示精度容忍尾数差）。预览页费用解析仍可保留为 debug/辅助输出，但不能作为 Max 历史匹配的唯一依据。触发场景：插件端 KAS/SILVER 固定金额转账、Max/全额转账、预览页费用 DOM 文本分散、历史记录摘要金额匹配。",
-      "confidence": 0.99
+      "details": "已合并至 K-156。保留旧编号和标题供检索。",
+      "confidence": 0.99,
+      "superseded_by": "K-156"
     },
     {
       "id": "K-152",
@@ -1224,15 +1223,16 @@
       "category": "assertion",
       "platform": "ext",
       "pattern": "转账历史金额口径：固定金额不加燃料费，全额/Max 要扣燃料费",
-      "details": "用户纠正 Kaspa 转账历史匹配金额口径：非全额转账（如输入 0.2）历史摘要的主金额就是转出金额本身，不能把网络费用/燃料费加进去；全额/Max 转账时输入框金额是最大可转出总额，历史摘要里的转账主金额通常已扣除网络费用，因此应在历史行中读取“主金额 + 网络费用”，两者相加后匹配 Max 输入金额。实现时固定金额不应要求 feeAmount 才能计算 historyAmount；全额/Max 不应依赖预览页 fee，应该用 historyAmountMode=amountPlusFeeEquals，在历史行读取费用并按展示精度比较 totalAmount。触发场景：插件端 EXT-KASPA-005 固定金额发送、EXT-KASPA-006 最大值发送、SILVER/KAS 全额转账历史摘要匹配。",
-      "confidence": 0.99
+      "details": "已合并至 K-156。保留旧编号和标题供检索。",
+      "confidence": 0.99,
+      "superseded_by": "K-156"
     },
     {
       "id": "K-154",
       "category": "assertion",
       "platform": "ext",
-      "pattern": "预览页网络费用解析要在 fee label 附近找 token 金额，不能被法币数字截断",
-      "details": "EXT-KASPA-006 曾因预览页网络费用解析不稳而误判：当前 OneKey 预览页可能把网络费用显示成“网络费用 ... $0.01 ... 0.1844 KAS”或把 token 金额渲染在完整 modal 文本里而不是 fee trigger 文本里；旧正则 `(?:网络费用|Fee)[^\\d-]{0,80}(amount KAS)` 遇到中间的法币数字就失败。稳定做法：先读 fee trigger；读不到时在完整预览文本中定位 fee label（预估网络费用/网络费用/网络费/Fee），截取 label 前后窗口，再在窗口内找 `<amount> <token>`，这样不会被 `$0.01` 截断。注意：预览页 fee 只能作为提交摘要/辅助调试；Max 历史金额匹配必须以历史记录行里的网络费用为准。",
+      "pattern": "插件端预览网络费用要在 fee label 附近解析币种金额",
+      "details": "EXT-KASPA-006 曾因网络费标签与 KAS 金额之间插入法币估值而解析失败。先检查 fee trigger，必要时在当前预览弹窗的预估网络费用、网络费或 Fee 标签附近查找带目标币种的数值，排除法币估值与本金。预览费只作提交摘要和辅助诊断，Kaspa Max 历史匹配按 K-156 执行。",
       "confidence": 0.99
     },
     {
@@ -1240,15 +1240,16 @@
       "category": "assertion",
       "platform": "ext",
       "pattern": "Max 转账历史匹配用历史行主金额+网络费用等于 Max 输入金额，避免预览页 fee 误解析",
-      "details": "EXT-KASPA-006 再次失败：预览页 fee 被误解析成 Max 输入金额 6.09677257，导致 historyAmount=0；真实历史行显示“发送 ... -5.7872 KAS ... 网络费用 0.3095 KAS”，5.7872+0.3095=6.0967，按历史行 4 位展示精度可匹配 Max 输入 6.09677257。修复口径：verifyHistoryRecord 增加 `historyAmountMode: 'amountPlusFeeEquals'` + `totalAmount=<Max 输入金额>`，最新发送历史行必须满足主金额 + 网络费用 ≈ totalAmount；误差容忍按历史行主金额/网络费用展示的小数位决定。错误输出需包含 primary/historyFee/rowTotal，方便判断是否是精度差还是解析错。",
-      "confidence": 0.99
+      "details": "已合并至 K-156。保留旧编号和标题供检索。",
+      "confidence": 0.99,
+      "superseded_by": "K-156"
     },
     {
       "id": "K-156",
       "category": "assertion",
       "platform": "ext",
-      "pattern": "Max 转账历史金额允许主金额直匹配或主金额+网络费用匹配",
-      "details": "用户进一步确认：在保持历史行“主金额 + 网络费用 = Max 输入金额”逻辑的基础上，全额/Max 转账也可能直接用历史记录主金额匹配 Max 输入金额。实现上 `historyAmountMode: 'amountPlusFeeEquals'` 应先校验最新发送记录的主金额是否按页面展示精度等于 totalAmount；若不等，再读取历史行网络费用并校验主金额 + 网络费用 ≈ totalAmount。只要方向正确、token 正确，并且两种金额口径任一命中，就算匹配成功；固定金额转账仍只按 sentAmount 主金额匹配。",
+      "pattern": "插件端 Kaspa 历史金额按固定额或 Max 分别匹配，预览网络费只作辅助",
+      "details": "EXT-KASPA-005/006 等 KAS、SILVER 发送用例先核对最新记录的发送方向和 token。固定额用 historyAmount=sentAmount，只比主金额，不加燃料费也不要求 feeAmount。全额 fullAmount 用 historyAmountMode=amountPlusFeeEquals，totalAmount 取 Max 输入值。按历史摘要展示精度先直比主金额，未命中才将同一行主金额和网络费用相加，以两者显示小数位数的较大值比较。预览页 fee trigger 和弹窗文本可能将本金误作网络费，曾导致算出 historyAmount=0。失败时记录 primary、historyFee、rowTotal 和 stable。见 src/tests/helpers/transfer.mjs 的 historyTextMatchesAmountExpectation。ADA Max 另用 previewPrimary，见 K-177。",
       "confidence": 0.99
     },
     {
@@ -1272,8 +1273,9 @@
       "category": "assertion",
       "platform": "desktop",
       "pattern": "通用搜索 Tab 按命中类型动态展示，代币 Tab 已移除，自动化不能固定断言 Tab 存在",
-      "details": "2026-06-25 CDP 实探 Desktop TF 确认当前通用搜索 Tab 集合：空态/USDC/ETH = `全部 / 账户 / 市场 / 合约 / 我的资产 / dApps`，btc = `全部 / 市场 / 合约 / 我的资产 / dApps / 设置`；`代币/Tokens` 独立 Tab 在任何状态都不再出现（彻底移除），且代币类型结果也不再在通用搜索中展示（不迁移、不保留覆盖）；`市场` 是本来就有的独立 Tab，与被删的代币结果无关；`账户` Tab 是动态的（按命中出现）。修复口径：用例先读当前搜索弹窗可见 Tab；目标类型 Tab 存在时再做结果/点击/跳转断言；目标类型未展示但弹窗仍处于有效搜索态时记录为动态隐藏并 skip，不判失败。最终实现：`test003`（代币类型搜索）整条已从 `src/tests/shared/utility/universal-search.mjs` 删除，`CONFIG.tabs.tokens`/token* 配置/test007 轮询中的 tokens 一并移除；desktop 暴露 `SEARCH-UTIL-001,002,004,005,006,007`（与 shared/checklists.json 一致），web 的 `WEB-SEARCH-UTIL-001` 代币测试删除、原 006 perps 重编号为 001。原 line 478 把 `getTabState` 误写成未定义的 `getSearchContentState`，导致 SEARCH-UTIL-001 硬崩，已修正。关键区分：『代币 Tab 永久移除』要删用例，不能与『账户/dApps 等条件隐藏』混为长期 skip 假绿。",
-      "confidence": 0.99
+      "details": "【历史口径已废弃】2026-11-30起独立代币Tab已恢复，请使用docs/qa/rules/utility-rules.md §7.3及K-572；不得按下述历史记录删除当前代币用例或脚本。\n历史记录：2026-06-25 CDP 实探 Desktop TF 确认当前通用搜索 Tab 集合：空态/USDC/ETH = `全部 / 账户 / 市场 / 合约 / 我的资产 / dApps`，btc = `全部 / 市场 / 合约 / 我的资产 / dApps / 设置`；`代币/Tokens` 独立 Tab 在任何状态都不再出现（彻底移除），且代币类型结果也不再在通用搜索中展示（不迁移、不保留覆盖）；`市场` 是本来就有的独立 Tab，与被删的代币结果无关；`账户` Tab 是动态的（按命中出现）。修复口径：用例先读当前搜索弹窗可见 Tab；目标类型 Tab 存在时再做结果/点击/跳转断言；目标类型未展示但弹窗仍处于有效搜索态时记录为动态隐藏并 skip，不判失败。最终实现：`test003`（代币类型搜索）整条已从 `src/tests/shared/utility/universal-search.mjs` 删除，`CONFIG.tabs.tokens`/token* 配置/test007 轮询中的 tokens 一并移除；desktop 暴露 `SEARCH-UTIL-001,002,004,005,006,007`（与 shared/checklists.json 一致），web 的 `WEB-SEARCH-UTIL-001` 代币测试删除、原 006 perps 重编号为 001。原 line 478 把 `getTabState` 误写成未定义的 `getSearchContentState`，导致 SEARCH-UTIL-001 硬崩，已修正。关键区分：『代币 Tab 永久移除』要删用例，不能与『账户/dApps 等条件隐藏』混为长期 skip 假绿。",
+      "confidence": 0.99,
+      "superseded_by": "K-572"
     },
     {
       "id": "K-160",
@@ -1336,15 +1338,15 @@
       "category": "process",
       "platform": "desktop",
       "pattern": "Desktop TF Nightly 脚本必须用 Node 22+，不要用 bash -lc 触发系统 Node 18",
-      "details": "2026-06-18 跑 Desktop TF Nightly 时，外层命令使用 `bash -lc`，PATH 解析到 `/usr/local/bin/node` v18.18.0；仓库 helper `src/tests/helpers/constants.mjs` 依赖 `import.meta.dirname`，在 Node 18 下为 undefined，导致 `resolve(import.meta.dirname, ...)` 抛 `ERR_INVALID_ARG_TYPE`，所有用例在连接 OneKey 前失败。修复口径：自动化 runner 使用当前 zsh/nvm 的 Node v22.22.0，或显式调用 `/Users/chole/.nvm/versions/node/v22.22.0/bin/node`；不要用 `bash -lc` 包一层跑 `node src/tests/...`。预执行 Node 版本错误不应计入产品/用例失败，但必须重跑真实 CDP 测试。",
+      "details": "Desktop TF Nightly 启动前核对 node -v 和实际可执行路径。曾因 bash -lc 切回系统 Node 18，helpers/constants.mjs 读取 import.meta.dirname 失败。使用已确认的 Node 22+ 环境重跑，未进入应用记环境阻塞。",
       "confidence": 0.99
     },
     {
       "id": "K-168",
       "category": "process",
       "platform": "all",
-      "pattern": "验证新增测试文件时不要全量 import Dashboard registry，避免触发测试文件副作用",
-      "details": "准备插件端 ADA 转账脚本时，用 `getTestRegistry()` 全量扫描会动态 import `src/tests/**/*.test.mjs`；仓库里部分既有测试文件在 import 阶段存在 CLI 副作用，会尝试连接/启动 CDP 或 Appium，导致本机没有 appium 时直接 `spawn appium ENOENT`。验证新增脚本优先使用 `node --check <file>` 和 `node --input-type=module -e \"const mod=await import('<file>')\"` 检查目标模块导出；如确实要验证 Dashboard 展示，优先刷新正在运行的 Dashboard 或调用只针对目标文件的轻量导入，不要在本地校验脚本中全量 import registry。",
+      "pattern": "清点用例先按平台隔离，导入模块前核对 CLI 主入口",
+      "details": "核查导出优先静态读取。旧 Web / Extension 模块在 stdin 或 node -e 缺少 argv[1] 时可能误运行；主入口仅在明确匹配脚本时执行，不能自动拷贝用户配置或连接非选定目标。接口只用 getTestRegistry('api') 或隔离副本，导入前排除 UI 与辅助目录。用独立子进程和 UI 哨兵验证零调用，见 scripts/qa/api-cli.test.mjs 和 api-dashboard-runtime.test.mjs。",
       "confidence": 0.92
     },
     {
@@ -1352,8 +1354,9 @@
       "category": "quirk",
       "platform": "ext",
       "pattern": "插件页启用 SES no-eval 时 Playwright page.evaluate 会被拦截，应走 CDP Runtime.evaluate fallback",
-      "details": "排查插件端 ADA 转账时，Dashboard 报 `page.evaluate: TypeError: Cannot eval with evalTaming set to \"no-eval\" (SES_NO_EVAL)`，但 `curl http://127.0.0.1:9222/json/list` 能看到正确的 `chrome-extension://<extensionId>/ui-expand-tab.html`，说明不是插件缺失，而是插件页 SES 环境禁止普通 evaluate。稳定做法：在插件页 setup 前、Dashboard executor 调用通用 unlock/dismiss 前，先安装 no-eval 兼容层，用 CDP `Runtime.evaluate` 替代 `page.evaluate` / `page.waitForFunction`；同时避免 `locator.evaluate()`，改用键盘或 CDP 坐标点击。裸命令调试时也必须显式带 `EXT_CDP_URL` 和 `ONEKEY_EXT_ID`，否则 helper 会使用默认插件 ID 并误报插件找不到。",
-      "confidence": 0.99
+      "details": "已合并至 K-172。保留旧编号和标题供检索。",
+      "confidence": 0.99,
+      "superseded_by": "K-172"
     },
     {
       "id": "K-170",
@@ -1368,15 +1371,16 @@
       "category": "quirk",
       "platform": "ext",
       "pattern": "SES no-eval 兼容必须覆盖插件端通用连接层，且不能再使用 locator.evaluate",
-      "details": "用户纠正 Kaspa 转账同样报 SES 后确认：只在 ADA 脚本内安装 no-eval fallback 不够。Dashboard 层的 `page.evaluate` fallback 能让 Step 0/余额读取通过，但 `locator.evaluate(el => el.select())` 仍会使用 Playwright utility script 并触发 `Cannot eval with evalTaming set to \"no-eval\"`。稳定做法：`connectExtensionCDP()` 返回插件页前统一安装 `installNoEvalSafeEvaluate(page)`，Dashboard 通过普通 `connectCDP()` 连到插件页时也要安装；所有插件端输入框清空/选中避免 `locator.evaluate`，改用 focus 后 `Meta+A/Control+A` + `Backspace`，或用 CDP 坐标/键盘操作。触发场景：插件端 ADA/Kaspa/其他 EXT-* 脚本、输入框 select/清空、Dashboard 与 CLI 两种执行入口。",
-      "confidence": 0.99
+      "details": "已合并至 K-172。保留旧编号和标题供检索。",
+      "confidence": 0.99,
+      "superseded_by": "K-172"
     },
     {
       "id": "K-172",
       "category": "quirk",
       "platform": "ext",
-      "pattern": "Dashboard 同一插件端测试文件只跑一次 setup，no-eval fallback 要由 executor 在每个 case 前统一重装",
-      "details": "用户指出 ADA 只勾选部分发送用例（如 EXT-ADA-002/003/005/006）仍在 Step 0 报 `page.evaluate ... SES_NO_EVAL`。根因是 Dashboard executor 对同一个测试文件只在 `item.file !== lastFile` 时调用一次模块 `setup(page)`，后续 case 直接进各自 `fn(page)`；如果 no-eval patch 只放在文件级 setup 或安装 helper 看到标记就跳过，后续 case 的 Step 0 仍可能回到原生 `page.evaluate`。稳定做法：`installNoEvalSafeEvaluate(page)` 必须可重复调用且每次重新覆盖 `page.evaluate/page.waitForFunction`；Dashboard executor 在调用通用 unlock/dismiss 前、模块 `setup(page)` 前、以及每个 `tc.fn(page)` 前统一执行 `ensureNoEvalSafeEvaluate(page)`，只对 `chrome-extension://` 页面生效。各插件端转账脚本不要再散落单独调用，独立 CLI 运行仍由 `connectExtensionCDP()` 返回插件页前统一安装。修改 helper/executor 后必须重启 Dashboard，避免长驻 Node 进程继续使用 ESM 缓存里的旧代码。触发场景：Dashboard 批量勾选同一插件端转账文件的部分/多个 case、ADA/Kaspa/Cosmos 等 EXT-* 转账回归。",
+      "pattern": "插件端 SES_NO_EVAL 兼容需覆盖连接、Dashboard setup 和每个 case",
+      "details": "插件页存在但 ADA、Kaspa 等 EXT-* 在 Step 0 报 evalTaming=no-eval 时，先核实 EXT_CDP_URL、ONEKEY_EXT_ID 与目标扩展页。仅对 chrome-extension:// 页面使用仓库已有 installNoEvalSafeEvaluate，适配 page.evaluate 和 page.waitForFunction。CLI 由 src/tests/helpers/extension-cdp.mjs 的 connectExtensionCDP 在返回前安装。Dashboard 同文件可能只 setup 一次，src/dashboard/test-executor.ts 在通用解锁和清理前、模块 setup 前及每个 tc.fn 前调用 ensureNoEvalSafeEvaluate，允许重复安装。只改单个 ADA 脚本或仅在 setup 安装会漏掉部分勾选的后续用例。兼容层不覆盖 locator.evaluate，输入使用已聚焦控件的键盘操作并核对结果。修改 helper 或 executor 后按 K-249 核对 Dashboard 缓存。",
       "confidence": 0.99
     },
     {
@@ -1399,8 +1403,8 @@
       "id": "K-175",
       "category": "process",
       "platform": "ext",
-      "pattern": "新增或调整插件端测试依赖后 Dashboard 用例列表缺组，先重启长驻 Dashboard",
-      "details": "排查插件端 ADA/Kaspa 转账用例在 Dashboard 里消失：`/api/tests` 初始没有 `extension/transfer/ada/transfer.test.mjs` 和 `extension/transfer/kaspa/transfer.test.mjs`，但目标测试文件单独 `import()` 均能正常导出 6 条 `testCases`。重启占用 5050 的 Dashboard 进程后，后端注册表立即恢复显示“Cardano 转账”和“Kaspa 转账”。原因是 Dashboard 是长驻 Node/tsx 进程，测试文件虽然用时间戳动态 import，但测试文件内静态依赖的 helper（如 `extension-transfer.mjs`、`no-eval-cdp.mjs`）仍可能被旧进程缓存或保留失败状态；新增 helper、移动公共 Step 0、改 executor/no-eval 兼容层后，必须重启 Dashboard 再判断列表是否真的缺失。诊断顺序：先查 `curl http://localhost:5050/api/tests` 是否缺目标 file；再用单文件 `node --input-type=module` 动态 import 验证脚本 export；若单文件 OK 但 API 缺组，停掉 5050 进程并用插件端环境变量重启 Dashboard。",
+      "pattern": "插件端 ADA 或 Kaspa 用例在 Dashboard 缺组时区分注册失败与依赖缓存",
+      "details": "对照 /api/tests 中的 extension/transfer/ada/transfer.test.mjs 和 extension/transfer/kaspa/transfer.test.mjs。先检查目标脚本语法，确认导入没有执行副作用后单独核对导出。脚本可导入但面板缺组时，检查 extension-transfer.mjs、no-eval-cdp.mjs 和 executor 等静态依赖是否被长驻 Node 进程缓存。按 K-249 等队列空闲，保留原插件配置重启目标 Dashboard 服务后复查注册。恢复显示不等于执行通过。",
       "confidence": 0.96
     },
     {
@@ -1440,8 +1444,9 @@
       "category": "assertion",
       "platform": "ext",
       "pattern": "插件端转账最终确认后要识别 toast 失败态并回传提示文案",
-      "details": "用户指出 EXT-ADA-005 实际提交失败：点击预览页最终“确认”后按钮出现 loading，随后右下角弹出失败提示卡片（例：`可用的 UTXO 不足`），确认按钮又恢复可点击，但旧脚本只等待预览页关闭或历史记录，容易把这类提交失败误当作继续等待/后续历史匹配失败。稳定做法：不要按固定错误文案白名单判断；在点击最终确认前记录已有浮层提示，点击后立即轮询通用提交状态，只要观察到确认按钮进入过 busy/loading，新出现浮层提示，且预览弹窗仍打开、确认按钮恢复可点击，就判定提交失败，并将浮层提示文本写入 safeStep 错误详情。触发场景：插件端 ADA/Kaspa 等转账最终确认、UTxO 不足/构造交易失败/广播前校验失败、右下角 toast 带“客服/复制”等操作按钮。",
-      "confidence": 0.99
+      "details": "已合并至 K-182。保留旧编号和标题供检索。",
+      "confidence": 0.99,
+      "superseded_by": "K-182"
     },
     {
       "id": "K-181",
@@ -1455,8 +1460,8 @@
       "id": "K-182",
       "category": "assertion",
       "platform": "ext",
-      "pattern": "插件端提交失败 toast 判定不能用 submitAttempted 替代 busySeen",
-      "details": "EXT-ADA-006 最大值发送时，最终确认后右下角弹出 `SOL 价格提醒` 市场通知，发送确认弹窗仍打开且确认按钮还在 spinner/loading。旧逻辑把 `submitAttempted + newNotification + previewOpen + hasReadyConfirm` 判成提交失败，误报 `提交后出现失败提示: SOL 价格提醒`。用户明确要求的失败判定必须同时满足：确认按钮曾进入 loading/busy、发送弹窗未关闭、确认按钮恢复可点击、出现新的浮层提示。稳定做法：`submitAttempted` 只用于日志和重试保护，不能替代 `busySeen` 触发失败；失败条件应保留 `busySeen && previewOpen && hasReadyConfirm && newNotification`，并优先确认 ready 按钮来自当前发送确认弹窗。触发场景：插件端转账最终确认期间弹出价格提醒/系统通知/其它非交易通知。",
+      "pattern": "插件端转账确认失败要同时核对新 toast、忙碌过程、预览弹窗和按钮恢复",
+      "details": "EXT-ADA-005/006、Kaspa 等最终确认前记录已有通知，确认后轮询本次发送弹窗。src/tests/helpers/extension-transfer.mjs 的 waitForExtensionTransferSubmitResult 在 busySeen && previewOpen && hasReadyConfirm && newNotification 同时成立时记录失败，把脱敏提示文本写入 safeStep 错误详情，不依赖固定错误文案。UTxO 不足时按钮可恢复，不能只等弹窗关闭或历史更新。确认按钮仍在 loading 时出现价格提醒不能据此报错。submitAttempted 只用于日志和重试保护，不能替代曾进入 busy 的证据。提交步骤失败后按 K-181 停止后续历史校验。",
       "confidence": 0.99
     },
     {
@@ -1575,16 +1580,16 @@
       "id": "K-197",
       "category": "process",
       "platform": "desktop",
-      "pattern": "NIGHTLY-PORTFOLIO-001 强依赖指定账户存在，缺失时无法覆盖所有网络创建地址和复制地址列表残留检查",
-      "details": "2026-06-27 Desktop TF Nightly：NIGHTLY-PORTFOLIO-001 在 Step 0 失败 `Account piggy🐷 not found in selected wallet`，未进入全选网络、创建地址 & 应用、复制地址列表残留“创建地址”校验。修复口径：执行 Desktop TF Nightly 前应把目标钱包/账户作为显式前置条件检查并在缺失时先创建/切换到可用账户，或让用例自动选择当前软件钱包下任一稳定账户；报告中必须说明复制地址列表断言未到达，而不是误判通过或失败网络列表为空。 2026-06-29 用户纠正：`piggy🐷` 明确属于钱包 `ran`，钱包和账户是关联关系；再次遇到 `Account piggy🐷 not found in selected wallet` 时，不能写成当前钱包缺账户或账户不存在，而应诊断为没有先成功切换到 `ran` 钱包、或切换后未在该钱包上下文内查找账户。执行/报告口径必须写 `ran / piggy🐷` 组合前置条件。 2026-06-29 用户进一步纠正：`shared/runtime-config.json` 已记录 `ran / piggy🐷`，Nightly 不应只“尝试切换”后继续，而必须在执行主体前把该钱包/账户组合作为 hard gate 验证；未验证成功应 BLOCKED，不应继续运行并把后续失败归因给产品。",
+      "pattern": "Wallet 夜间巡检先确认指定的钱包与账户组合",
+      "details": "Desktop TF Nightly 的 NIGHTLY-PORTFOLIO-001 按配置先验证指定钱包，再在该钱包内选中并回读指定账户。组合未确认就阻塞，说明后续地址创建与复制列表未执行。不要自动创建或换用其他账户。",
       "confidence": 0.99
     },
     {
       "id": "K-198",
       "category": "process",
       "platform": "desktop",
-      "pattern": "unlock helper 可能误判解锁成功，必须用可见 password input 二次确认",
-      "details": "2026-06-28 Desktop TF Nightly UI 巡检：`unlockWalletIfNeeded()` 日志多次输出 `Unlocked successfully`，但截图仍是中央 `欢迎回来 / 输入密码` 锁屏，CDP 也显示可见 `[data-testid=\"password-input\"]`。原因是锁屏背后的 Wallet DOM（如 `AccountSelectorTriggerBase`、market-page 列表）仍在文档中可见，旧 helper 用这些隐藏/底层业务元素判断已解锁会产生假阳性。稳定做法：每次 unlock 后必须额外检查可见 password input/锁屏容器是否消失；若仍可见，应将后续页面巡检/Market 图表交互归类为锁层阻塞，不要继续点击侧边栏或把底层 DOM 文本当作页面已可操作。 2026-06-29 用户纠正：解锁密码明确为 `1234567890-=`，不能把锁屏层残留描述成缺少密码或未配置密码；正确诊断是脚本虽然调用 unlock 并输入密码，但没有把可见 `password-input` / `欢迎回来` 消失作为硬断言，导致锁屏仍可见时继续执行。后续执行必须在每个模块/关键点击前强制验证锁屏层不可见；若仍可见，应再次输入密码并等待，失败则立即标记 unlock 环境阻塞，不继续跑 Market/Portfolio 交互。 2026-06-29 用户进一步纠正：密码 `1234567890-=` 已是既定前置条件，Nightly 不应只调用 unlock helper，而必须在 preflight 中确认可见锁屏层已消失；未消失应重试或 BLOCKED，不应继续跑 checklist。 2026-06-29 用户纠正：只要自动化过程中遇到任何密码输入位置，都应该主动使用已记录的钱包密码 `1234567890-=` 解锁/确认；范围包括启动锁屏、页面内 lock layer、签名/授权/交易确认 modal、网络选择器或创建地址流程中弹出的 password prompt。不能只在脚本开头解锁一次，也不能看到密码框后继续执行后续点击；必须先填密码提交并确认密码框/锁屏层消失。",
+      "pattern": "Desktop 每次遇到锁屏层都要重新确认解锁，底层业务 DOM 不能作为证据",
+      "details": "2026-06-28 至 06-29 TF Nightly 曾在 helper 打印 Unlocked successfully 后仍有欢迎回来和可见 password-input。启动、模块切换、网络选择器、创建地址及获准的签名或交易流程中，遇到密码提示先按项目配置处理当前提示，复核可见输入框和锁层已经消失。AccountSelectorTriggerBase 或 Market 列表仍挂载不能证明可交互。锁层未清时等待或按流程重试，仍未解除时记 BLOCKED 并停止后续操作，不记录密码内容。",
       "confidence": 0.99
     },
     {
@@ -1599,16 +1604,16 @@
       "id": "K-200",
       "category": "process",
       "platform": "desktop",
-      "pattern": "Nightly 解锁 preflight 必须使用可见密码框真实输入并硬断言锁屏消失",
-      "details": "2026-06-30 Desktop TF Nightly preflight 首轮误判：CDP 连接到已加载的 OneKey 页面后，可见锁屏层仍存在；旧 helper 用 registry locator + fill()/submit，底层 Wallet DOM 可见导致状态混淆，报告一度写成提交后出现「密码错误」。用户确认密码就是 `1234567890-=` 后，按可见 password input 坐标真实键盘输入并提交，检测到 inputValueLength=12，最终 hasWelcome=false、visiblePasswordInputs=0，解锁成功。根因不是密码错误，而是自动化定位/提交/状态判断不可靠。修复口径：unlock helper 必须只选可见 password input，真实按键输入，验证输入长度，点击同一锁屏区域的可见提交点/必要时 Enter，并把 `欢迎回来` 或 visible password input 消失作为硬断言；若仍存在锁屏，立即 BLOCKED，不继续执行 Market/Portfolio/checklist 主体，也不要把底层 DOM 非空当作页面可操作。",
+      "pattern": "Nightly 解锁 preflight 使用可见输入框和同一锁屏区域的提交控件",
+      "details": "2026-06-30 Desktop TF 曾因 registry locator 与底层 Wallet DOM 混淆而误报密码错误。限定当前可见且可编辑的 password-input，用项目配置的凭据真实按键输入，不输出值。核对已输入后在同一锁层提交并等待提示消失，参见 src/tests/helpers/components.mjs 的 enterVisiblePasswordAndVerify。明确错误、认证等待和锁屏消失延迟须分开判断，参见 K-201、K-243。未解锁时停止 Market、Portfolio 和 checklist，记为环境阻塞。",
       "confidence": 0.99
     },
     {
       "id": "K-201",
       "category": "timing",
       "platform": "desktop",
-      "pattern": "Desktop unlock 提交后可能慢清锁屏，helper 必须轮询到 password layer 消失",
-      "details": "2026-07-01 修复 Desktop TF Nightly 解锁 preflight：证据显示 password-input 已接受 12 字符且提交后没有最终密码错误，但脚本在固定短 sleep 后立即采样，仍看到 欢迎回来/password-input 就判 BLOCKED；稍后 CDP 页面实际已解锁。修复口径：提交密码优先用可见 [data-testid=\"verifying-password\"] 的 DOM click，失败再坐标/Enter fallback；提交后不要只 sleep 一次，必须轮询 readPasswordDomState，直到 visible password input/欢迎回来 消失或出现明确 password error，超时后才 BLOCKED。",
+      "pattern": "Desktop 提交解锁后轮询锁层状态，避免固定短等待误报",
+      "details": "2026-07-01 TF Nightly 曾在密码已提交、锁层尚未退出时提前判为 BLOCKED。提交后使用 src/tests/helpers/components.mjs 的 waitForPasswordStateToClear 有界轮询 readPasswordDomState，直到锁层和可见输入消失、出现明确密码错误或达到超时。校验仍在进行时不可重复提交，不记录密码或其长度。超时仍有锁层时标记阻塞。",
       "confidence": 0.98
     },
     {
@@ -1679,8 +1684,8 @@
       "id": "K-210",
       "category": "process",
       "platform": "all",
-      "pattern": "手动用例交付需核对实际复制内容；Markdown 换行标签不能作为可复制格式交付",
-      "details": "触发场景：用户在用例预览或复制结果中看到可见的 <br> 标签。2026-10-27 Perps 用例截图显示 Markdown 单元格中的 <br> 被原样展示；用户要求直接复制正确格式。保留规范要求的 Markdown 源文件，另交付含真实段落换行的 HTML 表格及复制按钮；剪贴板同时提供 text/html 表格和 text/plain 制表符表格，多行单元格在纯文本中按带引号字段编码。已对两份共 183 条用例验证富文本/纯文本复制及备用复制路径，并核对原截图示例的三条预期按行显示、没有可见标签。2026-10-27 用户回复「补充」，已将默认附可复制版、真实单元格换行、四列与内容一致性及实际复制验证写入 docs/qa/qa-rules.md §7.3，并在 qa-workflow-rules.md 自检流程引用；后续修改源用例时同步更新可复制版。 用户随后要求可复制版只保留前置条件和内容：排除生成时间、规则/需求路径、需求/源码来源、测试端及变更说明等头信息；文档标题放在复制区域外。已同步 qa-rules.md §7.3 和当前 HTML 交付。",
+      "pattern": "手动用例默认交付 Markdown，仅明确要求可复制版时核对实际剪贴板",
+      "details": "2026-10-27 Perps 用例曾在复制后出现可见的 <br>。2026-11-11 起按 docs/qa/qa-rules.md §7.3 默认只维护 Markdown，不因本地已有 HTML 自动更新。用户本批明确要求时才在忽略目录生成可复制版，仅复制前置条件和用例正文，保留四列表格、真实换行、加粗与指定颜色，排除元信息。实际核对 text/html 和 text/plain 粘贴后的单元格与换行，纯文本多行字段用引号包裹。静态检查不能代替剪贴板实测，见 K-242。Jira 按独立授权从 Markdown 同步。",
       "confidence": 0.99
     },
     {
@@ -1760,8 +1765,9 @@
       "category": "process",
       "platform": "all",
       "pattern": "导入测试入口不能因 argv[1] 缺失而自动运行 UI",
-      "details": "触发场景：使用 node --input-type=module / eval / stdin 导入测试模块检查导出契约。2026-10-27 校验时发现旧 Web / Extension Perps 入口将 !process.argv[1] 视作直接执行，导入后误启动 run() 并尝试连接 / 启动 Chrome；当即终止校验进程。入口应仅在存在 argv[1] 且与当前模块文件路径相同时运行，缺少入口参数只能注册。已修复 8 个入口；新增 src/tests/shared/perps/tests/entrypoints.test.mjs 在独立子进程中导入 12 个入口，要求 5 秒内退出、退出码 0、stdout 为空，防止只检查导出后遗漏异步副作用。未取得 Web / Extension 产品执行结果，不计为平台通过。",
-      "confidence": 0.99
+      "details": "已合并至 K-168。保留旧编号和标题供检索。",
+      "confidence": 0.99,
+      "superseded_by": "K-168"
     },
     {
       "id": "K-221",
@@ -2026,7 +2032,7 @@
       "scenario": "perps-negative-assertions",
       "pattern": "Perps Tooltip/统计/搜索的缺失状态必须用反例证明不能通过",
       "details": "触发场景：维护 Perps 盈亏 Tooltip、统计、带词分类搜索或键盘高亮断言。2026-10-29 离线抽取现有实际回调验证：Tooltip null、统计字段全 null、BT 的其他分类仅 ETH/空列表，以及同名不同 DEX 选错项均可被当前脚本判通过。应先断言组件/必需字段存在，再比较值；切图异常不可吞；带词查询验证目标资产身份；键盘用唯一 id/DEX/报价币比较。证据 shared/reports/perps-automation-audit-2026-10-29/counterexamples.json。2026-10-29修复后37条离线回归全部通过；Tooltip/统计新TF实机通过。新增反例覆盖testid重复但报价币不同：按唯一高亮索引及完整行身份验证，不能仅比较名称或重复testid。修复后证据 shared/reports/perps-fixes-coverage-2026-10-29/harness-offline.tap；原反例文件保留历史，不覆盖。",
-      "confidence": 1.0,
+      "confidence": 1,
       "source": "Perps automation audit 2026-10-29",
       "lastVerified": "2026-10-29"
     },
@@ -2037,7 +2043,7 @@
       "scenario": "perps-coverage-accounting",
       "pattern": "Perps 执行通过率不能替代手动场景覆盖率",
       "details": "触发场景：汇总 Perps 自动化覆盖率。2026-10-29 当前手动真源21份1029行，旧19份962行遗漏10-28新增Native存取款40行与分享27行。51个桌面编排组和Web/插件同逻辑注册不等于逐行覆盖；45/51是历史执行通过率。没有手动行→具体断言→平台执行证据映射时，整体场景百分比应标未建立，源码参数化数量和TODO不并入UI覆盖率。 本轮已建立完整逐行台账：shared/reports/perps-fixes-coverage-2026-10-29/coverage-ledger.json，1029行逐项绑定原文哈希、明确已断言/缺口及具体代码锚点。完整13/1029=1.26%，部分250，未覆盖766；其中10完整行含UI断言(0.97%)、3行仅源码组件隔离。涉及263/1029=25.56%不能称完整覆盖率；平台实机结果与实现覆盖分列，TODO不计通过或完整覆盖。生成时核对手动原文哈希，避免文档变更后沿用旧结论。 用户随后明确只统计Desktop，当前展示应改用desktop-coverage-ledger.json：1029原始行中，其他平台专属87、纯跨端对比5、03-12明确被03-20取代的历史文档21行列不适用，当前Desktop有效916行。混合行只评价Desktop分支；任一端连续开关3次(D09-30)已有Desktop完整断言，不能因移动未实现判部分。结果完整14/916=1.53%(含UI11行=1.20%、纯源码3行)，部分244、未覆盖658；已有断言涉及258/916=28.17%。旧13/250/766保留为全端历史，不能再用作Desktop当前指标。其他端未执行不应降低Desktop实现覆盖，实机执行另列。报告HTML章节ID与筛选器ID必须唯一，避免getElementById选到章节导致默认范围错误；离线DOM验收已覆盖唯一ID、916默认范围与113排除项。",
-      "confidence": 1.0,
+      "confidence": 1,
       "source": "Perps automation audit and row-ledger verification 2026-10-29",
       "lastVerified": "2026-10-29"
     },
@@ -2047,8 +2053,8 @@
       "platform": "desktop",
       "scenario": "perps-portfolio-entry",
       "pattern": "Perps 投资组合入口不得用全局返回按钮清理后台导航栈",
-      "details": "触发场景：2026-10-29 TF 6.7.0 build20261029030，投资组合入口点击后回钱包首页。实机 DOM 证明后台保留 Perps 按钮仍有非零矩形，原 openPortfolioPopup 调用 goBackToMainPage 会点到残留 nav-header-back；按矩形取余额坐标随后落在首页。改为幂等进入 Perps、解锁、点击注册的可操作余额 Locator，再等待图表类型控件；PNL-004/005/008 实机均通过。不得把后台非零rect当页面已到达，也不将此脚本问题归因产品弹窗。证据 shared/reports/perps-fixes-coverage-2026-10-29/desktop-portfolio-final.log。",
-      "confidence": 1.0,
+      "details": "Perps 前后台页面可能同时有余额，不能按 y > 50、非零矩形或全局返回按钮判断。幂等进入 Perps 并解锁后点击唯一可操作的余额控件，等待图表类型和弹窗标识。见 src/tests/shared/perps/portfolio.mjs 的 openPortfolioPopup。",
+      "confidence": 1,
       "lastVerified": "2026-10-29"
     },
     {
@@ -2058,7 +2064,7 @@
       "scenario": "perps-restore-stop-platform",
       "pattern": "Perps恢复失败必须穿透safeStep并停止整个队列；平台连接不可借用Desktop",
       "details": "触发场景：维护Perps各平台CLI、Dashboard或图表故障注入。恢复异常以fatalRestore标记，safeStep记录后仍重新抛出；图表内层finally（配额补丁、默认Volume、绘图/设置/RSI）也必须标记，否则外层成功恢复草稿仍会掩盖内部污染。Dashboard含fn和仅run两种入口、单文件及跨文件CLI都按同一策略停止；剩余条目标明未执行。37条离线实际回调/执行器测试证明普通断言可继续、恢复失败不执行下一例。Web必须精确WEB_URL origin，插件必须ONEKEY_EXT_ID，找不到唯一目标即失败，不启动或借用Desktop。非空12.34草稿在收藏004和图表008实机切币、刷新后均恢复，结束再恢复用户原始空草稿。证据 shared/reports/perps-fixes-coverage-2026-10-29/nonempty-ui.json。",
-      "confidence": 1.0,
+      "confidence": 1,
       "lastVerified": "2026-10-29"
     },
     {
@@ -2068,7 +2074,7 @@
       "scenario": "perps-failure-screenshot",
       "pattern": "失败取证截图必须有独立超时，不能阻塞状态恢复",
       "details": "触发场景：2026-10-29 TF 20261029030，SEARCH-008九个真实列表样本已采完，永续568px、自选/现货524px，正确触发44px失败后停在截图。独立CDP screenshot(timeout:5000)确认为截图超时，不能把等待当测试仍在构造前置或放宽高度断言。通用safeStep目录截图及screenshot helper增加5000ms，截图不可用时保留原断言失败并继续finally。中断首次执行后，按SEARCH-008-before原始收藏/表单快照恢复并独立比较再重跑；不中断用户OneKey。截图超时两条回归及其余合计37条离线通过。证据 shared/reports/perps-fixes-coverage-2026-10-29/screenshot-red.tap 与 search-interrupted-restored.json。 最终005/007重跑均通过；desktop-final-state.json独立读回确认原收藏和完整表单恢复，实机9组8通过1产品高度失败；截图失败不再妨碍恢复。",
-      "confidence": 1.0,
+      "confidence": 1,
       "lastVerified": "2026-10-29"
     },
     {
@@ -2078,7 +2084,7 @@
       "scenario": "perps-selector-full-row-identity",
       "pattern": "Perps同名DEX行的可视检查也要联合testid和完整显示名",
       "details": "触发场景：2026-10-29新TF SEARCH-005跨屏滚动选中AAOI后，名称Locator命中xyz-AAOI和para-AAOI两行，boundingBox抛strict mode violation；不能只修高亮断言而保留后续名称定位。新增selectedRow通过显示名与page.getByTestId(item.id)交集并断言count=1：同名不同DEX靠ID区分，同ID不同现货报价币靠完整显示名区分。实际helper回归在两类重复身份均只返回目标；37条离线通过，实机最终复验另存日志。证据 shared/reports/perps-fixes-coverage-2026-10-29/dex-locator-red.tap。 最终新TF复验SEARCH-005六步骤全部通过，原收藏/表单恢复独立核对；最终证据live-results/SEARCH-005.json。",
-      "confidence": 1.0,
+      "confidence": 1,
       "lastVerified": "2026-10-29"
     },
     {
@@ -2088,7 +2094,7 @@
       "scenario": "perps-keyboard-fixture-precondition",
       "pattern": "BTC搜索结果首行可能是BTCD；固定资产收藏前按完整身份建立高亮",
       "details": "触发场景：2026-10-29新TF SEARCH-007准备永续关键词BTC，默认首项为para-BTCD；旧脚本直接收藏首项后却断言原生BTC存在，误报产品快捷键失败。新增selectFixtureWithKeyboard按id+完整显示名找到唯一索引，先回首项再真实方向键到目标，复核所选身份后才快捷收藏。默认高亮用例仍单独验证首项，不把目标资产强选掩盖默认行为。实际helper反例BTCD/IREN/BTC证明必须导航到第三项，目标缺失即失败。37条离线回归通过；最终实机结果另列。 最终新TF SEARCH-007五步骤全部通过，实际BTC快捷添加/取消及现货/永续隔离通过，结束收藏和完整表单恢复。证据live-results/SEARCH-007.json。",
-      "confidence": 1.0,
+      "confidence": 1,
       "lastVerified": "2026-10-29"
     },
     {
@@ -2718,8 +2724,8 @@
       "id": "K-331",
       "category": "assertion",
       "platform": "desktop",
-      "pattern": "覆盖率版本核对必须包含执行manifest记录的共用运行时依赖",
-      "details": "原build-reviewed-ledger只核对主断言文件，同名helper变化不会使旧UI结果失效。离线递归审计证实103个旧完整通过行中83行存在已记录Perps/helper依赖变更。已补递归静态导入核对，并用入口不变但helper变更/缺manifest的反例验证会降为待复验；当前仅20行满足此版本范围。其他业务模块及外部包未记录在历史manifest，必须透明列出，不把当前哈希回填进旧执行证据。旧原始通过保留，不改成产品失败。",
+      "pattern": "完整与部分覆盖都要验证实际代码锚点和依赖指纹",
+      "details": "Perps 覆盖审查先验证每个手动行引用的文件和字面锚点，再按完整性分组。复合标题 D11-205/229 不能证明源码存在 D11-229。主脚本或 manifest 记录的 helper 等依赖指纹变化时，相应完整与部分结果均失效，重新逐项复核。运行结果还需按 K-336 核对。 缺少 manifest 或依赖指纹时标待复验，不得用当前哈希回填历史证据。",
       "confidence": 1
     },
     {
@@ -2823,8 +2829,9 @@
       "category": "assertion",
       "platform": "desktop",
       "pattern": "部分覆盖审查也要校验代码指纹，不能仅对完整断言失效重审",
-      "details": "逐预期门禁先过滤complete!=true，会漏掉部分断言文件变化：旧的缺口结论仍显示已逐项审核。新增回归先复现失败，再将引用文件/锚点/指纹验证移到完整性过滤前；完整与部分审查均随代码变化失效，只有显式complete=true可计完整。10项统计门禁回归通过，保留红绿日志；不把此修复混算为产品或实机通过。",
-      "confidence": 1
+      "details": "已合并至 K-331。保留旧编号和标题供检索。",
+      "confidence": 1,
+      "superseded_by": "K-331"
     },
     {
       "id": "K-345",
@@ -2854,8 +2861,8 @@
       "id": "K-348",
       "category": "assertion",
       "platform": "desktop",
-      "pattern": "跨VM对象需只归一序列化边界，不能放宽真实字段断言",
-      "details": "源码隔离夹具的VM对象/数组与宿主不同prototype，deepStrictEqual会对同结构值失败。先确认每字段相同，再仅对可序列化记录做JSON归一后严格比较；保留所有字段与顺序，不改业务期待。控制器应挂实际PriceInput→TradingFormInput、实际进阶Checkbox.onChange与本地订单sink，未知import拒绝；不能仅改夹具状态冒充操作了进阶开关。",
+      "pattern": "跨 VM 断言先核对原型与字段，仅归一无损可序列化值",
+      "details": "历史 Perps 隔离夹具中，VM 对象或数组与宿主 prototype 不同会使 deepStrictEqual 报同结构不等。先核对字段、类型、顺序和数值，只有能无损往返的记录才在序列化边界做 JSON 归一并严格比较。BBO 的 availableToTrade 观测对象没有断言消费者时可移除多余输出，仍须保留原始 maxTradeSize 及 size/n-only pushes 整体稳定断言。控制器验证应走真实 PriceInput → TradingFormInput、进阶 Checkbox.onChange 和本地订单 sink，拒绝未知 import，不能改夹具状态冒充交互。部分行情 patch 或新增观测字段后须回归所有相关消费者。历史 BBO、保证金和观察权限定点 26 项有 1 项严格 TODO，不计全量或实机通过。旧隔离套件已移除，保留方法和反例，不改手动或 API 预期。",
       "confidence": 1
     },
     {
@@ -2871,8 +2878,9 @@
       "category": "assertion",
       "platform": "desktop",
       "pattern": "逐项审核的代码锚点必须实际存在，不能把复合标题缩写展开后直接作锚点",
-      "details": "测试标题D11-205/229可被候选collector展开为205和229，但代码没有字面D11-229，若审查引用用该字面锚点会使部分审核失效。最终manifest门禁要求所有已写审核记录均无失效状态，捕获该问题后改为实际D11-205/229锚点，保留229部分覆盖。候选行号与可定位代码锚点是不同证据，不能删指纹检查绕过失败。",
-      "confidence": 1
+      "details": "已合并至 K-331。保留旧编号和标题供检索。",
+      "confidence": 1,
+      "superseded_by": "K-331"
     },
     {
       "id": "K-351",
@@ -3256,7 +3264,7 @@
       "platform": "desktop",
       "confidence": 1,
       "pattern": "Perps执行按是否最终提交分组，执行时再索取本批目标而非沿用历史账户",
-      "details": "用户2026-11-02要求：不下单组执行时提供观察地址或钱包账户用于数据对比、输入校验；真实订单组到执行时再提供钱包账户。账户授权/杠杆/远端碎币设置与资金操作单独排队。按916原行逐项保留：729观察/42账户设置签名/129订单/16资金；旧114订单标签另有15行实际最终提交或交易竞态，即使预期拒绝或0订单仍归订单队列。分类不改历史802审核分母，不删预期。计划入口只校验行指纹、单队列、明确rowIds及本批目标，输出脱敏且不自动运行候选混合脚本；普通Runner/Dashboard尚不具备全局分组拦截。既有样本不足跳过，禁止自动下单造数据。实施规范见docs/qa/automation/Perps-执行分组与账户前置.md；手动/API业务预期未放宽。"
+      "details": "按 docs/qa/automation/Perps-执行分组与账户前置.md 区分观察、账户设置签名、订单和资金操作。即使预期拒绝，可能最终提交的脚本仍按下单范围授权。样本不足跳过，不为测试下单。旧 --plan 已删除，普通 Runner 和面板缺少全局交易分组拦截，执行前核对本批脚本、目标及权限。"
     },
     {
       "id": "K-399",
@@ -3288,7 +3296,8 @@
       "platform": "desktop",
       "confidence": 1,
       "pattern": "VM源码对象直接暴露到原生深相等断言会造成同结构不同原型误报",
-      "details": "本轮BBO fixture新增availableToTrade观测对象由VM源码返回，而既有测试before经JSON变成本地Object；deepStrictEqual报Values have same structure but are not reference-equal。定位为跨VM原型而非计算值变化；该对象无新断言消费者，删除多余输出而保留primitive maxTradeSize。既有size/n-only pushes整体稳定断言未弱化；BBO/保证金/观察权限26项定点25通过1严格TODO。测试夹具部分数据patch与额外观测字段必须全量回归，不靠定点通过宣称完毕。UI证据维护，手动/API逻辑未改。"
+      "details": "已合并至 K-348。保留旧编号和标题供检索。",
+      "superseded_by": "K-348"
     },
     {
       "id": "K-403",
@@ -3408,7 +3417,8 @@
       "platform": "desktop",
       "confidence": 1,
       "pattern": "启动时欢迎页可先于可见密码框，前置阻塞后需重取锁屏状态",
-      "details": "2026-11-03 单条 TF demo：启动后 unlockWalletIfNeeded 看到欢迎回来/忘记密码但可见密码输入为0，前置立即停止，未点击底层。之后独立 DOM/截图显示欢迎页已消失且钱包首页可见，再重跑前置成功。锁层消失的原因未确认，不推断密码错误或自动解锁，也未修改解锁 helper；后续执行必须依据当下可见密码框/锁层重新判定，存在密码框时仍按既定密码规则提交并确认消失。证据 shared/reports/perps-demo-2026-11-03/launch-lock-state.json、launch-lock.png、preflight.json。仅执行环境知识，手动产品规则和API断言无变更。"
+      "details": "已合并至 K-553。保留旧编号和标题供检索。",
+      "superseded_by": "K-553"
     },
     {
       "id": "K-418",
@@ -3447,8 +3457,8 @@
       "category": "process",
       "platform": "all",
       "confidence": 1,
-      "pattern": "代码用例审查与实机回归独立触发；源码推导先交付提案，逐项确认后才维护用例",
-      "details": "触发场景：对比最新分支与手动用例、补充代码推导场景或按实机行为维护预期。2026-11-03 用户明确两项独立任务：A 审查代码与用例并报告 bug / 差异 / 用例建议；B 按最新已确认用例生成维护脚本，实机执行并单独汇报。A 不自动启动 B。用户进一步纠正：不盲信代码，先列出代码事实、旧预期和具体维护建议，确认后才更新原有或新增用例；即便标【代码推导/待确认】也不先入用例库。确认 bug、提供账户或说继续审查不等于批准改预期。只应用已确认范围，源码、辅助检查与实机结果分别统计。隔离旧流程测试观察到代理把未确认的25个收藏上限写进用例副本，证实旧标签机制不等于应用前确认。新入口 onekey-code-case-review / onekey-ui-regression，规范见 docs/qa/rules/code-review-and-ui-regression.md；该记录细化 K-207，不能扩大历史已确认范围。"
+      "pattern": "代码审查与实机回归按口令分开，源码建议先确认",
+      "details": "用户确认「审查 <模块>」走 onekey-code-case-review，交付问题、差异和用例建议；「回归 <模块>」走 onekey-ui-regression，依据已确认用例维护实机回归。解释口令不自动执行。代码推导的预期经用户确认后才落库，见 code-review-and-ui-regression.md。 首次实机连接先确认平台和本批目标，授权、下单与资金操作单独确认。"
     },
     {
       "id": "K-423",
@@ -3456,7 +3466,8 @@
       "platform": "all",
       "confidence": 1,
       "pattern": "两项QA流程提供中文短口令，询问口令用法不等于要求执行",
-      "details": "2026-11-03 用户认为长skill指令复杂，要求简单指令触发。新增“审查 perps”→onekey-code-case-review、“回归 perps”→onekey-ui-regression，并支持替换模块名、忽略大小写。Perps审查默认Desktop/最新x，只交付差异及提案，用户确认后才维护用例；回归默认计划Desktop TF只读输入预览及可恢复本地偏好，首次平台选择、本批目标和副作用授权边界不变。真实交易/远端设置/资金另确认。询问怎么触发、引用示例或修改入口时不实际启动审查或App。目录、镜像、元数据及路由规则已验证，其他客户端自动选择未实测。"
+      "details": "已合并至 K-422。保留旧编号和标题供检索。",
+      "superseded_by": "K-422"
     },
     {
       "id": "K-424",
@@ -3472,7 +3483,8 @@
       "platform": "desktop",
       "confidence": 1,
       "pattern": "执行计划的运行索引不可依赖可清理的历史报告目录",
-      "details": "2026-11-04 用户授权清理历史报告与证据。发现scripts/plan-perps-desktop.mjs从shared/reports读取台账，直接清理会导致执行计划和execution-profiles辅助检查失效。清理前仅迁移运行必需的916条Desktop手动行身份/指纹、原预期、操作分类与自动化ID到src/tests/shared/perps/data/desktop-execution-cases.json，改为从该测试数据读取；不保留历史执行结果、账户数据、覆盖率证明或报告内辅助脚本。原报告删除后断言审核状态保守标记待复核。清理包含未跟踪及被ignore的报告/媒体文件，保持37个Git已跟踪报告原内容不变。删除后必须重新运行执行计划及相关辅助测试，不能重新生成报告抵消用户清理请求。"
+      "details": "2026-11-04 用户授权清理历史报告与证据。发现scripts/plan-perps-desktop.mjs从shared/reports读取台账，直接清理会导致执行计划和execution-profiles辅助检查失效。清理前仅迁移运行必需的916条Desktop手动行身份/指纹、原预期、操作分类与自动化ID到src/tests/shared/perps/data/desktop-execution-cases.json，改为从该测试数据读取；不保留历史执行结果、账户数据、覆盖率证明或报告内辅助脚本。原报告删除后断言审核状态保守标记待复核。清理包含未跟踪及被ignore的报告/媒体文件，保持37个Git已跟踪报告原内容不变。删除后必须重新运行执行计划及相关辅助测试，不能重新生成报告抵消用户清理请求。",
+      "superseded_by": "K-440"
     },
     {
       "id": "K-426",
@@ -3552,7 +3564,7 @@
       "platform": "desktop",
       "confidence": 1,
       "pattern": "用例锚点按唯一完整行指纹重定位，部分执行不计整组通过",
-      "details": "2026-11-05提交前独立审查复现：TV文档新增顶部说明及用例导致61个旧行号漂移，原始SHA256行内容均唯一不变。plan-perps-desktop仅在原行失配时按同文件唯一完整行哈希重定位并返回当前line；0或多处匹配继续拒绝，绝不更新预期以迎合代码。desktop-row-suite此前忽略complete:false且混合缺样本仍passed，现任一子场景skipped或未完整断言即整组skipped并标partial，失败保持优先；Dashboard保留rowResults、missing与partial，CLI同口径汇总。真实suite的VM离线测试覆盖单行partial、混合缺样本、全通过及失败优先；不代表TF实机已复验。报告与Python缓存按用户授权清理，不写入本批PR。"
+      "details": "历史计划索引已移除（K-440），仅保留行指纹和部分执行的验证方法。2026-11-05提交前独立审查复现：TV文档新增顶部说明及用例导致61个旧行号漂移，原始SHA256行内容均唯一不变。plan-perps-desktop仅在原行失配时按同文件唯一完整行哈希重定位并返回当前line；0或多处匹配继续拒绝，绝不更新预期以迎合代码。desktop-row-suite此前忽略complete:false且混合缺样本仍passed，现任一子场景skipped或未完整断言即整组skipped并标partial，失败保持优先；Dashboard保留rowResults、missing与partial，CLI同口径汇总。真实suite的VM离线测试覆盖单行partial、混合缺样本、全通过及失败优先；不代表TF实机已复验。报告与Python缓存按用户授权清理，不写入本批PR。"
     },
     {
       "id": "K-436",
@@ -3579,6 +3591,14 @@
       "details": "触发场景：TradingView脚本拼接或CodeQL js/bad-code-sanitization。2026-11-05 PR129告警24/25/26均来自waitDrawingSaved把ids、removed及首个ID直接插入含函数的脚本文本。仅JSON.stringify不能防止数据含脚本结束标签时突破HTML脚本边界；现把ids/removed/width整体序列化，对尖括号及U+2028/U+2029编码为Unicode转义，脚本内部解构取值，不过滤或改写原ID。新增真实builder离线测试：旧写法2条反例在jsdom脚本上下文触发注入，修复后保留特殊字符、无额外脚本，另核对缺ID/删除未完成/线宽不符仍拒绝通过；完整288条离线测试及类型检查/构建通过。该反例验证脚本上下文安全，不宣称现有CDP传输已发生HTML利用；远端CodeQL是否消除须查本次SHA的扫描结果，不能以任务绿灯或直接dismiss代替修复。"
     },
     {
+      "id": "K-439",
+      "category": "process",
+      "platform": "all",
+      "confidence": 1,
+      "pattern": "固定样本保存紧凑输入与独立算法，冻结指纹必须保留数值类型，完整派生结果按需生成",
+      "details": "2026-11-05用户要求精简原生图表PR130。移除2225行指标结果，绘图公共规则/前N锚点去重；保留17指标×3行情及90工具全部语义，完整JSON由generate.py显式输出到源目录外。两项冻结指纹来自精简前数据，禁止依产品输出或当前生成结果自动更新。独立审查发现浮点归一化成普通字符串会与实际字符串碰撞，角度改成同值字符串仍放行；先复现失败，再改为数值类型归一化并补回归。5项测试及新旧完整JSON逐项比较通过，99条手动用例/Jira正文未改。默认只校验、不写文件；指纹通过不代表UI或TF通过。本数据目录README已记录派生结果不入库的约定。"
+    },
+    {
       "id": "K-440",
       "category": "process",
       "platform": "desktop",
@@ -3592,23 +3612,7 @@
       "platform": "all",
       "confidence": 1,
       "pattern": "提交精简：执行产物自动排除，实际脚本和必要固定输入保留",
-      "details": "2026-11-05 用户要求仓库仅保留与用例和自动化直接相关的内容，提交时自动排除报告、截图、录像、运行结果与缓存。已写入共享CLAUDE提交规则，并为报告/截图/视频及常见运行产物目录补充gitignore。已跟踪产物不受ignore约束，AI在每次提交前检查暂存区，对新增/修改产物取消暂存但保留本地；用户明确授权的历史产物删除允许提交。固定二维码等实际断言输入、正式用例及可复制版保留；本次仅规范和忽略策略变更，不修改三条QA线的业务预期或执行真机。"
-    },
-    {
-      "id": "K-444",
-      "category": "process",
-      "platform": "all",
-      "pattern": "Perps源码隔离套件已移除，回归直接维护实际UI脚本",
-      "details": "用户要求精简 PR #129，并明确可以删除扩展的源码隔离测试与样本。核对外部消费者后，移除153个 isolated 文件、独立源码运行入口及两份历史结果说明；这些均为本PR新增，不影响实际UI脚本导入。保留实际操作、断言、定位器以及它们必要的辅助测试和合成二维码输入。此前知识条目提到的 isolated 路径、源码运行命令和隔离通过数字仅为历史记录，不再是可执行入口，也不计Desktop覆盖或实机通过。新增场景直接完善目标平台脚本；本次不改变手动用例/API业务预期，不连接设备或执行交易。",
-      "confidence": 1
-    },
-    {
-      "id": "K-439",
-      "category": "process",
-      "platform": "all",
-      "confidence": 1,
-      "pattern": "固定样本保存紧凑输入与独立算法，冻结指纹必须保留数值类型，完整派生结果按需生成",
-      "details": "2026-11-05用户要求精简原生图表PR130。移除2225行指标结果，绘图公共规则/前N锚点去重；保留17指标×3行情及90工具全部语义，完整JSON由generate.py显式输出到源目录外。两项冻结指纹来自精简前数据，禁止依产品输出或当前生成结果自动更新。独立审查发现浮点归一化成普通字符串会与实际字符串碰撞，角度改成同值字符串仍放行；先复现失败，再改为数值类型归一化并补回归。5项测试及新旧完整JSON逐项比较通过，99条手动用例/Jira正文未改。默认只校验、不写文件；指纹通过不代表UI或TF通过。本数据目录README已记录派生结果不入库的约定。"
+      "details": "2026-11-05 用户要求仓库仅保留与用例和自动化直接相关的内容，提交时自动排除报告、截图、录像、运行结果与缓存。已写入共享CLAUDE提交规则，并为报告/截图/视频及常见运行产物目录补充gitignore。已跟踪产物不受ignore约束，AI在每次提交前检查暂存区，对新增/修改产物取消暂存但保留本地；用户明确授权的历史产物删除允许提交。固定二维码等实际断言输入、正式 Markdown 用例保留。可复制版改按 K-457 处理；本次仅规范和忽略策略变更，不修改三条QA线的业务预期或执行真机。"
     },
     {
       "id": "K-442",
@@ -3619,11 +3623,28 @@
       "details": "2026-11-05 PR130与main的PR127均在mappings末尾追加不同Test，导致jira-test-mapping.json文本冲突而检查未失败。合并时按file/issue_key核对唯一性，保留OK-26451原生图表99条与OK-23878设置偏好23条的全部元数据、同步时间及原SHA，不重新写Jira或伪造同步时间；校验两边其余映射与顶层字段无丢失、两份源文件哈希和条数匹配后提交。只处理Git冲突，不修改用例预期或增加报告、截图、缓存。"
     },
     {
+      "id": "K-443",
+      "category": "process",
+      "platform": "all",
+      "pattern": "离线补齐交付实际回归脚本，固定数据必须有业务消费者",
+      "details": "用户确认：基于用例生成自动化应优先维护正式 Runner 可执行的操作、前置、业务断言和恢复；离线仅表示暂不连接设备。未接入实际回归脚本或其必要辅助测试的样本、生成器、独立产品源码隔离套件和完整执行计划不默认入库；生成器自测不算业务消费者。少量必要固定输入及脚本辅助测试可保留，不计 UI 覆盖。缺接口或环境只阻塞对应验证，继续补其余可实现内容；不自动删除历史资产。规则见 docs/qa/rules/code-review-and-ui-regression.md 的交付与入库边界。 PR #129 已移除 Perps 历史 isolated 套件，原入口及通过数字不能当作当前回归能力。",
+      "confidence": 1
+    },
+    {
+      "id": "K-444",
+      "category": "process",
+      "platform": "all",
+      "pattern": "Perps源码隔离套件已移除，回归直接维护实际UI脚本",
+      "details": "已合并至 K-443。保留旧编号和标题供检索。",
+      "confidence": 1,
+      "superseded_by": "K-443"
+    },
+    {
       "id": "K-445",
       "category": "process",
       "platform": "all",
-      "pattern": "知识JSON并发追加按ID三方合并，保留单边修订和双方新增",
-      "details": "处理PR #129与main的知识库冲突时，以共同基线逐ID合并：保留自动化分支的K-027补充及全部新增，同时保留main的K-439/K-442和分类索引。相同ID只有一边改动时保留修订，两边不同改动需人工核实，不能整文件择一覆盖。合并不恢复已删除的源码隔离套件，不改变用例或脚本业务预期；提交前验证唯一ID、双方新增及索引，并运行相关辅助测试。",
+      "pattern": "知识库三方合并保留主干 ID，区分既有修订与同号新增",
+      "details": "以共同基线按 ID 比对完整对象。已有条目保留单边修订，双方不同修订逐项人工核实。不同经验并发新增同号时，保留主干已提交 ID，仅给冲突的本地新增分配未占用编号，迁移本地受影响的引用及分类索引。PR #129 曾需同时保留本地既有修订和主干新增，2026-11-27 主干 664b395573 合并时两端另有同号新增。禁止整文件择一覆盖。核验条目唯一、双方内容和单边修订均未丢失、引用指向正确、分类索引一致，运行相关辅助测试。对排除提交的技能与全局配置核对文件指纹，不恢复已移除的隔离套件或改变业务预期。",
       "confidence": 1
     },
     {
@@ -3723,14 +3744,6 @@
       "details": "2026-11-13提交前核对：2026-11-11用户已明确改为默认只交付Markdown，不再生成或维护可复制HTML；仅用户本批明确要求时才生成本地版。此口径取代2026-11-09仍必须生成可复制HTML的旧要求。可复制HTML、复制页面、报告与证据继续只作本地临时产物，不提交Git或PR，不用git add -f绕过忽略。Jira按本批授权直接由Markdown构造富文本，保留表格、编号和真实换行并回读验证；不要求生成独立复制页面。既有历史产物清理按用户指定范围，不自动重新生成。规则真源为.claude/CLAUDE.md、qa-rules§7.3与jira-test-sync-rules。"
     },
     {
-      "id": "K-443",
-      "category": "process",
-      "platform": "all",
-      "pattern": "离线补齐交付实际回归脚本，固定数据必须有业务消费者",
-      "details": "用户确认：基于用例生成自动化应优先维护正式 Runner 可执行的操作、前置、业务断言和恢复；离线仅表示暂不连接设备。未接入实际回归脚本或其必要辅助测试的样本、生成器、独立产品源码隔离套件和完整执行计划不默认入库；生成器自测不算业务消费者。少量必要固定输入及脚本辅助测试可保留，不计 UI 覆盖。缺接口或环境只阻塞对应验证，继续补其余可实现内容；不自动删除历史资产。规则见 docs/qa/rules/code-review-and-ui-regression.md 的交付与入库边界。",
-      "confidence": 1
-    },
-    {
       "id": "K-458",
       "category": "process",
       "platform": "all",
@@ -3784,7 +3797,7 @@
       "platform": "all",
       "confidence": 1,
       "pattern": "手动用例辅助数据表可按用户要求精简列，不将用例四列规范误套到数据表",
-      "details": "2026-11-16用户明确要求本批ether.fi用例和OK-23865删除“对照要求”“核验区块”“独立核对依据”三列。仅从三张辅助测试数据表删除对应列及列值，形成三列表；37条业务用例及其优先级/场景/操作步骤/预期结果四列保持。回读格式化与渲染HTML逐格、编号换行一致，原标题及其他字段保留。不要为凑四列填充备注或把删掉的列换名加回；正式用例表仍必须四列。用户随后明确授权写入共享规范，并要求今后所有模块默认省略这三列；已写入docs/qa/qa-rules.md §7.3，适用于Markdown、Jira正文和按需生成的本地可复制版。用户本次明确要求时可例外保留，业务用例表仍固定四列。"
+      "details": "2026-11-16用户明确要求本批ether.fi用例和OK-23865删除“对照要求”“核验区块”“独立核对依据”三列。仅从三张辅助测试数据表删除对应列及列值，形成三列表；37条业务用例及其优先级/场景/操作步骤/预期结果四列保持。回读格式化与渲染HTML逐格、编号换行一致，原标题及其他字段保留。不要为凑四列填充备注或把删掉的列换名加回；正式用例表仍必须四列。用户随后明确授权写入共享规范，并要求今后所有模块默认省略这三列；已写入docs/qa/qa-rules.md §7.3，适用于Markdown、Jira正文和按需生成的本地可复制版。用户本次明确要求时可例外保留，业务用例表仍固定四列。 扫描混合目录时先核对用途。显式声明的「自动化覆盖映射」须同时匹配专用表头，单列统计脚本 ID，不套用手动表头。同文件出现手动表仍须逐表检查。见 scripts/qa/manual-cases.test.mjs。"
     },
     {
       "id": "K-465",
@@ -3879,7 +3892,7 @@
       "category": "process",
       "platform": "all",
       "pattern": "1inch Fusion API 询价必须走 /swap/v1/quote/events，不能用 /swap/v1/quote JSON",
-      "details": "2026-10-27 Dashboard Fusion 用例 quote HTTP 403（Cloudflare HTML）。客户端可询价 curl 是 GET /swap/v1/quote/events（SSE）。Fusion 必须 sse。切到 events 后仍 403：生产 swap.onekeycn.com 对无 __cf_bm 的 Node/curl 一律拦截，onekeytest.com 则 200。处理口径：quoteMode=sse；.env 设 SWAP_API_COOKIE（浏览器 Cookie 头，含 __cf_bm）；cookie 不入库。失败文案写 Cloudflare 403，不要当成 Fusion 无报价。",
+      "details": "2026-10-27 面板 Fusion 曾收到 Cloudflare 403。Fusion 按面板用 GET /swap/v1/quote/events 询价，不构建。2026-12-14 已验证在允许的出口上，无 Cookie 的生产 Fusion 流式请求也能返回有效报价。403 单列为环境受限，按 K-624 核对实际出口，不算作渠道无报价，不向定时任务传递浏览器 Cookie。",
       "confidence": 0.97
     },
     {
@@ -3935,8 +3948,8 @@
       "category": "assertion",
       "platform": "web",
       "confidence": 1,
-      "pattern": "关闭预览弹窗要恢复触发焦点，切版保持工具栏焦点",
-      "details": "iOS HTML 重建页此前按 Esc 后已经回到账户，但焦点落在 iframe BODY，Enter 无法重开。弹窗开启时切版重建弹窗，会把版本控件焦点移到完成按钮。保留弹窗节点后，实测 Esc 和完成后 Enter 可重开，切版仍可操作工具栏。"
+      "pattern": "预览弹窗关闭与切版应按操作来源保留焦点",
+      "details": "HTML 重建预览先区分画布和工具栏。画布内按 Esc 或完成关闭后，焦点回到打开按钮，Enter 能重开。Shift+Tab 已移到工具栏时按 Esc，焦点留在原控件，继续 Shift+Tab 到上一项。切版重建弹窗也不能抢走工具栏焦点。核对页面和说明见 K-481。"
     },
     {
       "id": "K-484",
@@ -3968,7 +3981,8 @@
       "platform": "web",
       "confidence": 1,
       "pattern": "从工具栏关闭预览弹窗，须保留关闭前的焦点",
-      "details": "iOS HTML 重建中，从画布打开弹窗后按 Shift+Tab 回到工具栏，再按 Esc，浏览器关闭弹窗时可能把焦点恢复到画布打开按钮。验证关闭后原工具栏控件仍有焦点，继续按 Shift+Tab 到正常上一项，同时保留画布内关闭后直接 Enter 重开的路径。"
+      "details": "已合并至 K-483。保留旧编号和标题供检索。",
+      "superseded_by": "K-483"
     },
     {
       "id": "K-488",
@@ -3983,8 +3997,8 @@
       "category": "process",
       "platform": "all",
       "confidence": 1,
-      "pattern": "复跑预检要先归档实际比较输入",
-      "details": "合成样例以同一过期 base 先阻塞，两份清单的 head 不同，旧归档仍会得到相同结果指纹。校验前从实际读取的清单字节记录来源、SHA-256 和完整有效的 base/head，阻塞后仍能追溯请求。"
+      "pattern": "预检前保留真实输入，解析失败也能核对来源",
+      "details": "PR 预览复跑先记录实际读取的 plan/result 来源、长度、原始字节指纹及可核实的 base/head。模拟一方截断、不可读及相同过期 base 配不同 head，阻塞时独立归档已取得输入与错误，确保能区分各次运行。"
     },
     {
       "id": "K-490",
@@ -4007,8 +4021,8 @@
       "category": "process",
       "platform": "all",
       "confidence": 1,
-      "pattern": "并发复跑为各自拥有的进程设置超时和诊断",
-      "details": "并发检查出现个别子进程未返回时，一次无超时的等待会卡住整组验证。给每个子进程设置等待上限，先发终止信号留出归档时间，超时后只清理该次测试拥有的进程并保留诊断。"
+      "pattern": "并发复跑按任务限时停止，核实归属后再回收",
+      "details": "预览监督进程为各任务独立设限，退出计时先于落盘。超时或中断先通知 runner 自主归档，再有界回收本轮核实的进程及独立会话，保留阶段、进度和超时诊断。用并发慢任务、拒绝退出和归档不可写验证互不拖累。进程归属见 K-512。"
     },
     {
       "id": "K-493",
@@ -4016,7 +4030,8 @@
       "platform": "all",
       "confidence": 1,
       "pattern": "自动超时由监督方独立归档",
-      "details": "监督器原先只发 SIGTERM，子记录会误标手动中断。通过子进程通道传达超时来源。若子进程未能归档，由监督方以最后已确认的进展生成独立证据，保存已知原断言和未运行项。"
+      "details": "已合并至 K-497。保留旧编号和标题供检索。",
+      "superseded_by": "K-497"
     },
     {
       "id": "K-494",
@@ -4031,8 +4046,8 @@
       "category": "assertion",
       "platform": "all",
       "confidence": 1,
-      "pattern": "先保留有效验收结果，再单列清理异常",
-      "details": "真实合成 Git 和浏览器夹具中，临时目录删除或上下文关闭错误不应覆盖之前的有效断言失败。已通过的观察也先写入，再记清理错误并阻塞后续执行。"
+      "pattern": "清理异常与原始断言分开记录",
+      "details": "预览运行在进入清理前保存每个已完成步骤、可披露的预期、实际值及运算符。浏览器断开、上下文关闭或目录删除失败均单列，不能覆盖原断言。限时等待迟到的清理错误，过期保留待完成状态，阻塞后续执行并保留未运行项。"
     },
     {
       "id": "K-496",
@@ -4040,15 +4055,16 @@
       "platform": "all",
       "confidence": 1,
       "pattern": "有界退出独立于落盘，按实际归属清理进程组",
-      "details": "浏览器关闭超时与归档目录不可用可同时发生。退出计时器应在落盘前设定。并发看门狗先请求自主归档，再终止该次运行可核实拥有的普通和独立进程组，保留超时诊断。"
+      "details": "已合并至 K-492。保留旧编号和标题供检索。",
+      "superseded_by": "K-492"
     },
     {
       "id": "K-497",
       "category": "process",
       "platform": "all",
       "confidence": 1,
-      "pattern": "受监督复跑由监督方发布唯一最终归档",
-      "details": "子进程在截止和落盘重叠时仍可能发布通过结果，依赖 stdout 通告路径也会在丢失末尾输出时重复归档。监督方分配唯一运行标识，接收结构化结果和进度，由截止判定统一发布，超时保留此前结论。"
+      "pattern": "监督方判定超时并按运行编号发布唯一归档",
+      "details": "预览监督方按本次截止时间判超时，通知 runner 超时来源，保留当时阶段、预算、日志和已确认进度。过早自报超时按协议阻塞。用结构化结果和运行编号统一发布，避免晚到通过或 stdout 丢失导致误报、重发。子进程未归档则保留最后证据；写盘失败仍返回原结论和写入错误。"
     },
     {
       "id": "K-498",
@@ -4056,7 +4072,8 @@
       "platform": "all",
       "confidence": 1,
       "pattern": "断言失败一确认就记录，再等待清理",
-      "details": "首个场景有效断言失败后，清理阶段的浏览器断开会先结束外层等待。应在清理之前记录原断言与具体检查步骤，后续断开和关闭错误单列，保留首开结果和未运行项。"
+      "details": "已合并至 K-495。保留旧编号和标题供检索。",
+      "superseded_by": "K-495"
     },
     {
       "id": "K-499",
@@ -4064,7 +4081,8 @@
       "platform": "all",
       "confidence": 1,
       "pattern": "组长退出后用会话与本次运行标识核实成员归属",
-      "details": "已登记的独立组可以在组长退出前创建尚未采到的成员。活着的组长按实际祖先链和 POSIX 会话登记。组长退出后，先前未验证的成员还需匹配本次运行标识。macOS 上 Chrome 组长的标识不可读，登记以实际祖先链和会话为准。"
+      "details": "已合并至 K-512。保留旧编号和标题供检索。",
+      "superseded_by": "K-512"
     },
     {
       "id": "K-500",
@@ -4072,7 +4090,8 @@
       "platform": "all",
       "confidence": 1,
       "pattern": "监督方写入失败仍返回结构化超时诊断",
-      "details": "把隔离副本的 runs 路径设置为普通文件可触发 EEXIST。监督方应保留超时结论和阶段、最后确认的进度、已捕获的 stdout/stderr 以及落盘错误，避免仅向调用方抛出文件错误。"
+      "details": "已合并至 K-497。保留旧编号和标题供检索。",
+      "superseded_by": "K-497"
     },
     {
       "id": "K-501",
@@ -4088,7 +4107,8 @@
       "platform": "all",
       "confidence": 1,
       "pattern": "监督进程收到中断后回收活跃任务并归档",
-      "details": "终端信号到达监督进程时，独立会话内的 runner 仍需显式转发并按归属有界回收。验证同时运行时，正常响应和拒绝退出的任务均各自保存一次归档，保留中断阶段和最后已确认进度。"
+      "details": "已合并至 K-492。保留旧编号和标题供检索。",
+      "superseded_by": "K-492"
     },
     {
       "id": "K-503",
@@ -4103,8 +4123,8 @@
       "category": "timing",
       "platform": "all",
       "confidence": 1,
-      "pattern": "进程归属探针和 ACK 共用一个截止时间",
-      "details": "多个取证探针各自在独立时限内成功，累计仍可能超过 runner 的等待上限。用单调时间传递同一绝对截止时间，每次探针只使用剩余预算，到期后明确拒绝。"
+      "pattern": "会话探针与 ACK 共用单调截止时间",
+      "details": "每次归属探针使用同一绝对截止的剩余预算，超时拒绝。进程表与会话查询异步有界，验证慢探针不阻塞同一监督方处理其他任务的 IPC、退出和短任务截止。"
     },
     {
       "id": "K-505",
@@ -4112,7 +4132,8 @@
       "platform": "all",
       "confidence": 1,
       "pattern": "清理排队时保留原断言的安全字段和延迟错误",
-      "details": "浏览器断开可以先结束外层等待，已启动的上下文清理稍后仍可能报错。保留原断言的可披露预期值、实际值和运算符，限定收尾等待时间，逾期以待完成状态归档。"
+      "details": "已合并至 K-495。保留旧编号和标题供检索。",
+      "superseded_by": "K-495"
     },
     {
       "id": "K-506",
@@ -4128,7 +4149,8 @@
       "platform": "all",
       "confidence": 1,
       "pattern": "监督中断后核实 runner 组内迟到成员",
-      "details": "Ctrl+C 后，runner 可能在收尾时启动同组工作进程，随后正常退出。先登记 runner 的 POSIX 会话。组长退出后按会话和本次运行标识匹配仍存活的成员，再有界回收。"
+      "details": "已合并至 K-512。保留旧编号和标题供检索。",
+      "superseded_by": "K-512"
     },
     {
       "id": "K-508",
@@ -4136,7 +4158,8 @@
       "platform": "all",
       "confidence": 1,
       "pattern": "监督超时由监督方的实际截止时间判定",
-      "details": "由监督方观察本次截止时间后记录监督超时，保存当时阶段、预算和日志。截止前若收到子进程的监督超时声明，归档为协议阻塞并保留此前确认的进度。"
+      "details": "已合并至 K-497。保留旧编号和标题供检索。",
+      "superseded_by": "K-497"
     },
     {
       "id": "K-509",
@@ -4152,7 +4175,8 @@
       "platform": "all",
       "confidence": 1,
       "pattern": "合成 Git 初始化隔离默认忽略规则和属性文件",
-      "details": "禁用全局配置后 Git 仍可读取 XDG 默认的 ignore 和 attributes。合成调用方初始化时显式隔离两者，验证 marker.txt 能提交且 Git blob 保持 CRLF。两条实际夹具路径分别核对调用方和配置指纹。"
+      "details": "已合并至 K-550。保留旧编号和标题供检索。",
+      "superseded_by": "K-550"
     },
     {
       "id": "K-511",
@@ -4160,23 +4184,24 @@
       "platform": "all",
       "confidence": 1,
       "pattern": "按进程组保留清理归属证明",
-      "details": "迟到成员的回查失败时，记录该组待确认的归属和探针错误。其余组已有的归属证明继续有效，可按组有界回收。用合成混合进程组同时核对可清理成员和无关进程。"
+      "details": "已合并至 K-512。保留旧编号和标题供检索。",
+      "superseded_by": "K-512"
     },
     {
       "id": "K-512",
       "category": "process",
       "platform": "all",
       "confidence": 1,
-      "pattern": "看门狗发出停止消息前登记 runner 会话",
-      "details": "合成 runner 收到监督超时消息后可快速退出，也可能在收尾时启动同组成员。投递 IPC 前先登记 runner 的进程组和 POSIX 会话。组长退出后按已登记会话和本次运行标识复核残余成员。"
+      "pattern": "停止前登记进程组，会话与身份匹配后逐个回收",
+      "details": "PR 预览在停止 IPC 和 ACK 前登记实际祖先、进程组与 POSIX 会话。组长先退出或验证回调迟到时，保留两次存活快照中身份一致的成员并复核身份，迟到新成员另核本次运行标识和会话。macOS 进程标识不可读时不可扩大范围。只回收有证据的 PID，标明未证实候选与探针错误，其他组独立清理。退出后复核时限见 K-523。"
     },
     {
       "id": "K-513",
       "category": "assertion",
       "platform": "all",
       "confidence": 1,
-      "pattern": "核对通过终态的证据并保留已确认进度",
-      "details": "通过终态必须包含场景状态、场景观察、扩展检查和完整比较指纹，并与先前确认的进度一致。证据缺失、形状错误或回退时记协议阻塞，沿用最后确认的进度。预检阻塞仍保留实际取得的比较输入。"
+      "pattern": "通过终态同时核对原计划、已确认进度与必跑证据",
+      "details": "预览监督方分别保存初始计划和确认进度。核对终态的场景状态与观察、扩展检查、比较指纹和必跑工作流。缺证、缩减范围、回退，或通过与已知断言失败、检查点失败、顶层失败摘要矛盾时，按协议阻塞，保留原证据、实际退出和未执行项。退出码 0 不能替代这些核对。"
     },
     {
       "id": "K-514",
@@ -4184,7 +4209,8 @@
       "platform": "all",
       "confidence": 1,
       "pattern": "用有界异步探针保持并发任务的截止独立",
-      "details": "进程表和会话归属探针可能变慢。使用有界异步查询，保证同一个监督进程仍能处理其他任务的 IPC、退出和截止。可以同时运行慢探针与短任务验证。"
+      "details": "已合并至 K-504。保留旧编号和标题供检索。",
+      "superseded_by": "K-504"
     },
     {
       "id": "K-515",
@@ -4200,15 +4226,16 @@
       "platform": "all",
       "confidence": 1,
       "pattern": "通过终态分别核对初始计划和已确认进度",
-      "details": "初始验收计划使用独立快照。终态同时核对初始计划和最新确认进度，避免单场景进度缩小八场景验收范围。预检阶段阻塞时保留已知的未运行计划。"
+      "details": "已合并至 K-513。保留旧编号和标题供检索。",
+      "superseded_by": "K-513"
     },
     {
       "id": "K-517",
       "category": "assertion",
       "platform": "all",
       "confidence": 1,
-      "pattern": "用有效进度快照延续已确认的证据",
-      "details": "进度候选必须保留已知场景、已完成观察及比较输入，并维持阶段和状态前进。已有进度后，遇到空、截断、格式错误或倒退的消息时沿用最后确认快照，后续有效进度仍可推进。"
+      "pattern": "进度先校验再确认，终态缺省信息沿用有效快照",
+      "details": "预览归档先校验阶段、场景、比较输入、工作流、失败摘要、断言与清理诊断。缺字段、畸形或回退的进度不得覆盖已确认快照，后续合法消息仍可推进。合法终态省略可选字段时沿用已确认值，显式清空或矛盾按协议阻塞。保留不同来源的原始失败及终态独有的有效诊断，区分空消息、正则和带类型的负零，见 K-509。"
     },
     {
       "id": "K-518",
@@ -4224,15 +4251,16 @@
       "platform": "all",
       "confidence": 1,
       "pattern": "合法终态省略可选字段时延续已确认细节",
-      "details": "用初始计划、已确认进度和合法终态合成归档。终态未重复发送工作流、结构化断言或清理错误时，沿用已确认值。显式清空、回退或覆盖已确认值时，归档协议阻塞并保留原证据。"
+      "details": "已合并至 K-517。保留旧编号和标题供检索。",
+      "superseded_by": "K-517"
     },
     {
       "id": "K-520",
       "category": "timing",
       "platform": "all",
       "confidence": 1,
-      "pattern": "分别处理 runner 退出、输出排空和归档写入",
-      "details": "以观察到 runner 退出的时间判定执行截止。子进程继承管道时限时排空并记录诊断。独立归档异步写入，读回计算 SHA-256 后原子发布清单，避免慢磁盘推迟并发任务的截止。"
+      "pattern": "以实际退出时间判定截止，分开记录输出排空和落盘",
+      "details": "监督方记录退出码、信号、单调耗时、生效截止及 UTC 观察时间，未观察到退出不补造。子进程继承 stdout 时有界排空，迟到输出只记诊断。异步归档回读 SHA-256 后原子发布，慢盘不能推迟并发任务截止。"
     },
     {
       "id": "K-521",
@@ -4240,7 +4268,8 @@
       "platform": "all",
       "confidence": 1,
       "pattern": "未发出 ACK 的已验证进程组也要纳入清理",
-      "details": "runner 在 ACK 前退出时，若先前已证明祖先关系和内核会话，且组长仍是重新核对过的同一进程，该组仍归本次运行回收。用无关进程组并存的合成夹具验证清理范围。"
+      "details": "已合并至 K-512。保留旧编号和标题供检索。",
+      "superseded_by": "K-512"
     },
     {
       "id": "K-522",
@@ -4248,7 +4277,8 @@
       "platform": "all",
       "confidence": 1,
       "pattern": "通过终态须核对已确认的断言和工作流失败",
-      "details": "预览测试的 runner 可能上报通过并实际退出 0，同时先前已确认原始断言失败或工作流检查点失败。监督端在发布前核对这些独立证据，把矛盾的通过归档为协议阻塞，保留原始断言、工作流状态和实际退出。回归分别注入工作流失败和断言失败，并以完整通过作为对照。"
+      "details": "已合并至 K-513。保留旧编号和标题供检索。",
+      "superseded_by": "K-513"
     },
     {
       "id": "K-523",
@@ -4264,7 +4294,8 @@
       "platform": "all",
       "confidence": 1,
       "pattern": "在归档中保留实际观察到的 runner 退出时点",
-      "details": "监督端把实际退出码、信号、单调耗时、生效的执行截止和 UTC 观察时间写入返回结果及归档。未观察到退出就省略该条证据。验证时让子进程继承 stdout 并延后关闭，回读证据确认 runner 按时退出，另记输出收尾超时。"
+      "details": "已合并至 K-520。保留旧编号和标题供检索。",
+      "superseded_by": "K-520"
     },
     {
       "id": "K-525",
@@ -4272,7 +4303,8 @@
       "platform": "all",
       "confidence": 1,
       "pattern": "直接 CLI 在原子发布前接受归档写入取消",
-      "details": "直接执行预览样例时，在独立暂存目录写入并读回观测文件，生成指纹清单后再以目录重命名发布。原子发布前接到中断时清理本次暂存目录，按实际信号退出，保留此前归档。用真实 SIGINT 注入尚未提交的暂存写入，核对退出码和归档目录。"
+      "details": "已合并至 K-546。保留旧编号和标题供检索。",
+      "superseded_by": "K-546"
     },
     {
       "id": "K-526",
@@ -4304,7 +4336,8 @@
       "platform": "all",
       "confidence": 1,
       "pattern": "ACK 前进程退出时保留已完成的会话核验",
-      "details": "进程树归属、内核会话和两次身份采样均完成后，末次采样的回调可能晚于 runner 和组长退出。保留已验证的会话记录，在清理时复核存活成员的标记、会话及身份。用跨过原执行截止的回调复测，确认可回收归属明确的成员并保留无证明的进程。"
+      "details": "已合并至 K-512。保留旧编号和标题供检索。",
+      "superseded_by": "K-512"
     },
     {
       "id": "K-530",
@@ -4312,7 +4345,8 @@
       "platform": "all",
       "confidence": 1,
       "pattern": "通过终态核对必跑工作流和顶层失败摘要",
-      "details": "监督方发布通过前要按初始计划确认全部必跑工作流完成，并独立核对已确认进度和终态中的顶层失败摘要。任一必跑项未完成或存在失败摘要时归档协议阻塞，原进度、摘要和实际退出仍可回读。分别测试终态省略摘要、用空值覆盖、同时缺失其它终态证据，以及未完成工作流后来正常通过。"
+      "details": "已合并至 K-513。保留旧编号和标题供检索。",
+      "superseded_by": "K-513"
     },
     {
       "id": "K-531",
@@ -4320,7 +4354,8 @@
       "platform": "all",
       "confidence": 1,
       "pattern": "保留两次快照中已核实成员并诊断未清理候选",
-      "details": "ACK 前 runner 和组长退出时，保留两次存活祖先快照中身份一致的成员。即使原成员缺少运行标记，也可在当前身份复核后清理。历史归属组中存在后来出现的无证明成员时，逐个清理已核实 PID，记录未核实候选及原因。用同一进程组内的新旧无标记成员并存验证清理范围。"
+      "details": "已合并至 K-512。保留旧编号和标题供检索。",
+      "superseded_by": "K-512"
     },
     {
       "id": "K-532",
@@ -4328,7 +4363,8 @@
       "platform": "all",
       "confidence": 1,
       "pattern": "可选进度字段也须先校验结构再确认快照",
-      "details": "工作流、主要失败摘要、断言和清理诊断的首条异常值不能成为后续不可变比较的基准。接纳进度前核验已知字段结构，异常消息沿用旧快照，后续有效消息仍可推进。终态提供缺少必需字段的失败摘要时记录协议阻塞，并保留可披露的原始片段。"
+      "details": "已合并至 K-517。保留旧编号和标题供检索。",
+      "superseded_by": "K-517"
     },
     {
       "id": "K-533",
@@ -4336,7 +4372,8 @@
       "platform": "all",
       "confidence": 1,
       "pattern": "失败终态和缺证据终态都保留可验证的原错误",
-      "details": "合法失败终态省略主要摘要时沿用已确认摘要。若收尾另有不同摘要，保留两个来源，监督中断或超时也须保留原断言。其他必需证据缺失时，将经核验的终态独有断言另存协议诊断，保留步骤、预期、实际和比较方式。回归覆盖带类型的负零、正则表达式字符串、空错误消息及部分无效断言行。"
+      "details": "已合并至 K-517。保留旧编号和标题供检索。",
+      "superseded_by": "K-517"
     },
     {
       "id": "K-534",
@@ -4360,7 +4397,8 @@
       "platform": "all",
       "confidence": 1,
       "pattern": "知识库合并先保留主干ID，再迁移本地冲突ID及索引",
-      "details": "2026-11-27合并QA-AGENTS主干664b395573时，上游K-477/K-478为已提交Desktop Perps经验，本地同号为另一批经验。先按完整对象核对K-476以前内容相同，保留上游既有ID，将本地K-477至K-533顺延为K-479至K-535，并更新知识库内引用及新增条目的分类索引。验证所有上游对象逐项保留、本地条目无丢失、ID唯一；排除提交的技能与全局配置逐文件哈希不变。不能以本地整文件覆盖新主干知识库。"
+      "details": "已合并至 K-445。保留旧编号和标题供检索。",
+      "superseded_by": "K-445"
     },
     {
       "id": "K-537",
@@ -4439,8 +4477,8 @@
       "category": "process",
       "platform": "all",
       "confidence": 1,
-      "pattern": "轻量证据CLI发布前取消也要清理本次暂存",
-      "details": "新提取的异步证据归档器若没有显式信号处理，发布前SIGINT会留下.staging目录，写入和清理同时报错也可能覆盖主错误。真实子进程故障注入确认后，用可选AbortSignal在原子提交前停止并清理自己的暂存；SIGINT和SIGTERM分别130/143，已提交发布维持归档结论退出码。EIO保留为主，EACCES另记，不修改原输入和旧归档，也不扩为新的进程监督框架。"
+      "pattern": "预览证据 CLI 按原子发布时点处理取消和清理错误",
+      "details": "直接 CLI 在本次独立 .staging 目录写入并回读观测文件，生成指纹清单后再用目录重命名原子发布。提交发布前收到 SIGINT 或 SIGTERM 时，通过可选 AbortSignal 停止写入，只清理本次暂存，分别以 interrupted 和退出码 130 或 143 结束。已提交发布后保留已发布结论及对应退出码。写入 EIO 与清理 EACCES 同时发生时前者为主错误，后者单列。用真实子进程注入两类信号和并发故障，核对退出码、暂存、清单和指纹，原输入及历史归档保持不变。轻量归档器不负责监督业务进程。参见 scripts/pr-preview/evidence.test.mjs。"
     },
     {
       "id": "K-547",
@@ -4464,15 +4502,16 @@
       "platform": "all",
       "confidence": 1,
       "pattern": "证据预检解析失败也保存已取得输入",
-      "details": "一方JSON截断或不可读时，仍记录plan/result原始来源、可读字节、指纹、长度和能确认的base/head。阻塞结果独立归档，不能只输出JSON.parse错误而丢掉本次比较输入。"
+      "details": "已合并至 K-489。保留旧编号和标题供检索。",
+      "superseded_by": "K-489"
     },
     {
       "id": "K-550",
       "category": "process",
       "platform": "all",
       "confidence": 1,
-      "pattern": "源码工具的合成Git夹具隔离XDG默认规则",
-      "details": "仅禁用全局Git配置不能隔离默认XDG git/ignore与attributes。用户目录含*.ts忽略规则可令临时git add失败；合成Git命令显式指定空excludes/attributes、禁用系统属性和模板/hooks，已有污染Git环境测试照常执行。"
+      "pattern": "合成 Git 夹具应隔离 XDG 默认忽略规则和属性",
+      "details": "仅禁用全局配置时，Git 仍可能读取 XDG 的 git/ignore 和 git/attributes，导致 *.ts 被忽略或 CRLF 被改写。仅在临时夹具命令中隔离继承的 Git 环境，显式将 core.excludesFile、core.attributesFile 和 core.hooksPath 指向空设备，禁用系统属性和初始化模板。用含忽略规则及换行转换的污染环境验证 marker.txt 和受影响的 TypeScript 样本能提交，回读 Git blob 核对原始 CRLF。两条夹具路径分别核对调用方和配置指纹，保留既有环境污染反例。参见 scripts/pr-preview/source.test.mjs。"
     },
     {
       "id": "K-551",
@@ -4493,13 +4532,711 @@
     {
       "id": "K-553",
       "category": "timing",
+      "platform": "desktop",
+      "pattern": "Desktop TF 启动时锁屏文案和密码框不同步，需等待并重查状态",
+      "details": "欢迎页或锁屏文案可能早于可见密码框，也可能在过渡时残留。unlockWalletIfNeeded 或试点 unlockIfNeeded 遇到该状态时，有界等待密码框可输入或锁层消失。可输入则按项目规则解锁并确认锁层和密码框均消失，已解锁则不再输入。超时仍无法输入或锁屏未解除时阻塞，禁止穿透到底层页面。AI 试点 setup 必须拒绝 canRun=false。重跑前重新核对当前可见状态，不能根据后来首页可见倒推上次密码错误、自动解锁或前置通过。保留首次失败证据，区分状态转换反例与实机复验。此项仅涉及执行环境。",
+      "confidence": 0.98
+    },
+    {
+      "id": "K-554",
+      "category": "locator",
+      "platform": "desktop",
+      "pattern": "新版图标采用SVG use sprite，不能把缺失旧Sentry路径读成空心星或默认排序",
+      "details": "2026-12-02 TF 实机确认实心星为 use href=#onekey-StarSolid，排序使用ChevronGrabberVerOutline/TopOutline/BottomOutline。收藏和排序读取兼容sprite与旧内联属性，未知返回不可读并阻塞，不默认为未收藏；分类DOM扫描需兼容SVG没有innerText。首次错误星标读取导致操作实际成功而断言失败及恢复超时；修复后先读回原收藏、表单和分类。旧排序基线原本为null，不能补造原值或宣称该项恢复已证实。Perps无钱包首页AccountSelectorTriggerBase；身份防干扰复用现有只读Perps accountAddress，仅使用哈希且不发送模型。",
+      "confidence": 0.98
+    },
+    {
+      "id": "K-555",
+      "category": "timing",
+      "platform": "desktop",
+      "pattern": "完整搜索按资产类型获取独立oracle；切换后等待目标身份而非瞬时空列表",
+      "details": "2026-12-02 AI试点实机遇到公共现货元数据HTTP429，但测试目标是永续；完整搜索对账现在仅请求目标资产类型，仍在前后各读取独立目录并比较稳定性，不拿页面结果充当预期。传同一独立目录给DOM身份解析，避免隐式补拉全资产。HTTP异常归sample缺数据证据。收藏后返回搜索可能先渲染空窗口，revealSearchMarket有界等待已知规范市场出现；重复规范身份立即失败，不把业务断言交给AI修成通过。辅助测试覆盖暂空→目标出现、重复身份、资产请求隔离及429分类。 收藏重开搜索时旧虚拟滚动容器可能已不再溢出；等待须动态检查scrollHeight/clientHeight，短列表无须填满视口。保留长列表缺行与空窗口不就绪的反例。",
+      "confidence": 0.98
+    },
+    {
+      "id": "K-556",
+      "category": "process",
+      "platform": "desktop",
+      "pattern": "AI编排试点必须保留固定业务证据，缓存复跑也不能省断言",
+      "details": "2026-12-02 Desktop TF 6.9.0/20261130090 的 PERPS-AGENTIC-001 已通过正式Runner执行：当前对话bridge按公开状态选择8个白名单技能操作，固定9项中文搜索/收藏/重开/取消检查通过并恢复；随后缓存复跑0次模型调用，仍9/9且恢复通过。请求不含钱包/地址/余额/订单，模型不能提供通过证据或修改预期。失败运行保留，公开接口429归缺数据证据，不能当产品Bug。缓存仅本地保存且完整通过和恢复后才写入。范围仅该试点；不等同完整手动章节、全量UI、通用选择器自修复或API模型实测。辅助测试不计UI覆盖，报告及运行数据不提交。实际用法见src/tests/shared/perps/AGENTIC-PILOT.md。",
+      "confidence": 0.98
+    },
+    {
+      "id": "K-557",
+      "category": "locator",
+      "platform": "desktop",
+      "pattern": "Select和Footer选中项必须兼容SVG sprite，并沿真实选项祖先读取标签",
+      "details": "2026-12-02 Desktop扩展实机：12类基础输入通过；BBO和高级类型旧SvgCheckLarge/CheckRadio属性读为0，新包实际use #onekey-CheckLargeOutline/CheckRadioSolid。新增共用精确选中图标匹配，旧内联和新sprite均兼容，不匹配未选中radio outline；标签从最近的、文本精确等于预期的选项祖先读取，不能用svg.parentElement（新增包装层无文字）。保持唯一选中项及对应标签断言。辅助反例通过；定点实机复验另记录。",
+      "confidence": 0.98
+    },
+    {
+      "id": "K-558",
+      "category": "process",
+      "platform": "desktop",
+      "pattern": "Perps场景技能按原断言与finally执行，公共批禁止账户样本及最终提交",
+      "details": "2026-12-02用户明确本批只跑不依赖账户数据场景。AI扩展入口动态复用原row.check或连续旧用例，保留原sourceId/manualIds和完整恢复，不把编排入口/技能数量算新增用例覆盖。最终提交即使无效空数量也分订单批；强平价计算需账户样本，远端碎币写入需单独授权。模型整批先验权限、参数、重复和漏项；失败不让模型修改预期或原地重试漂绿；普通失败后可继续独立技能，恢复或身份异常停止队列。每个结果在最终身份核对后才确认通过，防最后一项身份变化仍生成通过缓存。",
+      "confidence": 0.98
+    },
+    {
+      "id": "K-559",
+      "category": "assertion",
+      "platform": "desktop",
+      "pattern": "Desktop现货BBO双方向须切换读取，不能等待两按钮同时挂载",
+      "details": "2026-12-02实机D01-106中现货仅挂载当前买卖方向，旧prices等待两个SideButton导致假失败；永续双按钮仍需同时存在且方向唯一。新readBboPriceSides先等待规范市场一致，现货用真实买入/卖出切换器逐侧获取实际价格与原始盘口，再恢复原方向；仍逐侧调用同一独立价格/步长/精度断言，不把双侧要求缩为单侧。异常也必须恢复，恢复失败标fatal停止队列。辅助检查覆盖双向读取、永续重复方向拒绝、坏报价不通过及恢复失败；实机复验另记。 TF 6.9.0/20261130090复验D01-106已通过，包含两种BBO选择下现货双向逐次读取、切回永续和原方向/表单恢复。",
+      "confidence": 0.98
+    },
+    {
+      "id": "K-560",
+      "category": "locator",
+      "platform": "desktop",
+      "pattern": "BBO定位不能写死中文价格；无专用DOM testID时验证唯一结构并集中维护",
+      "details": "2026-12-02中英文实机行D01-20在英文BBO toggle等待失败，根因perps.form.bbo_selector使用:has-text(价格)。真实Select仅透出通用select-trigger，BBOSelector的perp-select未透传到自定义trigger DOM；BBO子节点字段名/选值双列结构与单行高级类型不同，已CDP核对唯一匹配并在shared/locators/perps.json维护不依赖文案的结构定位，再构建语义表。中英最小DOM反例验证排除相邻高级类型；真实中英切换、重开和原语言恢复仍以复验结果为准。 中英D01-20在TF 6.9.0/20261130090已实际复验通过，英文四项与逐项勾选、原语言/表单及完整金融基线恢复均通过。",
+      "confidence": 0.98
+    },
+    {
+      "id": "K-561",
+      "category": "quirk",
+      "platform": "desktop",
+      "pattern": "当前TF截图通路受限时保留原始断言和DOM日志，不制造截图成功",
+      "details": "2026-12-02 TF 6.9.0/20261130090在语言切换失败时page.screenshot等待字体后仍超时。受控验证CDP Page.captureScreenshot fromSurface=true也超时，fromSurface=false返回Unable to capture screenshot；Page bringToFront后仍不可用，Browser.getWindowForTarget在该Electron CDP不支持。未成功的截图回退代码已撤回；原失败保留evidenceError、堆栈、预期实际及逐步恢复证据，不用恢复后的图冒充失败现场，不把受控截图实验算产品场景通过。图像证据限制须在报告单列，UI断言继续独立执行。",
+      "confidence": 0.98
+    },
+    {
+      "id": "K-562",
+      "category": "timing",
+      "platform": "desktop",
+      "pattern": "刷新后账户未绑定的委托/TWAP初始化不能当资金变化，须等完整一致绑定",
+      "details": "2026-12-02 TF语言切换业务检查通过后，旧金融护栏normalizeFinancialState读到真实地址与undefined两类，误报多账户/资金变化并停恢复。恢复后独立核对当前账户、完整仓位/普通及分时委托、表单和信息标签均等于原基线；新waitForFinancialSnapshot只对未绑定初始化及缺完整scope有界等待，要求perp/spot委托、持仓、TWAP全绑定同一真实地址后仍运行原严格normalizer。两种不同完整EVM身份立即fatal，冲突数据仍拒绝，不取第一条、不把默认空数组当零基线。D01-20定点复验实际捕获spot orders和TWAP bound=false的短窗口，随后绑定、原始断言和恢复全通过。读取失败的提示改为未能验证一致，不直接宣称实际资金变化；完整诊断只记录kind/scope/bound/count，不向模型发送账户明文。",
+      "confidence": 0.98
+    },
+    {
+      "id": "K-563",
+      "category": "timing",
+      "platform": "desktop",
+      "pattern": "搜索前置探针必须固定分类、等已提交查询结果并恢复；动态分类只在同一配置窗口比较",
+      "details": "2026-12-02 TF实机SEARCH-001/002误跳过，探针输入后立即读取了旧分类的CBRS等列表。前置探测新增独立保存/恢复分类排序、原查询和开闭状态；明确永续/全部，等待committed匹配状态及目标行或明确空状态，去掉固定延迟。热门列表独立诊断确认服务端和已应用原始配置不同，不能在窗口不一致时把集合差异判产品Bug；完整比较即使先失败仍读取窗口末状态，相关配置变化标缺稳定样本。普通关键字/全部/现货不因无关热门更新而受阻，精确集合断言不削弱。虚拟列表两次RAF实测约1.2秒，去掉每滚动一次的无条件双帧暂停，改轮询真实视口行覆盖，最终仍核对完整规范市场集合。修复后需实机重跑，旧失败保留。",
+      "confidence": 0.98
+    },
+    {
+      "id": "K-564",
+      "category": "process",
+      "platform": "desktop",
+      "pattern": "场景队列收到停止信号后应完成当前finally与身份护栏，再停止下一项",
+      "details": "2026-12-02实机加载已诊断的搜索修复时，发现UiRegistry的SIGTERM/SIGINT监听只清理watcher，默认退出行为被覆盖，不能把发出信号当进程已退出。扩展队列现在注册自身AbortController，收到信号只标停止，当前场景的原finally及最终身份读回照常完成，再在下一场景开始前有界停止，剩余notRun与中断单列，退出后移除自身监听，不关闭OneKey。反例测试覆盖场景中信号、恢复顺序、最终guard及后续UI零操作；TF实机已验证收到SIGTERM后只保留当前场景结果、生成完整中断结果并退出。搜索前置中的分类空态实际为暂无数据，与有关键词空态不同，空分类仍允许作为有效0数量样本后按原规则告警，不能因等错文案让整组失败。",
+      "confidence": 0.98
+    },
+    {
+      "id": "K-565",
+      "category": "assertion",
+      "platform": "desktop",
+      "pattern": "现货完整集合先用全市场解析身份，再独立核对成交量资格及原始快照窗口",
+      "details": "2026-12-02 TF SEARCH-004发现KITTEN/USDC行可见但只用>=1000成交量目录解析身份得到0候选；当时独立REST与行内实时成交量约968，尚缺失败时已应用过滤快照，不能据此直接确认产品缺陷。full catalog与eligible catalog分离，前者仅解析规范身份，后者继续给完整集合预期；只读定位committed选择器中唯一的原始spot行情state快照，仅用于证明与独立REST的资格窗口一致，不能用页面派生列表或快照替代独立预期。窗口不一致标样本受阻；窗口一致却多行/缺行仍断言失败。关键词只比较受该词影响的资格集合，不让无关市场门槛变化阻塞BTC查询。TF只读诊断已实际读到唯一原始快照1271项、独立市场359项/合格76项且当前窗口一致；正式失败用例须在新脚本复验后才能更新结论。后续发现SPYX同显示名同报价币存在两个独立市场，完整原始目录不能按名称猜选；改以同一DOM读取中的committed行spotUniverse.name联合独立目录校验，旧alternate和未知原始身份不能通过。预渲染跳步对照实机同窗只读352/357，原半屏及整屏各357/357，已撤回跳步并恢复半屏，独立市场窗口稳定且最终恢复通过。",
+      "confidence": 0.98
+    },
+    {
+      "id": "K-566",
+      "category": "timing",
+      "platform": "desktop",
+      "pattern": "键盘用例必须等待完整查询结果并补齐手动前置，失败后恢复页面上下文",
+      "details": "2026-12-02 TF：手动D05鼠标接力要求先用方向键选中A；默认首项高亮不能代替该前置。仅在接力子场景中明确Down到B再Up到A，保留独立默认首项P0断言，实机接力已通过。输入值/两次RAF不证明后台过滤已提交，Desktop prepare与直接关键词变更接入完整集合oracle；自选用已核实的perpTokenFavoritesPersistAtom/spotTokenFavoritesPersistAtom原始收藏编号加独立市场目录作为预期，不拿派生UI列表生成预期。一次复合流程意外离开Perps，旧金融锚点缺失；恢复入口后完整金融基线、表单、收藏均一致，独立10轮Esc未复现，不能认定产品Bug。脚本新增步骤后页面检查，离开则停止后续子步骤；finally回到原Perps上下文、核对金融基线后才恢复，最后再次核对。",
+      "confidence": 0.98
+    },
+    {
+      "id": "K-567",
+      "category": "assertion",
+      "platform": "desktop",
+      "pattern": "原始行情状态可能混合其他市场和不完整条目，不能靠纯现货键名识别",
+      "details": "2026-12-02 TF原始spot行情状态实际包含四个缺成交量条目及大量#编号的其他市场。要求所有值都有完整行情字段或限制为@/交易对键名，都会误把有效快照判不可读。读取限定committed选择器owner、原始对象行情结构及唯一候选；资格和hasVolume只对独立现货目录中的市场计算，目录之外的成交量不影响现货预期。缺成交量仅按资格规则处理，不补造价格或业务数据；快照仍仅用于同窗检查，完整预期继续来自独立接口，歧义/未知结构受阻。相关反例覆盖部分字段、外部市场及稳定窗口仍拒绝多行/缺行，正式复验另记录。",
+      "confidence": 0.98
+    },
+    {
+      "id": "K-568",
+      "category": "assertion",
+      "platform": "desktop",
+      "pattern": "收藏流程的模糊搜索不能要求所有符号字面命中，须与独立别名配置核对完整集合",
+      "details": "2026-12-02 TF PERPS-002搜索SU实际返回SUSHI/RDDT/SUPER/SUI/USUAL，旧rows.every(symbol.includes(query))将别名候选当错误。Desktop收藏入口接入既有verifySelectorResults：明确永续/全部，读取独立公开元数据和相关别名配置，等待完整规范身份集合且检查同窗；业务多项/缺项仍失败，只有独立数据窗口不可用才受阻。Web/Ext未验证不冒称已获同等oracle覆盖。原失败及截图保留，正式实机复验单列。",
+      "confidence": 0.98
+    },
+    {
+      "id": "K-569",
+      "category": "process",
+      "platform": "desktop",
+      "pattern": "刷新或恢复遇到未知覆盖层时停止，交易基线一致不代表偏好恢复成功",
+      "details": "2026-12-02 TF D03-29真实刷新后选择器点击被modal拦截，原收藏finally恢复失败，队列按fatalRestore停止。停止后独立金融基线一致；随后受控恢复仍失败并只读检测到hardware-stage-overlay-host的设备PIN连接层，本任务未发起硬件连接。不能仅凭账户相同或交易未变化宣称收藏/筛选/表单已恢复，也不能推断产品缺陷或其他人操作；应保留具体恢复缺项，停止UI并确认实例使用状况后再关闭连接层、恢复和复验，禁止强制点击底层控件或处理设备PIN。",
+      "confidence": 0.98
+    },
+    {
+      "id": "K-570",
+      "category": "quirk",
+      "platform": "desktop",
+      "pattern": "Overlay宿主和文本残留不代表当前可见；交互冒烟须核对有效可见性与动画结束",
+      "details": "2026-12-02交互式TF快速冒烟确认hardware-stage-overlay-host仍保留PIN/连接中文字，但实际内容opacity:0、translateY(-156px)且inert；只看宿主存在、innerText或宿主默认checkVisibility会误判当前阻塞。不能据当前隐藏状态反推旧失败现场，须对实际内容及祖先的透明度、visibility/inert和命中拦截分别确认。顶部allTextContents将BTC和百分比连接为BTC-1.00%，符号核对应取独立代币标识或innerText首行；自选标签还与键盘说明重复，须限定主分类。Escape后立即count可仍为1，应等弹层hidden再读回。该轮未修改固定脚本，仅保留本地15项冒烟与原ZEN/市价/空数量/原生15分/空收藏/弹层关闭恢复证据。",
+      "confidence": 0.98
+    },
+    {
+      "id": "K-571",
+      "category": "process",
+      "platform": "web/extension",
+      "pattern": "清点测试导出前检查CLI主入口，stdin/eval导入可能意外启动真实执行",
+      "details": "已合并至 K-168。保留旧编号和标题供检索。",
+      "confidence": 0.99,
+      "superseded_by": "K-168"
+    },
+    {
+      "id": "K-572",
+      "category": "assertion",
+      "platform": "desktop/web/extension",
+      "pattern": "通用搜索最新用例须核对远端main，旧Token删除口径和弱跳转断言不能充当覆盖",
+      "details": "2026-12-02核验QA-AGENTS远端main=536dd42484f3f0567df2a4e1171d0893685ed2f3，工作区用例仍旧版53行；主分支2026-11-30确认版25行，已有股票/独立代币Tab/帮助中心、BTC+BCH地址及新聚合顺序，utility-rules明确取代旧版和K-159对应口径。实际通用搜索脚本两侧相同，仍删除Token覆盖。最小私有函数反例确认：无搜索modal时assertNoResults正常返回；isOnBrowserTab仅因modal关闭返回true；地址截断/大小写负例无论hasSearchResults真假都记passed。Web连接保护反例确认会借用file页面并导航到Web_URL。以上是脚本问题，未修改业务预期，未记实机产品Bug或覆盖；维护时须绑定完整目标身份/类型及查询就绪。",
+      "confidence": 0.99
+    },
+    {
+      "id": "K-573",
+      "category": "assertion",
+      "platform": "desktop/web/extension/mobile",
+      "pattern": "搜索结果按提交的行身份核对，完整扫描与安全恢复不能用数量或URL替代",
+      "details": "2026-12-02实际通用搜索脚本修复：BTC/BCH共用地址须以网络+地址区分；同名代币testid须绑定原始item和行occurrence；价格与余额/资产价值各取所属列，Google仅SEARCH_ITEM_ID排除。股票滚动需等待实际下一页/结束状态并检查跨页重复，分类泄漏不能先过滤。改名前记录原名，未知新增页/标签不关闭；恢复账户、网络、标的和可见导航需独立读回。搜索专用入口只解锁已识别的锁屏，待审批或锁屏外密码框停止，禁止用通用自动填密绕过。相应离线反例通过；未执行实机，不记录产品Bug或实机通过。",
+      "confidence": 0.99
+    },
+    {
+      "id": "K-574",
+      "category": "timing",
+      "platform": "desktop",
+      "pattern": "通用搜索实跑须等待React提交，并关闭本次结果弹窗再恢复侧栏",
+      "details": "2026-12-02 Desktop TF 6.9.0(20261202010)首轮007暴露：搜索/目标页全局Sentry扫描在重绘期间可能遇到Uncommitted React node；稳定后同页52个可见owner均有效。已用仅匹配提交暂态的条件等待替代立即skip，普通断言异常仍立即失败。设置结果进入SettingAlignPrimaryAccount模态页，搜索modal关闭不代表目标modal关闭；应在独立核对本次目标路由后点击唯一nav-header-close，等backdrop消失后恢复侧栏。修复后007钱包/语言两种设置跳转及入口恢复均已实机通过；一次钱包搜索超过12秒的加载超时保留为间歇时序观察，不直接认定产品Bug。",
+      "confidence": 0.99
+    },
+    {
+      "id": "K-575",
+      "category": "assertion",
+      "platform": "desktop",
+      "pattern": "公开搜索对账保留请求版本与微小价格下标，图标断言绑定完整可点击行",
+      "details": "2026-12-02 TF 6.9.0公开接口必须转发本批实际locale/currency/platform/version/build-number白名单：Ethereum未传版本查53条、与App相同请求头查52条，不能报漏结果；不转发凭据。价格格式使用独立监听的原始公共响应而非UI行props自证，下标零位需展开，0.0₅6474不能解析成0.056474；缺报价标记与真实零价区分。嵌套select-item文本与UniversalSearchDappItem同身份时保留外层行，避免漏掉图标；点击用唯一身份重绑定ElementHandle。网站点击结果错误仍须独立记录为失败，唯一新增活动标签的归属与跳转正确性分开，确保清理该次创建标签。",
+      "confidence": 0.99
+    },
+    {
+      "id": "K-576",
+      "category": "locator",
+      "platform": "desktop",
+      "pattern": "BTC/BCH地址应比较等价编码，最近搜索和分组footer按真实运行结构定位",
+      "details": "2026-12-02 TF实跑确认同一BTC Base58输入同时生成BTC与BCH CashAddr；已用独立bchaddrjs转换验证预期，不以同一字面地址过滤BCH。公开地址打开TabHomeUrlAccountPage，不是账户选择变更；核对本次目标后点唯一Back返回，禁止因该页walletContext为null误切账户。最近搜索testID带记录ID后缀，应前缀匹配并以help-center-文章ID重绑；点击后等输入和已提交查询一致再核对原词，不能立即读取仍为空的旧输入。通用show-more-btn存在多个相同testid，按实际独立分组的规范标题/行类型及唯一footer绑定；不按全局第几个按钮猜目标。浏览器右键菜单异步挂载时仅对已知React提交暂态等待，仍核对与目标行关闭回调的同一引用，绝不调用产品回调。",
+      "confidence": 0.99
+    },
+    {
+      "id": "K-577",
+      "category": "assertion",
+      "platform": "desktop",
+      "pattern": "Electron主进程搜索日志可作真实采集通道，但必须从选定进程日志末尾增量观察",
+      "details": "2026-12-02 TF回归实际启动日志存在universalSearch => search => universalSearchQuery/Click，而页面console不一定能收到主进程输出。实际观察器增加显式UNIVERSAL_SEARCH_LOG_FILE，仅用于本批已验证进程；打开时取字节末尾，mark先排空既有新增内容，UTF8跨块保留字符，只保存搜索事件白名单字段，不回放旧日志、不调用SDK制造事件。对应旧事件排除、中文分片和资源释放验证通过。埋点断言仍按当轮UI完整分类及实际所选行核对，不把单纯发现日志当用例通过。",
+      "confidence": 0.99
+    },
+    {
+      "id": "K-578",
+      "category": "timing",
+      "platform": "desktop",
+      "pattern": "语言重载后按请求类型/查询选语言头，并验证弹层关闭和有效默认子路由",
+      "details": "2026-12-02 TF语言复验发现：后台旧语言行情请求会覆盖最后一次全局请求头；公共对账改为按类型+query保存本次头，语言切换后清缓存，避免英文帮助结果与中文独立响应误比。changeLocale的Escape异步关闭不能等同偏好弹层已消失；核对本次Preferences后等待backdrop隐藏再输入。语言重载时浏览器原标签清单会暂未恢复，先等待原ID全部存在再严格比URL/pin；缺页或改变仍硬停。父导航重载后可能省略默认TabHome，等待不能改变该序列；仅在实际钱包账户头、home-more-button可见且无Back时规范化为Home/TabHome，公开地址页不规范化。修复后已按失败诊断保存的原账户/网络/入口及35个原标签完成恢复，后续正式复验另计。",
+      "confidence": 0.99
+    },
+    {
+      "id": "K-579",
+      "category": "assertion",
+      "platform": "desktop",
+      "pattern": "完整搜索集合要与同一真实响应窗口对应；菜单Preferences不复用搜索结果路由证明",
+      "details": "2026-12-02实跑发现额外实时查询与App本轮/缓存输入可不同，直接比较造成BTC、USDC、chainlink“漏结果”误报。观察器现从真实公共HTTP响应独立解析最小身份、元数据与价格，不保留raw；按类型/query/请求代次隔离，旧响应迟到不能覆盖新输入，UI真漏行仍失败。无输入窗口的缓存差异保留为未验证；Perp资格额外用独立可交易宇宙。无报价样本改用明确的sBTC-9合约地址单结果，不受BTC泛搜索动态集合影响。菜单打开的Preferences与搜索结果的导航元数据不同；只在本次openLanguage已确认拥有控件后关闭并等隐藏，不把未知设置弹层顺手关闭。完整集合、缺行反例、语言头、所有权和清理验证另见本轮复验结果，不能用离线通过替代实机。",
+      "confidence": 0.99
+    },
+    {
+      "id": "K-580",
+      "category": "timing",
+      "platform": "desktop",
+      "pattern": "通用搜索的基础done早于帮助与dApps分类；分页和虚拟行必须等待实际绘制",
+      "details": "2026-12-02 TF实跑ETH的基础done只见股票/代币/合约，稍后才出现dApps/帮助。分组与快速换词检查改为等待本查询独立正向帮助输入及Google兜底分类后枚举Tab，避免漏跑。虚拟列表每次滚动等待两次真实RAF；股票Oracle在扫描到末页后重取本轮完整分页窗口，不能拿第一页20条比已加载84条。实际前台也曾仅约1fps；同包临时禁用后台限速后两次RAF约12–15ms。记录启动参数且仅作前台功能验证，不推导后台性能通过。",
+      "confidence": 0.99
+    },
+    {
+      "id": "K-581",
+      "category": "assertion",
+      "platform": "desktop",
+      "pattern": "推荐代币全页目的地用可见详情及URL精确身份；搜索别名不强求字面等于合约代码",
+      "details": "2026-12-02 TF推荐代币实际进入file:///market/token/bsc/<完整合约>，不保留搜索modal的route params。适配要求真实可见market-detail-page、代码及URL同链同合约，单有URL不算到达；错误链/地址/缺详情反例仍失败。Jupiter命中的合约代码JUP不能按字符串包含判缺样本，按独立公共Perp结果集合绑定ID。埋点失败截图在恢复前保存，报告优先展示原失败页，清理错误不覆盖最初断言。只读批次遇到账户结果统计换公共对照词，不拿被排除的查询补通过。",
+      "confidence": 0.99
+    },
+    {
+      "id": "K-582",
+      "category": "assertion",
+      "platform": "desktop",
+      "pattern": "通用搜索B01/B04由用户确认撤回，B03手测未复现不能继续记确认Bug",
+      "details": "2026-12-03用户纠正：无报价代币依据接口返回展示零价属于预期；帮助中心最近搜索按点击文章标题回填（中文什么是助记词、英文OneKey Pro 2 Quick Backup Verification）。实际脚本改为独立响应价格/缺省零价和所点文章独立标题断言，错误金额仍拒绝。B03旧记录与用户手测不一致，原因未查明，撤回确认结论保留证据待复核。本轮仅离线修订，不将旧失败改记实机通过；用户随后确认同步正式用例及模块规则，已保留Jira当前30条内容并修订两项预期。用户明确同意后已仅更新OK-38137描述正文两个预期单元格；原始HTML及渲染HTML回读验证30条、四列及换行一致，已维护同步哈希。未修改Xray结构化Steps。",
+      "confidence": 1
+    },
+    {
+      "id": "K-583",
+      "category": "assertion",
+      "platform": "desktop",
+      "pattern": "地址完整结果不能先过滤；地址故障前置避开校验缓存，网络恢复先核对原网络",
+      "details": "2026-12-04离线维护已确认地址用例：原001先筛BTC/BCH再计数，会漏检额外Kaspa；现核对完整Address集合和独立网络/地址。已有账户排除新网络建议，专项涵盖TRON/Neo、SUI-watch及非EVM下BSC。故障前置用实际钱包/账户选择器，避免先搜索样本预热校验缓存；仅匹配当前query的GET/POST校验路径，错误与timedout分别注入，未命中不算执行，恢复需本轮新请求成功响应。网络切换可能改变派生accountId，先恢复原网络再比较原账户；检测钱包或indexedAccount改变则停，不误切外部账户。跨HD/观察钱包恢复先通过账户选择器还原原钱包，再还原网络，避免在SUI观察钱包切ETH；最后核对walletId/accountId/networkId。Browser专项不能用钱包入口代替。本轮辅助反例/编排检查，不是TF实机通过。",
+      "confidence": 0.99
+    },
+    {
+      "id": "K-584",
+      "category": "assertion",
+      "platform": "desktop",
+      "pattern": "搜索边界区分初始态与结果Tab；历史清空需空历史隔离，真实粘贴无损恢复剪贴板",
+      "details": "2026-12-04用户授权补充输入和历史、排除埋点。017/018实际脚本按独立合约集合与文章完整标题断言；清空后的init不应要求All Tab，否则辅助编排检查会误报。256/1024只是长文本恢复样例，不定义最大长度；两篇文章/重复访问不反推去重和保留上限。历史清空先核实隔离配置且初始为空，避免删用户记录。真实Meta+v前将原剪贴板全部支持格式仅保存在页面内存，finally按格式/内容读回恢复；读取不可用则不写入，恢复失败硬停止并保留原错误。离线检查不代表TF实机通过。 本批已仅同步OK-38137描述并双重回读验证37条/11表，未触碰埋点或Xray结构化Steps。",
+      "confidence": 0.99
+    },
+    {
+      "id": "K-585",
+      "category": "process",
+      "platform": "desktop",
+      "pattern": "文件被引用、入口可发现与实机通过分开核实；Dashboard先导入后过滤会触发辅助检查",
+      "details": "2026-12-04核实新增文件：28个运行源码有入口/调用链，25个辅助检查文件实际执行146项通过，2份说明不计运行覆盖。Runner按不带.test.mjs后缀的名称匹配，已更正通用搜索说明命令并通过只读列表核对。已复现Dashboard先导入再过滤导致辅助检查被执行；本批已限制为desktop/web/extension/mobile/api正式入口并排除tests/helpers/fixtures等辅助目录。真实临时目录测试证明扫描不触发辅助模块副作用，保留全部正式平台入口。最新地址/输入/历史及移动端仍需各平台实机验证；辅助检查不代替产品实机通过。",
+      "confidence": 1
+    },
+    {
+      "id": "K-586",
+      "category": "process",
+      "platform": "desktop",
+      "pattern": "提交前集成main须保留脱敏和API支持，粘贴与配置错误验证真实交互前置",
+      "details": "2026-12-04提交前审查：旧worktree落后main14提交；按已确认用例合并，保留main日志脱敏、API-only队列、资金费空态及历史筛选，不覆盖他人映射/知识。粘贴替换场景不得先Backspace，已用原词仍在的反例拒绝假通过。safeStep保留expected/actual/diagnostics前先递归脱敏，恢复原错误和截图失败分别记录。AI provider/cache配置应在导航修改搜索状态前校验；辅助检查不能替代TF/Web/Extension/移动实机。",
+      "confidence": 1
+    },
+    {
+      "id": "K-587",
+      "category": "process",
+      "platform": "all",
+      "confidence": 1,
+      "pattern": "Jira HTML中的昵称连续星号须验证最终渲染",
+      "details": "2026-12-08同步OK-24412时，HTML写入的<code>Y**i</code>在原始正文回读中保留字符，但renderedFields.description成为<tt>Y*<b>i</b></tt>；其他连续星号样本也少一位并新增粗体。不能仅凭原始回读一致认定最终渲染正确。本批将昵称测试数据改写为首尾Y/i、中间2个英文星号，以及首尾O/户、中间15个英文星号；预期明确短串2星不变、长串压为3星，测试含义不变。重新同步后，原始及渲染正文与源文件逐格相等，15处草绿色加粗均已验证。这是本次HTML写入条件下已验证的Jira兼容处理，不放宽符号数量校验，也不推断所有行内code均无效。"
+    },
+    {
+      "id": "K-588",
+      "category": "process",
+      "platform": "all",
+      "confidence": 1,
+      "pattern": "Jira 加粗完整网址末尾斜线须核对渲染正文",
+      "details": "2026-12-11 同步 OK-25005 时，加粗的完整 HTTPS 地址以斜线结束，原始 HTML 回读正确，但渲染正文将星号吞入网址；改成加粗内显式链接仍有解析异常。保留域名加粗和草绿色 #36B37E，将 HTTPS 单列为明确断言后，原始及渲染正文逐块、逐格、编号和真实换行核对通过：22 条、6 表、9 处换行、6 处草绿色加粗。不得放宽比较或删除关键强调来绕过失败。MCP 瞬时传输错误不等于既有授权失效；服务恢复后先重试已有 MCP，不能要求用户重复登录；浏览器登录与 MCP 授权属于不同连接。"
+    },
+    {
+      "id": "K-589",
+      "category": "assertion",
+      "platform": "api",
+      "confidence": 0.95,
+      "pattern": "Market 账户查询使用 accountAddress，区分面板与独立命令的环境",
+      "details": "Market #155 的交易与持仓查询用 accountAddress。portfolio 还要 tokenAddress，主币传空字符串。详情读取 data.token。面板按本轮确认环境选择 utility.onekeytest.com 或 utility.onekeycn.com，不改写 .env。独立 test:api:market 命令另读 MARKET_API_BASE。"
+    },
+    {
+      "id": "K-590",
+      "category": "assertion",
+      "platform": "api",
+      "confidence": 0.95,
+      "pattern": "Market token/list 以 App curl 为准，limit=20 不限制 list.length",
+      "details": "已合并至 K-628。保留旧编号和标题供检索。",
+      "superseded_by": "K-628"
+    },
+    {
+      "id": "K-591",
+      "category": "assertion",
+      "platform": "api",
+      "confidence": 0.95,
+      "pattern": "Market /search 分 symbol 与合约两套遍历",
+      "details": "GET /utility/v2/market/search?query=。data 可能是数组或 {list}。symbol：btc/sol/eth/bnb 只校验非空列表；sui/pump/索拉拉/ASTER/哈基米 必须命中指定 address（1¥ 已从 symbol 遍历去掉）。合约搜索 query 即合约，结果 address/tokenAddress 须等于自身。中文 query 要用 encodeURIComponent。"
+    },
+    {
+      "id": "K-592",
+      "category": "assertion",
+      "platform": "api",
+      "confidence": 0.9,
+      "pattern": "Market 九链详情与四链公开持币人榜单分开校验",
+      "details": "Market #155 详情按 TOKEN_LIST_NETWORKS 九条链分别核对代币身份、名称、符号和价格。top-holders 仅取其中 Solana、BNB Chain、Ethereum、Base 四链。用户已确认仅正常响应的 list 空数组按第三方无榜单跳过；缺失、类型异常或业务失败仍报错。样本见 market-panel-tokens.mjs，个人持仓另见 K-627。"
+    },
+    {
+      "id": "K-593",
+      "category": "timing",
+      "platform": "desktop",
+      "confidence": 1,
+      "pattern": "隔离UI断言等待已提交状态并重置滚动起点",
+      "details": "桌面原组件实验曾在disabled React状态尚未提交时发End，以及沿用前一步改变的scrollTop，出现错误计数/长表单底部不可达假红例。改为等待aria-disabled真实DOM状态、明确从scrollTop=0向下滚动，再以原组件测量；1024x450、1280x800、1440x900共42项通过。夹具时序修正不能当产品修复或用静态截图宣称实机整页通过。"
+    },
+    {
+      "id": "K-594",
+      "category": "timing",
+      "platform": "desktop",
+      "confidence": 1,
+      "pattern": "桌面图表页后台截图超时先核实窗口前台状态",
+      "details": "TF 6.9.0(20261209070)真实Unitas图表页中，CDP文本与点击可用但Playwright和Page.captureScreenshot均超时；CUA原窗口Raise后同一CDP截图即恢复。不要重复重启App或把截图工具超时计产品失败；记录窗口状态、保留已执行输入证据，前置原窗口再继续，不能改窗口尺寸。"
+    },
+    {
+      "id": "K-595",
+      "category": "locator",
+      "platform": "desktop",
+      "confidence": 1,
+      "pattern": "Liquid赎回表单有份额输入和预计收到两个同占位符文本框",
+      "details": "TF 6.9.0 Liquid USD真实赎回页中，两个textbox都名为0且沿用amount-input-input-element-input；上方是liquidUSD份额，下方是USDC预计收到。泛用getByRole(textbox,name=0)导致strict-mode错误，不是产品失败。先核对当前表单标签、位置和readOnly属性，选择份额输入，输出币种按钮单独定位；不要误把两个合法字段当作重复弹层或盲点最后一个。"
+    },
+    {
+      "id": "K-596",
+      "category": "process",
+      "platform": "desktop",
+      "confidence": 1,
+      "pattern": "PTY持久Node驱动需关闭canonical行长度限制",
+      "details": "大于约1KB的JSON执行请求在默认PTY canonical模式被截断，Node readline持续等待，短请求却正常。重开同一工具自建驱动前使用stty -echo -icanon后长批次完整返回；保留events文件并在驱动重启时读回，不能将驱动输入截断计为产品卡死。DeFi首页URL还可含?mode=earn&tab=assets，回首页判断应剥离query，不能因精确endsWith失败反复点不存在的返回键。"
+    },
+    {
+      "id": "K-597",
+      "category": "assertion",
+      "platform": "desktop",
+      "confidence": 1,
+      "pattern": "质押输入前区分无地址与服务暂停禁用态",
+      "details": "TF实机Stakefish/Everstake ATOM显示无Cosmos地址且输入disabled，Babylon显示达到上限或截止暂时无法质押且输入disabled。自动输入会click超时；应先读disabled/创建地址/协议alert，记为缺地址或服务当前限制，不把驱动超时归为产品缺陷，也不自动质押制造样本。Liquid BTC详情默认Pay With可能为USDC，此时6位输入符合USDC；需先核对支付币种再断言BTC 8位精度。"
+    },
+    {
+      "id": "K-598",
+      "category": "locator",
+      "platform": "desktop",
+      "confidence": 1,
+      "pattern": "跨侧栏导航先激活目标模块再找可见返回控件",
+      "details": "TF从钱包切回DeFi时，旧详情页nav-header-back仍留在DOM但不可见；按URL循环点last会超时。先点earn侧栏激活目标，再读当前面包屑或可见返回键。钱包账户入口当前为AccountSelectorTriggerBase，旧home-header-account-selector不存在。观察账户搜索有防抖，180ms批量输入只会读到旧列表；稳定等待1.6s后spark-usdc正确匹配，不能将旧快照当搜索失效。"
+    },
+    {
+      "id": "K-599",
+      "category": "process",
+      "platform": "desktop",
+      "confidence": 1,
+      "pattern": "账户切换后的React310整窗错误须保留首次证据与复测差异",
+      "details": "TF 6.9.0(20261209070)长会话跨协议与多个观察账户后，从Unitas-2切回产品/Persp专用出现整窗React310，console堆栈定位useAnimations及53948.d19200b321.bundle.js:23:56147。仅重启恢复后的最小USDai展开→切回路径未复现，故记实机偶发，不能宣称稳定复现或直接归因PR。Electron file:/// page.reload返回ERR_FAILED，使用同一指定TF路径重启后恢复；恢复后要重新读回账户、6网络及页面状态。"
+    },
+    {
+      "id": "K-600",
+      "category": "locator",
+      "platform": "desktop",
+      "confidence": 1,
+      "pattern": "保留路由的visible testid仍可能在aria-hidden背景页",
+      "details": "TF详情覆盖在Earn首页之上时，earn-page及旧行仍有CSS可见box，:visible不代表当前可操作页面。用它判断已回首页会对背景行点击并收到其他行、表头或侧栏caption拦截的误报。先用默认可访问role的赚币/借币tabs判断活动首页；否则点当前Breadcrumb DeFi后等tabs出现，再定位行。禁止force或DOM click绕过遮挡，不计为产品点击失败。"
+    },
+    {
+      "id": "K-601",
+      "category": "locator",
+      "platform": "desktop",
+      "confidence": 1,
+      "pattern": "设置面板预挂载隐藏页面且偏好基线需精确读回",
+      "details": "TF设置同时保留左侧偏好设置span和隐藏页面同名h1，getByText精确匹配可命中两个。以已观察的导航span/first进入，再用可访问heading确认活动页后操作setting-language和setting-theme。实机原语言是简体中文（新加坡）、主题自动，不能只凭界面为中文浅色就恢复成简体中文（中国）或浅色；结束必须读回原选项。"
+    },
+    {
+      "id": "K-602",
+      "category": "timing",
+      "platform": "desktop",
+      "confidence": 1,
+      "pattern": "切换应用语言后先等待重建导航再执行下一设置操作",
+      "details": "TF从简体中文（新加坡）选English会重建整个导航并关闭设置，短等700ms后继续定位setting-theme会命中即将卸载的旧页面，后续Preferences文字不存在；切换期间body定位也可能短暂超时。应等待新语言Menu/Wallet等活动页面稳定，重新打开设置，再找Preferences/setting-theme；不能将这些超时当DeFi产品缺陷。"
+    },
+    {
+      "id": "K-603",
+      "category": "locator",
+      "platform": "desktop",
+      "confidence": 1,
+      "pattern": "新版英文DeFi模式标签为Loans而操作按钮为Borrow",
+      "details": "TF 6.9.0英文首页真实tab是Earn/Loans，借币动作按钮才是Borrow。不能把中文借币的模式标签直接猜为Borrow后把定位超时记产品失败；应从当前ARIA读取英文显示名。主题切换后body oneKey-body含t_dark可与原尺寸实机截图共同验证外观，不只根据设置选项推定已生效。"
+    },
+    {
+      "id": "K-604",
+      "category": "locator",
+      "platform": "desktop",
+      "confidence": 1,
+      "pattern": "侧栏回DeFi可能恢复投资组合而非首页",
+      "details": "从钱包点DeFi侧栏后会恢复此前的投资组合或协议详情。回首页helper须按活动ARIA状态归一化：赚币tab已在则结束，否则点面包屑DeFi；若是我的投资组合则点可见返回；从其他模块激活DeFi后再次读状态。不能在激活侧栏前只判断一次投资组合，造成随后盲等首页tab超时。"
+    },
+    {
+      "id": "K-605",
+      "category": "process",
+      "platform": "desktop",
+      "confidence": 1,
+      "pattern": "Electron重复CDP客户端的webview注册错误单列工具证据",
+      "details": "语言切换与诊断时另开临时playwright-core connectOverCDP客户端，后续捕获node:electron/js2c/isolated_bundle中的CustomElementRegistry webview重复define错误；主UI仍正常。不要与应用useAnimations React310整窗错误混为一类产品缺陷。记录客户端/isolated world上下文，并优先复用单一驱动。"
+    },
+    {
+      "id": "K-606",
+      "category": "timing",
+      "platform": "desktop",
+      "confidence": 1,
+      "pattern": "统一兑换认购需等询价完成再判断收益与主按钮",
+      "details": "TF实机POL以10 USDC支付，3.5秒时仅$0.00年收益、无认购数量且主按钮disabled；Stakefish延长等待8.5秒后返回约157.8409 POL、年收益3.5356 POL/$0.22、网络费$0.11，主按钮可用。不能将中间快照视为零收益或流程故障；断言需以认购数量/费用/按钮状态就绪为条件。报告若预设注释与原始actual冲突，必须按readback更正并保留更正记录。"
+    },
+    {
+      "id": "K-607",
+      "category": "assertion",
+      "platform": "all",
+      "confidence": 1,
+      "pattern": "用例生成模板必须读取 safeStep 和跟踪器结果，禁止凭没有抛错判通过",
+      "details": "桌面 safeStep 捕获异常并返回 false。CLI 只 await tc.fn 会将失败、跳过和空步骤打印成 PASS。先阻断依赖步骤，再检查 t.result() 的状态和明细，使用 summarizeCaseResults 汇总。移动端也必须核对实际断言，跳过或零步时不能只看 status。 直接运行模板和 Dashboard 的入口不同。用 scripts/qa/executor-results.test.mjs 分别验证前置阻塞或跳过时业务动作次数为 0、失败优先、部分执行不能通过、恢复失败停止后续任务。CLI 即使退出码为 0 也需核对 ok、跳过原因和步骤，旧模块只报状态不构成独立断言证据。"
+    },
+    {
+      "id": "K-608",
+      "category": "assertion",
+      "platform": "api",
+      "confidence": 1,
+      "pattern": "Apifox 参数负例须核对错误归因",
+      "details": "HTTP 500 仅返回 message 时，缺失 code 也满足 code !== 0。空对象也不能证明参数被拒绝。按契约核对状态、错误码、目标字段和原因，用无关错误及空数据反向验证。回归见 scripts/qa/apifox-boundary.test.mjs。 交易解析按已确认的样本身份要求标签，空标签不得退到恒真断言。用 scripts/qa/apifox-collections.test.mjs 对导出脚本重放缺标签、错交易所及无关告警。 Borrow E01–E04 用本轮匹配的市场和储备，确认必填项不等于确认响应契约。成功放行、空响应或服务故障直接失败。只有满足拒绝条件但缺少归因契约时才记未验证。按已核实的错误字段或同条告警类型及文案核对，超大金额不预设为余额不足。合成反例不能代替真实接口验收。 目录检查可不带个人账户，市场和储备按网络、协议、地址核对，不能把多个市场当作首项唯一。目录结构合法与指定目标可用分别判定。前置市场受阻不发储备请求，见 scripts/qa/daily-markets.test.mjs。"
+    },
+    {
+      "id": "K-609",
+      "category": "process",
+      "platform": "all",
+      "confidence": 1,
+      "pattern": "经验检索须区分命中、采用和缺失",
+      "details": "共享场景索引曾在 60369457b7 丢失，旧编号部分已指向其他主题。恢复场景须核对当前正文和引用位置，禁止整段照搬旧映射。运行 node scripts/lookup-knowledge.mjs --check 并试查场景、历史编号和平台。按场景未命中时用 --keyword 和规则原文补查，记录本批采用编号及作用或未采用原因。检索结果和历史引用次数均不能证明本批已采用。 维护库使用 patterns。旧 entries 示例会覆盖真实内容，初始化不得写库，缺失时从版本控制核实并恢复。 模块非空命中也会漏掉没有模块前缀的需求，如 Stellar 和设备管理。按引用打开原文，用 scripts/qa/rules.test.mjs 核对需求发现与历史排除。默认查询只补现行覆盖，追溯时用 --include-history。"
+    },
+    {
+      "id": "K-610",
+      "category": "locator",
+      "platform": "desktop",
+      "confidence": 0.95,
+      "pattern": "DeFi 虚拟列表先确认活动面板和实际滚动容器",
+      "details": "Lista 桌面脚本 findScrollContainerJS、scrollAndClickRowByText 处理嵌套滚动区。先区分「所有资产」和屏外面板、热门卡片，再从目标区域找内容超过可视高度的可滚动祖先。每次滚动后重查可见行和滚动位置，到底或无进展就停止。钱包首页的同名代币行不能代替 DeFi 列表行。"
+    },
+    {
+      "id": "K-611",
+      "category": "locator",
+      "platform": "desktop",
+      "confidence": 0.95,
+      "pattern": "SVG 返回或关闭后要核对目标弹层与返回页面",
+      "details": "Lista 历史记录的返回图标可能是 SVG。定位当前活动层中可见、未遮挡的返回或关闭控件，操作一次后有界轮询该层消失及预期页面恢复。不要直接假设 SVG 支持 HTMLElement.click，也不要连续点同一坐标、按 DOM 顺序推断顶层或把所有弹窗归零作为通用要求。"
+    },
+    {
+      "id": "K-612",
+      "category": "process",
+      "platform": "desktop",
+      "confidence": 0.95,
+      "pattern": "DeFi 进入详情页前识别遗留交易，不把风险确认当成页面清理",
+      "details": "Lista 的 goToListaUsdtDetail 在识别目标页之前调用 dismissTradeLossModal。单选历史等只读场景也可能碰到上一笔的损耗提示。核实账户、链、协议、资产与未决操作的归属，保留现场，停止依赖该状态的步骤。不得借导航、清理或补前置确认上一笔交易。"
+    },
+    {
+      "id": "K-613",
+      "category": "locator",
+      "platform": "desktop",
+      "confidence": 0.95,
+      "pattern": "DeFi 持仓中的同名「管理」按钮须核实所属仓位",
+      "details": "按 docs/qa/rules/defi-rules.md §4.6 和 DEFI-LISTA-006，从持仓列表查目标协议与资产。管理按钮可能位于同卡片的下一行。核对卡片归属和管理页的协议、网络、资产及选定仓位，无法唯一确定时停止。不要用全局第一个「管理」或固定坐标推断目标。"
+    },
+    {
+      "id": "K-614",
+      "category": "locator",
+      "platform": "desktop",
+      "confidence": 0.95,
+      "pattern": "Lista 历史记录入口按协议详情页和可见文本定位",
+      "details": "DEFI-LISTA-005 使用 staking-has-content-btn 配合「历史记录」文本。该标识可能有多个实例。待页面过渡结束，确认当前为 Lista USDT 详情页，排除后台页面和钱包历史同名入口。打开后回读所选协议与资产，不把历史坐标作为定位依据。"
+    },
+    {
+      "id": "K-615",
+      "category": "assertion",
+      "platform": "desktop",
+      "confidence": 0.95,
+      "pattern": "Lista APY 核算须区分预览输入、实际认购和其他美元估值",
+      "details": "按 docs/qa/rules/defi-rules.md §4.2–4.3 和 DEFI-LISTA-003，从当前认购输入框对应区域读取 USD 价值，排除其他资产价格和 TVL。按同一报价核对 USDT、LISTA 两项年收益的 USD 之和与综合 APY 乘认购价值，容差取对应已确认用例。核算金额仅用于预览，不能自动沿用到真实认购。"
+    },
+    {
+      "id": "K-616",
+      "category": "locator",
+      "platform": "desktop",
+      "confidence": 0.95,
+      "pattern": "多层弹窗内的同名确认控件必须核对所属操作与可交互状态",
+      "details": "Lista 详情页与签名层可共用 page-footer-confirm。根据本次操作、当前可见层、文案和实际可交互状态唯一定位。遇到遮挡、禁用或多个候选时等待并重新核实，超时记录阻塞。不要穿透遮罩或调用内部事件处理器。弹窗数量变化不能证明交易已提交。"
+    },
+    {
+      "id": "K-617",
+      "category": "process",
+      "platform": "desktop",
+      "confidence": 0.95,
+      "pattern": "授权、风险提示、认购和赎回分别核对权限与操作阶段",
+      "details": "依 docs/qa/rules/defi-rules.md §4.5–4.6 区分 Lista 授权与资金操作。小额认购可能另有交易损耗提示。先核对本批授权、账户、链、资产、金额、目标和费用，逐步核验当前提示与下一步。取消或拒签后区分已生效授权与未提交操作，前一步受阻时停止后续提交。"
+    },
+    {
+      "id": "K-618",
+      "category": "quirk",
+      "platform": "desktop",
+      "confidence": 0.95,
+      "pattern": "签名时区分解锁提示、设备等待与尚无回执",
+      "details": "Lista 的 clickModalConfirm 说明签名流程可能出现独立于当前弹层的解锁提示。按本次已授权流程识别可见提示，验证解锁层消失。设备确认、拒签、断连与超时按各自证据判断，不能仅凭按钮禁用推断硬件等待，也不能由未见签名弹窗推断已广播。不得记录敏感输入。"
+    },
+    {
+      "id": "K-619",
+      "category": "assertion",
+      "platform": "all",
+      "confidence": 0.95,
+      "pattern": "交易或订单提交后先核对原操作，结果未知时不重发",
+      "details": "按 docs/qa/qa-rules.md §4.1，确认动作只触发一次。弹窗关闭、文本刷新、无错误提示均不足以证明成交或到账。按原账户、网络、资产及交易或订单标识核查历史与状态，排除早先同金额记录。超时先记录结果未知，核实前不重复提交。按已确认时限判断列表更新，延长观察不能改写超时结论。 部分 Swap 渠道在 build-tx 阶段即可能创建订单。每日任务发出前按上海日期和用例 ID 写入本地记录，同一工作区中断后保留记录。只有 claim 时不能断言已发出或未发出。区分构建前过期、请求已发出后返回过期和结果未知。构建成功不代表成交。见 scripts/qa/api-swap-daily.test.mjs。 同一构建阶段的跳过可能发生在请求发出前或服务端响应后。按本轮 requests 中 build-tx 的用例 ID 统计实际尝试，不能用构建通过数或本地 claim 数代替。仅询价用例按询价结果计数。见 scripts/qa/api-report.test.mjs。 用户明确要求同日已构建用例只重查报价时，以本轮被防重拦下的 ID 与当日构建登记取交集，仅发一次原面板 GET 询价。独立保留询价记录，按来源批次和 ID 合并，不重复计数，不用历史构建作为本轮结果。"
+    },
+    {
+      "id": "K-620",
+      "category": "assertion",
+      "platform": "all",
+      "confidence": 1,
+      "pattern": "金额边界要按可输入步长和真实可用额选值，预览金额不能沿用到提交",
+      "details": "按 docs/qa/qa-rules.md §4.1，先确认协议上下限、资产精度、输入步长及费用币。用可表示的相邻值验证边界两侧和等号，按最小单位或十进制定点数算可用额，排除重复扣费。区分拒绝输入、截断、不可继续和实际提交。仅验证计算或拦截时不广播，真实提交须另核对本批授权和最新预览。 区分固定示例和实际步长。Liquid USD 的 0.000003 USDC 下侧应为 0.000002。比较费率公式时固定基数与取整，构造能区分不同公式的金额。 托管闪电网络发票按 OK-23669 与 OK-24492 的分段规则测固定和手填金额，比较 1000 与 1001 sats 的最低预留。Stellar 区分总额、Trustline 占用与已扣除冻结的可用额，原生 Max 和 Aqua 报价分别核对。适用范围与算例见 docs/qa/rules/transfer-chain-rules.md，离线反例见 scripts/qa/manual-cases.test.mjs。"
+    },
+    {
+      "id": "K-621",
+      "category": "process",
+      "platform": "all",
+      "pattern": "BDD 场景按公共前置和 Examples 行核对展开结果",
+      "details": "场景数正确也会漏前置。Cosmos 的 9 个场景都须继承 3 步 Background。Scenario Outline 应按每个 Examples 的表头、数据和标签展开，核对 When 与 Then 中的参数。任务摘要只供定位，使用原文件和场景序号复查，源变更后重新解析。无法保序或缺少参数时停止入队。参见 scripts/qa/bdd.test.mjs。",
+      "confidence": 1
+    },
+    {
+      "id": "K-622",
+      "category": "recording",
+      "platform": "all",
+      "pattern": "录制回写必须保留已确认的动作、断言及依赖",
+      "details": "仅有顶层 expected 无法证明步骤断言仍在。对照原动作顺序、目标和参数，连点及重试按意图保留次数，不按顺序号盲配。空录制、目标不唯一或断言冲突时保留原件。先用脱敏临时副本验证，再按授权回写。移动端用已确认资料编写 Appium POM 脚本。参见 scripts/qa/recording-apply.test.mjs。",
+      "confidence": 1
+    },
+    {
+      "id": "K-623",
+      "category": "process",
+      "platform": "api",
+      "pattern": "只读接口巡检须核对实际操作和本轮完整队列",
+      "details": "导入集合可能使用 GET 清理缓存，或在查询脚本中发出额外请求。只按本地核准的环境、路径和参数执行，不直接运行集合脚本。面板过滤当前视图后，旧 Checklist 和历史队列仍可能包含构建操作。启动、继续、重新开始时核对整个队列，混入其他操作就阻止本次只读执行。按服务暂停已被拒绝的请求。依据 scripts/qa/api-catalog.test.mjs、api-modules.test.mjs、api-dashboard.test.mjs。 2026-12-14 已确认生产只读查询仍以登记的用途和路径为准。Perps 公共配置 referrerConfig.configVersion 返回数字或非空文本都可用，不因两者类型不同报错。检查响应业务码和其他实际依赖的字段。参见 scripts/qa/api-utility.test.mjs。",
+      "confidence": 1
+    },
+    {
+      "id": "K-624",
+      "category": "process",
+      "platform": "api",
+      "pattern": "排查接口 403 时按目标域名核对实际连接和出口",
+      "details": "飞连已连接不代表目标域名走 VPN。排查时核对生产请求自身的 IP 协议和出站网卡。第三方查 IP 服务仅代表该服务看到的出口，使用目标服务回显或按 Ray ID 查网关日志确认实际来源。2026-12-14 同一只读巡检中，极速模式下 Swap 和 Borrow 均返回 403，用户切换全局模式后两域名连接均走 VPN 的 IPv4 通道，三个 GET 返回 200，五项业务检查通过。两次独立 IPv4 查询结果相同。仅凭状态码不能认定具体放行规则，不能据此擅自切换网络或修改白名单。",
+      "confidence": 1
+    },
+    {
+      "id": "K-625",
+      "category": "assertion",
+      "platform": "api",
+      "pattern": "Wallet 账户详情需区分请求 accountAddress 和响应 data.address",
+      "details": "API-WALLET-004 按 Apifox 请求 networkId、accountAddress。data.address 可缺省，不补写；若返回就核对身份，EVM 忽略大小写，空串、null 或错地址均失败。校验余额、笔数，withNetWorth 要求余额或净值。仅 Cardano 的 balance、balanceParsed 兼容数字 0。批量代币 price 的 -- 不适用于账户余额或 DeFi。见 Wallet-多网络账户查询.md、api-account.test.mjs。 按本轮生产目录过滤已下架网络，单链超时按需求核对服务健康，不重发超时请求。",
+      "confidence": 1
+    },
+    {
+      "id": "K-626",
+      "category": "assertion",
+      "platform": "api",
+      "pattern": "Market K 线的 Unix 时间戳与分桶时区分别核对",
+      "details": "2026-12-14 用户确认 Market 按客户端「全部时间周期」覆盖 1m、5m、15m、30m、1H、4H、1D、1W、1M。OpenAPI 的枚举范围更宽，不能直接当作客户端用例清单。生产 Solana USDC 的日、周、月线按东八区边界返回。固定秒级查询快照，支持 UTC 和 UTC+8，要求整批时区一致、有序且在请求范围内。区分分钟 1m 与自然月 1M，允许稀疏时间点。参见 market-rules.md §5.1 和 scripts/qa/api-market-kline.test.mjs。",
+      "confidence": 1
+    },
+    {
+      "id": "K-627",
+      "category": "assertion",
+      "platform": "api",
+      "pattern": "Market 我的持仓根据 isPnlSupported 区分盈亏数值和占位文本",
+      "details": "2026-12-14 生产 portfolio 在 isPnlSupported=false 时可返回占位字符串，客户端 PnlCell.tsx 在开关关闭时不计算盈亏。仍检查账户、网络、代币、数量、价格和估值。开关为 true 时检查总盈亏、未实现盈亏及各自百分比，接受负数与零。公开 top-holders 不带账户，2026-12-14 用户确认请求成功且范围匹配、list 为空数组时按第三方暂无榜单跳过，不据此判定个人余额。缺字段、结构错误、业务错误不能按空榜处理。参见 scripts/qa/api-market.test.mjs。",
+      "confidence": 1
+    },
+    {
+      "id": "K-628",
+      "category": "assertion",
+      "platform": "api",
+      "pattern": "Market 代币行情列表固定传 limit=20，展示数量由前端控制",
+      "details": "用户确认 limit=20 不限制返回条数。#155 热门列表基准 page=1、minLiquidity=5000、type=trending、timeFrame=4、currency=usd，排序用例另传 sortBy。按链和地址去重，核对 total、代币及价格。首项按客户端 428cbae14a 核十个字段，后续条目缺少可选 marketCap 不失败，有值要校验。仅指定的 Solana 第 2 页预期为空。不要套用到成交历史。见 market-rules.md §2.2 和 scripts/qa/api-market-panel.test.mjs。",
+      "confidence": 1
+    },
+    {
+      "id": "K-629",
+      "category": "assertion",
+      "platform": "api",
+      "pattern": "Market 聚合资产详情使用 Top Coins 对应的 assetId",
+      "details": "2026-12-14 用客户端单测样本 bitcoin 查详情时 HTTP 200、业务码 30009。按 useToMarketDetailPage 的调用方式，从已通过校验的 Top Coins 列表核实唯一的 BTC / Bitcoin 对应 btc，再用同一目标请求详情并核验资产编号、BTC 符号、报价及 btc--0 主网原生变体。不要用同名资产替代。详见 scripts/qa/api-market-discovery.test.mjs。",
+      "confidence": 1
+    },
+    {
+      "id": "K-630",
+      "category": "assertion",
+      "platform": "api",
+      "pattern": "Perps 行情分类核对 Market 基础配置和客户端实际入口",
+      "details": "2026-12-14 客户端 IMarketPerpsCategoryId 允许扩展。生产 basic-config 的 perpsCategories 比具名类型多 pre-launch 与 etfs。按 useSyncedMarketPerpsCategory 核对 categoryId，另保留自选调用的 all。只登记核实的请求，不能按返回值自动加路径、把动态名称当分类 ID 或拿当前价格倒推期望。详见 scripts/qa/api-market-perps.test.mjs。",
+      "confidence": 1
+    },
+    {
+      "id": "K-631",
+      "category": "assertion",
+      "platform": "api",
+      "pattern": "Perps 分时委托的时长须分别核对客户端、SDK 版本和补丁",
+      "details": "客户端可传 10080 分钟仍不能证明 SDK 接受。app-monorepo 69a579bad8 的 @nktkas/hyperliquid 0.33.3 原包限制 1440 分钟，项目 patches 下的同版本补丁将上限改为 10080。核实实际安装版本与补丁，再覆盖 4、5、1440、1441、10080、10081 分钟及 details 组合。scripts/qa/api-perps-twap.test.mjs 截止 SDK 调用前，独立参数校验也不能证明线上成交。",
+      "confidence": 1
+    },
+    {
+      "id": "K-632",
+      "category": "assertion",
+      "platform": "api",
+      "pattern": "Perps 账户历史、Unifold 执行记录和钱包充值状态分别核对",
+      "details": "Unifold 执行记录为空只说明该通道没有记录。Hyperliquid 的 userNonFundingLedgerUpdates 中，Arbitrum 原生 USDC 的独立来源哈希可与 deposit 账本哈希相同。BNB Chain 经 LI.FI 到账可记为收款方向的 send，须核对两端哈希、账户、代币和六位精度的金额。OneKey 即使 HTTP 200、code=0，也可能返回 Tx-State invalid orderId。仅使用原订单号查历史订单，不能用目标哈希或新报价替代。见 scripts/qa/api-perps-deposit.test.mjs。",
+      "confidence": 1
+    },
+    {
+      "id": "K-633",
+      "category": "assertion",
+      "platform": "api",
+      "pattern": "Perps 充值按渠道核对 HyperCore 目标、支持目录和地址",
+      "details": "Perps 020 与 021 先核对开关、资格和 019 账户模式；未知时阻塞，不发送操作。Unifold 统一账户选现货，其余已支持模式选永续。按来源链类型一次取钱包，按目录逐币逐链核对地址。SwapLifi 目标 evm--1337、USDC (Perps)、六位精度。两项独立按上海日防重，结果未知不补发，禁止重试。报价不代表到账。见 scripts/qa/api-perps-deposit.test.mjs 和 api-perps-address.test.mjs。",
+      "confidence": 1
+    },
+    {
+      "id": "K-634",
+      "category": "assertion",
+      "platform": "api",
+      "pattern": "Market 跨链样本按链与合约独立核实身份，重复请求保留来源",
+      "details": "2026-12-15 核对主分支 #155 时，Avalanche JOE 详情校验失败且 1H K 线无数据。按 https://developers.lfj.gg/amm/contracts 的 JoeToken 核对同链同币的合约，两项改用同一份已核实样本后复测通过。不能仅凭空 K 线判定合约错误。SUI 有 Move 类型地址且为原生币，搜索和详情都要识别。仅合并路径和业务参数一致的输入，保留 panelRefs，K 线每次按已收盘时段生成。见 scripts/qa/api-market-panel.test.mjs。",
+      "confidence": 1
+    },
+    {
+      "id": "K-635",
+      "category": "assertion",
+      "platform": "all",
+      "confidence": 1,
+      "pattern": "缓存失效复核同时追踪 pending 与已完成结果的元数据",
+      "details": "PR #15075 固定 a0c378f0→2085efb5 的原 hook 隔离差分发现，账户 A→B→A 在20秒内返回时，删除已完成请求的 pending Map 条目后，仅遍历 pending Map 无法使 WeakMap 中已完成响应的 reusable 标记失效。复核须分别检查进行中的请求、已完成结果的复用条件和 provider 生命周期，并用相同输入验证切账户、返回及手动刷新；该次实验 base 调用 A/B/A、head 调用 A/B，手动刷新可恢复，未执行实机或交易。"
+    },
+    {
+      "id": "K-636",
+      "category": "assertion",
+      "platform": "all",
+      "confidence": 1,
+      "pattern": "i18n结构完整性不代表单复数语义正确",
+      "details": "PR #15075 补充审查对19字典×372 key的缺失、空值、ICU语法及占位符集合检查均通过，但两个新增等待标签入口复用旧非plural模板时，原函数+真实字典出现1 minutes、1 hours、Up to 1 days。需给每类时间单位补number=1和复数值的独立语义断言，注明远端字段/开关与真实页面的执行边界。"
+    },
+    {
+      "id": "K-637",
+      "category": "assertion",
+      "platform": "all",
+      "confidence": 1,
+      "pattern": "role=button与tabIndex不等于键盘可激活",
+      "details": "PR #15075 的原 EarnOfferMarksTarget + 原公共Trigger + 实际Tamagui，在禁网Chrome390px夹具中可鼠标开说明且不冒泡选父卡，但冷启动focus后Enter/Space均不打开；同环境原buildKeyboardPressProps正向对照可以打开。需分别验证Tab可达、Enter/Space激活和鼠标，并核对父处理器是否忽略子target；Popover壳替身不能冒充完整真实页面/原生overlay通过。"
+    },
+    {
+      "id": "K-638",
+      "category": "assertion",
+      "platform": "desktop",
+      "confidence": 1,
+      "pattern": "新组件缺陷仍需对照旧入口的同等用户能力",
+      "details": "PR #15075 原H EarnWithdrawOrderForm在真实Tamagui禁网Chrome中Tab可聚焦radio，但Enter/Space/ArrowDown不能切第二个可提取订单，鼠标可切。独立反证追到B WithdrawOptions→OptionList也只有点击选择，故归类原有键盘可达性问题延续，不能因H文件新增直接认定PR新增回归。需至少两条available合成订单，排除pending/disabled/activatesAt，实机未执行。"
+    },
+    {
+      "id": "K-639",
+      "category": "assertion",
+      "platform": "api",
+      "confidence": 1,
+      "pattern": "钱包 DeFi 按链核对 DeBank 持仓，区分缺单价和缺估值",
+      "details": "用户确认以 portfolio/chains 核对支持网络。同账户同地址按网络 ID 字符串排序，每批至多 10 条，单链异常独立报告。仅 rewards 缺 price 时允许有效的非零估值或数量为零，已有单价仍须为有效数值。资产、负债不适用。见 defi-rules.md §10 和 scripts/qa/api-wallet-defi.test.mjs。"
+    },
+    {
+      "id": "K-640",
+      "category": "timing",
       "platform": "mobile",
       "confidence": 1,
       "pattern": "Appium 等待须覆盖首次查询；关键步骤失败后只做恢复",
       "details": "旧 Android byTestId 在元素尚未挂载时先抛错，导致 waitForDisplayed 的超时不起作用。使用 MobilePage.waitFor，每轮重新解析可见实例；ID 未登记和驱动错误不可吞掉。safeStep 抛错停止后续操作，finally 仅恢复已知页面；空用例或跳过断言不能返回 passed。离线回归见 scripts/mobile-regression.test.mjs。"
     },
     {
-      "id": "K-554",
+      "id": "K-641",
       "category": "locator",
       "platform": "mobile",
       "confidence": 0.9,
@@ -4507,7 +5244,7 @@
       "details": "app-monorepo cd62297 的 MDHeader 在原生首页显示 home-profile-avatar，通知和设置在 profile-drawer 内；旧布局为 moreActions。复用 WalletHomePage.openSettings，不点抽屉同名客服。手机版本在设置首页底部；客服有未读时可直接进入历史页。需用目标包真机复核，离线驱动验证不算实机通过。"
     },
     {
-      "id": "K-555",
+      "id": "K-642",
       "category": "locator",
       "platform": "mobile",
       "confidence": 0.9,
@@ -4515,7 +5252,7 @@
       "details": "新版从头像 → 设置 → 钱包 → 地址簿进入，旧版从更多菜单按文案进入，wallet-address-book 是 trackID。复用 AddressBookPage.openFromMore。网络选择器使用 address-book.network.search，SearchBar 会给 testID 添加 nav-header-search- 前缀。OneKey 6.9.0 Android 版已验证新版入口、异步错误提示和保存状态，切链键盘见 K-558。"
     },
     {
-      "id": "K-556",
+      "id": "K-643",
       "category": "assertion",
       "platform": "mobile",
       "confidence": 0.9,
@@ -4523,7 +5260,7 @@
       "details": "每条写入用例使用独立空实例和专用测试参数，不记录请求体或敏感页面截图。新建钱包核对未备份引导；首次导入先设置密码，再输入测试助记词，核对首账户和独立预期 Ethereum 地址（全网络列表见 K-560，旧版可切单网络）。观察地址和公钥账户另核对网络及观察警告，同一账户行匹配名称和地址首 6 尾 4，不等同于完整地址验证。"
     },
     {
-      "id": "K-557",
+      "id": "K-644",
       "category": "locator",
       "platform": "android",
       "confidence": 1,
@@ -4531,7 +5268,7 @@
       "details": "Pixel 6 / Android 17 / OneKey 6.9.0：官方渠道及关于入口的 testID 节点返回空 text、字符串 null 的 content-desc，且 clickable=false。以已定位行的 resource-id 和实时 bounds 约束全局 XPath，取最近可点击祖先，校验实际可用状态与同一行名称。不可用整个页面出现预期文字替代同一行断言。"
     },
     {
-      "id": "K-558",
+      "id": "K-645",
       "category": "timing",
       "platform": "android",
       "confidence": 1,
@@ -4539,7 +5276,7 @@
       "details": "Pixel 6 / Android 17 / OneKey 6.9.0：网络名称和保存按钮已出现时，UiAutomator2 可能只看得到 Tag 标题，输入框仍被键盘遮挡。AddressBookPage.selectNetwork 在返回表单后收起键盘并轮询 isKeyboardShown，再核对原输入框 testID。实机复跑 Cosmos、XRP Ledger 均可见，Bitcoin、Ethereum 均隐藏。"
     },
     {
-      "id": "K-559",
+      "id": "K-646",
       "category": "assertion",
       "platform": "android",
       "confidence": 1,
@@ -4547,7 +5284,7 @@
       "details": "Android 16 模拟器 / OneKey 6.9.0：备份引导和两个备份入口显示时仍可定位 home-total-balance。按 Account 首页规则直接检查交易和充值入口、手机顶部 Banner 均隐藏。多设备连接时首次引导需通过 APPIUM_ANDROID_UDID 绑定独立空实例，不依赖 deviceName。"
     },
     {
-      "id": "K-560",
+      "id": "K-647",
       "category": "locator",
       "platform": "android",
       "confidence": 1,
@@ -4555,7 +5292,7 @@
       "details": "Android 16 / OneKey 6.9.0：全网络首页有 all-networks-manager-trigger，但没有 account-network-trigger-button。确认首账户后由 account-selector-copy-address-btn 打开地址列表，只匹配 Ethereum 同行地址首 8 尾 6，不取其他 EVM 链的相同地址。观察账户列表则展示首 6 尾 4。Android content-desc 可能为字符串 null，需回退到可见文本。"
     },
     {
-      "id": "K-561",
+      "id": "K-648",
       "category": "assertion",
       "platform": "android",
       "confidence": 1,
@@ -4563,7 +5300,7 @@
       "details": "Android 16 / OneKey 6.9.0：本轮 BTC 公钥表单显示 Taproot，不能按 xpub 前缀直接假定 Legacy。预先提供独立推导的首地址，提交前检查派生类型，提交后核对观察警告和同一账户行的名称与地址首尾；禁止把 App 自身输出作为测试预期。"
     },
     {
-      "id": "K-562",
+      "id": "K-649",
       "category": "process",
       "platform": "android",
       "confidence": 1,
@@ -4571,7 +5308,7 @@
       "details": "Pixel 6 / OneKey 6.9.0：使用 noReset 时 OneKey 进程仍在，但系统焦点停留在 Launcher，等待 wallet.home.header 超时。多设备面板按序列号和独立 systemPort 建立会话，在用例开始前核对前台包，必要时 activateApp 并等待包名匹配；不清数据、不跨设备接替。"
     },
     {
-      "id": "K-563",
+      "id": "K-650",
       "category": "locator",
       "platform": "android",
       "confidence": 1,
@@ -4579,7 +5316,7 @@
       "details": "Pixel 6 / Android 17：Chrome CustomTabActivity 的 url_bar 仅显示域名。打开站点信息，等待 page_info_truncated_url，点击展开后从 page_info_url 读取完整路径。退出站点信息后用 close_button 关闭该标签，activateApp 不一定能退出同任务栈页面。普通标签可直接核对地址栏后切回 OneKey。每次都确认官方渠道列表重新可见，不保存第三方页面截图或原始查询参数。"
     },
     {
-      "id": "K-564",
+      "id": "K-651",
       "category": "timing",
       "platform": "android",
       "confidence": 1,
@@ -4587,7 +5324,7 @@
       "details": "Android 16 空实例首次安装 UiAutomator2、am start-activity -W 分别超过 20 秒。这属于会话准备失败，不是钱包导入断言失败。仅一次性实例放宽 uiautomator2ServerInstallTimeout 和 adbExecTimeout，仍须校验设备绑定和空白引导页后才能写入测试钱包。"
     },
     {
-      "id": "K-565",
+      "id": "K-652",
       "category": "locator",
       "platform": "android",
       "confidence": 1,
@@ -4595,7 +5332,7 @@
       "details": "Android 16 模拟器已保存并重新进入联系人列表时，preceding::*[...][1] 触发 ListItr 转 NodeType 异常。按显示顺序读取分组标识和目标联系人，使用其最近的展开分组。address-item 对应内层布局，名称和地址在最近有 content-desc 的祖先及其子文本上（同 K-557），按目标行核对，不在全屏搜索。回读失败不代表写入失败，先核实原记录再换未使用的样本重跑。"
     },
     {
-      "id": "K-566",
+      "id": "K-653",
       "category": "process",
       "platform": "android",
       "confidence": 1,
@@ -4603,7 +5340,7 @@
       "details": "Pixel 6 从 Launcher 激活 noReset 会话后恢复到 Official channels，等待 wallet.home.header 会超时。设置前置先同时确认渠道页标题和官网行，再返回并验证设置首页；不要对未知页面盲按返回。"
     },
     {
-      "id": "K-567",
+      "id": "K-654",
       "category": "assertion",
       "platform": "android",
       "confidence": 1,
@@ -4611,7 +5348,7 @@
       "details": "Pixel 6 上英文 OneKey 跳转中文 X 实际显示「你想关注 @OneKeyHQ吗？」。用 OneKey 语言确定预期账号，按原生包名与完整文案核验，区分关注确认和主页，不点击关注。Instagram 原生返回如遇 permissioncontroller，只尝试重新激活 OneKey，不能修改权限。"
     },
     {
-      "id": "K-568",
+      "id": "K-655",
       "category": "locator",
       "platform": "android",
       "confidence": 1,
@@ -4619,7 +5356,7 @@
       "details": "Pixel 6 的 Delete Contact 对话框为 address-remove-confirm / address-remove-cancel，不是 dialog-confirm-btn。仅清理本轮保存、且在编辑页复核随机名、网络、完整地址及备注的记录。列表无联系人时显示 No addresses added，有其他记录时用 nav-header-search-address-book-search-bar 搜完整地址验证无匹配，不能将视口不可见当作已删除。"
     },
     {
-      "id": "K-569",
+      "id": "K-656",
       "category": "process",
       "platform": "android",
       "confidence": 1,
@@ -4627,7 +5364,7 @@
       "details": "OneKey 6.9.0 创建时六位数字用 pass-code、confirm-pass-code 两步自动提交，不能当成长密码。账户级 xpub 不能单靠前缀确定派生类型；用独立预期首地址确定类型，必要时点击 derive-type-input 切换，在表单内回读选中项，再核对同一账户行地址首尾。"
     },
     {
-      "id": "K-570",
+      "id": "K-657",
       "category": "locator",
       "platform": "android",
       "confidence": 1,
@@ -4635,7 +5372,7 @@
       "details": "Android 16 空实例直接等待 Ethereum 文本超时。通过 selectFormNetwork 搜索并选择 select-item-evm--1，回读网络、观察提示和同一账户行地址。创建后曾在默认 8 秒内未等到 account-item-index-0；为首行留 30 秒，不重复点击或削弱断言。新隔离实例中两条复测均通过。"
     },
     {
-      "id": "K-571",
+      "id": "K-658",
       "category": "locator",
       "platform": "android",
       "confidence": 1,
@@ -4643,7 +5380,7 @@
       "details": "OneKey 6.9.0 使用 nav-header-search-universal-search-search-bar。仅点击输入框下第一排分类，切换后核对原词、目标分组及同一结果行的字段；不同帧或全屏拼接会把股票、代币、合约混淆。清空输入用 universal-search-search-bar-clear，不点清历史按钮。原生 XML 含账户和历史，仅在内存解析。"
     },
     {
-      "id": "K-572",
+      "id": "K-659",
       "category": "process",
       "platform": "android",
       "confidence": 1,
@@ -4651,12 +5388,1229 @@
       "details": "Pixel 6 切换英文与简体中文（新加坡）或确认默认货币后可能回到钱包首页，识别页头后需重进偏好。主题选择等待弹层消失再读三行并验证画面。默认货币的 Crypto 中文为「币种」。恢复步骤即使收到面板停止也要执行，且兼容 CLI 无步骤监听器。"
     },
     {
-      "id": "K-573",
+      "id": "K-660",
       "category": "assertion",
       "platform": "android",
       "confidence": 1,
       "pattern": "通用搜索 Emoji 应以原生输入框 getText 精确比对",
       "details": "实测 backup😂 和单独 😂，UiAutomator2 XML 解析后分别为 15、9 个 UTF-16 单元，保留数字实体；同帧原生 getText 精确返回 8、2 个单元。256、1024 个 x 两种读取一致。不要丢弃 Emoji 或按实体长度误判产品截断。"
     }
-  ]
+  ],
+  "scenarios": {
+    "manual-test-design": {
+      "description": "手动用例的模板、前置、表格与可观察预期",
+      "required_knowledge": [
+        "K-087",
+        "K-092",
+        "K-097",
+        "K-207",
+        "K-457",
+        "K-464"
+      ]
+    },
+    "qa-review": {
+      "description": "复查断言、适用条件与实际覆盖证据",
+      "required_knowledge": [
+        "K-087",
+        "K-097",
+        "K-211",
+        "K-340",
+        "K-585",
+        "K-607"
+      ]
+    },
+    "api-boundary": {
+      "description": "API 请求授权、参数边界、拒绝原因、报价有效性与构建防重",
+      "required_knowledge": [
+        "K-095",
+        "K-123",
+        "K-469",
+        "K-608",
+        "K-619",
+        "K-620",
+        "K-623",
+        "K-624"
+      ]
+    },
+    "api-market": {
+      "description": "Market 行情、聚合资产、时间区间、公开榜单和账户持仓",
+      "required_knowledge": [
+        "K-589",
+        "K-591",
+        "K-592",
+        "K-626",
+        "K-627",
+        "K-628",
+        "K-629",
+        "K-630",
+        "K-634"
+      ]
+    },
+    "api-perps": {
+      "description": "Perps 行情、账户历史、充值地址、订单与到账核对，以及委托参数离线回归",
+      "required_knowledge": [
+        "K-623",
+        "K-630",
+        "K-631",
+        "K-632",
+        "K-633"
+      ]
+    },
+    "api-recent-transfers": {
+      "description": "最近转账数据源、过滤和聚合范围",
+      "required_knowledge": [
+        "K-090",
+        "K-093",
+        "K-094"
+      ]
+    },
+    "execution-results": {
+      "description": "步骤结果、跳过、状态恢复与覆盖率",
+      "required_knowledge": [
+        "K-120",
+        "K-254",
+        "K-256",
+        "K-607",
+        "K-621",
+        "K-622"
+      ]
+    },
+    "jira-test-sync": {
+      "description": "Jira 表格、换行、样式、附件与回读",
+      "required_knowledge": [
+        "K-240",
+        "K-434",
+        "K-448",
+        "K-454",
+        "K-457",
+        "K-463"
+      ]
+    },
+    "knowledge-maintenance": {
+      "description": "经验查重、同号冲突与索引校验",
+      "required_knowledge": [
+        "K-069",
+        "K-445",
+        "K-609"
+      ]
+    },
+    "defi-channel-flow": {
+      "description": "DeFi 渠道入口、授权、认购、赎回和历史",
+      "required_knowledge": [
+        "K-106",
+        "K-107",
+        "K-466",
+        "K-467",
+        "K-610",
+        "K-612",
+        "K-617",
+        "K-619"
+      ]
+    },
+    "defi-portfolio-manage": {
+      "description": "投资组合入口与目标持仓管理",
+      "required_knowledge": [
+        "K-604",
+        "K-613"
+      ]
+    },
+    "defi-apy-validation": {
+      "description": "Lista 收益拆分和认购估值",
+      "required_knowledge": [
+        "K-105",
+        "K-615"
+      ]
+    },
+    "modal-flow": {
+      "description": "活动弹层、隐藏副本、关闭和确认",
+      "required_knowledge": [
+        "K-005",
+        "K-134",
+        "K-570",
+        "K-611",
+        "K-616",
+        "K-618"
+      ]
+    },
+    "long-list-scroll": {
+      "description": "长列表定位、虚拟化与滚动终点",
+      "required_knowledge": [
+        "K-010",
+        "K-133",
+        "K-292",
+        "K-610"
+      ]
+    },
+    "row-with-button": {
+      "description": "列表同名操作的所属行和目标身份",
+      "required_knowledge": [
+        "K-287",
+        "K-613"
+      ]
+    },
+    "anchor-relative-text": {
+      "description": "按资产行、输入框或标题取值",
+      "required_knowledge": [
+        "K-178",
+        "K-288",
+        "K-595",
+        "K-615"
+      ]
+    },
+    "tab-swiper": {
+      "description": "活动页、屏外面板与可见性",
+      "required_knowledge": [
+        "K-274",
+        "K-610"
+      ]
+    },
+    "testid-management": {
+      "description": "定位映射、语义索引与隐藏副本",
+      "required_knowledge": [
+        "K-001",
+        "K-063",
+        "K-134"
+      ]
+    },
+    "onekey-sidebar-nav": {
+      "description": "侧栏入口与目标页面恢复",
+      "required_knowledge": [
+        "K-032",
+        "K-183",
+        "K-598",
+        "K-604"
+      ]
+    },
+    "svg-click": {
+      "description": "图标识别、返回和关闭",
+      "required_knowledge": [
+        "K-554",
+        "K-611"
+      ]
+    },
+    "rn-web-scroll-container": {
+      "description": "嵌套滚动区与活动面板",
+      "required_knowledge": [
+        "K-010",
+        "K-133",
+        "K-610"
+      ]
+    },
+    "case-prerequisites": {
+      "description": "独立执行、按需导航与状态恢复",
+      "required_knowledge": [
+        "K-038",
+        "K-058",
+        "K-071",
+        "K-130",
+        "K-553",
+        "K-612"
+      ]
+    },
+    "tx-async-history": {
+      "description": "指定交易的异步历史与时限",
+      "required_knowledge": [
+        "K-107",
+        "K-144",
+        "K-149",
+        "K-152",
+        "K-614",
+        "K-619"
+      ]
+    },
+    "page-transition-timing": {
+      "description": "过渡动画与页面就绪",
+      "required_knowledge": [
+        "K-274",
+        "K-279",
+        "K-415",
+        "K-611"
+      ]
+    },
+    "phase5-cdp-probe": {
+      "description": "定位、可见性和实机验证证据",
+      "required_knowledge": [
+        "K-063",
+        "K-134",
+        "K-274",
+        "K-585"
+      ]
+    },
+    "test-amount-strategy": {
+      "description": "测试金额、输入限制、余额和预览",
+      "required_knowledge": [
+        "K-041",
+        "K-043",
+        "K-123",
+        "K-147",
+        "K-179",
+        "K-615",
+        "K-620"
+      ]
+    },
+    "cross-ai-sharing": {
+      "description": "共享入口、引用与冲突处理",
+      "required_knowledge": [
+        "K-062",
+        "K-445",
+        "K-609"
+      ]
+    },
+    "dashboard-restart": {
+      "description": "Dashboard 重载、依赖与执行队列",
+      "required_knowledge": [
+        "K-061",
+        "K-175",
+        "K-249"
+      ]
+    },
+    "recorder-resilience": {
+      "description": "录制进程、断连、重绘与会话文件",
+      "required_knowledge": [
+        "K-006",
+        "K-009",
+        "K-104",
+        "K-108",
+        "K-118",
+        "K-622"
+      ]
+    },
+    "submit-transaction": {
+      "description": "预览、费用、授权、提交与结果未知",
+      "required_knowledge": [
+        "K-042",
+        "K-143",
+        "K-181",
+        "K-467",
+        "K-616",
+        "K-617",
+        "K-618",
+        "K-619"
+      ]
+    },
+    "hw-software-signing": {
+      "description": "设备确认、拒签和解锁",
+      "required_knowledge": [
+        "K-446",
+        "K-618",
+        "K-619"
+      ]
+    },
+    "amount-input-validation": {
+      "description": "金额输入、精度与负例归因",
+      "required_knowledge": [
+        "K-041",
+        "K-147",
+        "K-329",
+        "K-608",
+        "K-620"
+      ]
+    },
+    "address-input-validation": {
+      "description": "地址粘贴、清空、错误与地址身份",
+      "required_knowledge": [
+        "K-049",
+        "K-056",
+        "K-059",
+        "K-576",
+        "K-583"
+      ]
+    },
+    "account-switching": {
+      "description": "钱包类型、账户切换与恢复",
+      "required_knowledge": [
+        "K-035",
+        "K-077",
+        "K-164",
+        "K-271",
+        "K-599"
+      ]
+    },
+    "network-switching": {
+      "description": "网络搜索、浮层、选择与锁屏",
+      "required_knowledge": [
+        "K-050",
+        "K-051",
+        "K-141",
+        "K-165"
+      ]
+    },
+    "success-failure-toast": {
+      "description": "新旧提示、忙碌过程与失败判断",
+      "required_knowledge": [
+        "K-181",
+        "K-182",
+        "K-275",
+        "K-277"
+      ]
+    },
+    "balance-change-verification": {
+      "description": "可用余额、历史金额和费用",
+      "required_knowledge": [
+        "K-043",
+        "K-150",
+        "K-156",
+        "K-177",
+        "K-179",
+        "K-619"
+      ]
+    },
+    "polling-with-timeout": {
+      "description": "异步记录、就绪、超时与停止条件",
+      "required_knowledge": [
+        "K-107",
+        "K-144",
+        "K-179",
+        "K-257",
+        "K-611",
+        "K-619"
+      ]
+    },
+    "password-prompt": {
+      "description": "可见密码框、锁层解除与等待",
+      "required_knowledge": [
+        "K-165",
+        "K-198",
+        "K-200",
+        "K-201",
+        "K-553",
+        "K-618"
+      ]
+    },
+    "wait-for-enable": {
+      "description": "费用加载、报价就绪与按钮可用性",
+      "required_knowledge": [
+        "K-042",
+        "K-606",
+        "K-616"
+      ]
+    },
+    "global-search": {
+      "description": "搜索结果身份、异步更新与分页",
+      "required_knowledge": [
+        "K-572",
+        "K-573",
+        "K-574",
+        "K-576",
+        "K-580"
+      ]
+    },
+    "swap-quote-build": {
+      "description": "渠道参数、询价、构建与拒绝条件",
+      "required_knowledge": [
+        "K-095",
+        "K-096",
+        "K-123",
+        "K-128",
+        "K-469",
+        "K-608"
+      ]
+    },
+    "ui-modal-scope": {
+      "description": "弹窗、侧栏、隐藏副本、浮层遮挡与可点击性",
+      "required_knowledge": [
+        "K-002",
+        "K-014",
+        "K-024",
+        "K-026",
+        "K-031",
+        "K-131",
+        "K-300",
+        "K-600"
+      ]
+    },
+    "ui-input": {
+      "description": "控件点击、按钮状态、焦点、剪贴板和受控输入",
+      "required_knowledge": [
+        "K-004",
+        "K-025",
+        "K-054",
+        "K-055",
+        "K-057",
+        "K-066",
+        "K-194",
+        "K-233",
+        "K-306"
+      ]
+    },
+    "ui-search": {
+      "description": "搜索空格、大小写、名称与跨入口取值",
+      "required_knowledge": [
+        "K-052",
+        "K-053",
+        "K-067",
+        "K-230",
+        "K-337"
+      ]
+    },
+    "ui-assertions": {
+      "description": "观察型用例、实时数据、参数化命名和列表断言",
+      "required_knowledge": [
+        "K-007",
+        "K-008",
+        "K-011",
+        "K-064",
+        "K-068",
+        "K-080",
+        "K-212"
+      ]
+    },
+    "wallet-receive": {
+      "description": "Wallet 多网络接收、Binance 跳转与网络选择",
+      "required_knowledge": [
+        "K-012",
+        "K-013",
+        "K-015",
+        "K-016",
+        "K-162"
+      ]
+    },
+    "wallet-networks": {
+      "description": "Wallet 网络更名、选择器与所有网络复制地址",
+      "required_knowledge": [
+        "K-039",
+        "K-045",
+        "K-046",
+        "K-065",
+        "K-132",
+        "K-135",
+        "K-185",
+        "K-187"
+      ]
+    },
+    "wallet-accounts": {
+      "description": "Wallet 账户选择、添加、创建和入口解锁",
+      "required_knowledge": [
+        "K-033",
+        "K-034",
+        "K-076",
+        "K-084",
+        "K-129",
+        "K-161",
+        "K-163",
+        "K-186",
+        "K-188",
+        "K-192"
+      ]
+    },
+    "wallet-history": {
+      "description": "Wallet 地址簿与最近转账的身份、路径和钱包类型",
+      "required_knowledge": [
+        "K-086",
+        "K-088",
+        "K-089",
+        "K-091"
+      ]
+    },
+    "wallet-memo": {
+      "description": "Wallet 转账、Cosmos 备注上限、Memo 和 Tag 输入",
+      "required_knowledge": [
+        "K-003",
+        "K-040",
+        "K-044",
+        "K-047",
+        "K-048",
+        "K-060"
+      ]
+    },
+    "wallet-portfolio": {
+      "description": "Wallet 夜间巡检指定账户与所有网络复制地址",
+      "required_knowledge": [
+        "K-197",
+        "K-132",
+        "K-133",
+        "K-187"
+      ]
+    },
+    "wallet-privacy": {
+      "description": "Wallet 隐私网络的同步、上限与精度",
+      "required_knowledge": [
+        "K-460",
+        "K-461"
+      ]
+    },
+    "wallet-extension": {
+      "description": "插件端 Kaspa 和 ADA 资产、费用与交易预览",
+      "required_knowledge": [
+        "K-142",
+        "K-146",
+        "K-148",
+        "K-154",
+        "K-170",
+        "K-173",
+        "K-174",
+        "K-176"
+      ]
+    },
+    "market-navigation": {
+      "description": "Market 首页标签、搜索入口与详情跳转",
+      "required_knowledge": [
+        "K-017",
+        "K-018",
+        "K-019",
+        "K-020",
+        "K-021",
+        "K-160",
+        "K-184",
+        "K-193"
+      ]
+    },
+    "market-favorites": {
+      "description": "Market 自选清理、收藏联动和搜索关闭",
+      "required_knowledge": [
+        "K-109",
+        "K-110",
+        "K-111",
+        "K-112",
+        "K-114",
+        "K-191",
+        "K-196",
+        "K-219",
+        "K-113",
+        "K-115"
+      ]
+    },
+    "market-chart": {
+      "description": "Market 图表锁屏遮挡、列表点击与截图前置",
+      "required_knowledge": [
+        "K-166",
+        "K-190",
+        "K-195",
+        "K-594"
+      ]
+    },
+    "mobile-recording": {
+      "description": "移动端录制、旧 Android 监听器、输入法与视觉定位",
+      "required_knowledge": [
+        "K-098",
+        "K-099",
+        "K-100",
+        "K-102",
+        "K-103"
+      ]
+    },
+    "ui-environment": {
+      "description": "Web 与插件连接、调试环境及平台差异",
+      "required_knowledge": [
+        "K-085",
+        "K-145",
+        "K-157",
+        "K-172"
+      ]
+    },
+    "desktop-startup": {
+      "description": "Desktop TF 启动、安装路径、阻塞及账户准备",
+      "required_knowledge": [
+        "K-158",
+        "K-167",
+        "K-202",
+        "K-238",
+        "K-243",
+        "K-299"
+      ]
+    },
+    "desktop-reload": {
+      "description": "Desktop 刷新、旧会话、锁屏、密码层与弹窗恢复",
+      "required_knowledge": [
+        "K-037",
+        "K-215",
+        "K-307",
+        "K-314",
+        "K-315",
+        "K-569",
+        "K-605"
+      ]
+    },
+    "desktop-settings": {
+      "description": "Desktop 设置面板、偏好与语言重载",
+      "required_knowledge": [
+        "K-361",
+        "K-601",
+        "K-602"
+      ]
+    },
+    "runner-discovery": {
+      "description": "CLI、Dashboard 注册表隔离与脚本入口核验",
+      "required_knowledge": [
+        "K-079",
+        "K-168",
+        "K-199",
+        "K-585",
+        "K-596"
+      ]
+    },
+    "runner-lifecycle": {
+      "description": "回归队列停止、部分执行、结果保存与清理",
+      "required_knowledge": [
+        "K-073",
+        "K-214",
+        "K-252",
+        "K-477",
+        "K-556",
+        "K-558",
+        "K-561",
+        "K-564"
+      ]
+    },
+    "swap-channel-request": {
+      "description": "Swap 渠道请求、Houdini、RocketX、Tron 路由与报价依赖",
+      "required_knowledge": [
+        "K-119",
+        "K-121",
+        "K-122",
+        "K-126",
+        "K-468",
+        "K-470"
+      ]
+    },
+    "swap-channel-amount": {
+      "description": "Swap 渠道金额、构建与询价路径，含 OKX 和 1inch",
+      "required_knowledge": [
+        "K-471",
+        "K-472",
+        "K-473",
+        "K-474",
+        "K-475",
+        "K-476"
+      ]
+    },
+    "swap-design": {
+      "description": "Swap 渠道对比与移动端交易模式",
+      "required_knowledge": [
+        "K-203",
+        "K-204"
+      ]
+    },
+    "defi-protocol": {
+      "description": "DeFi 金库赎回、Morpho 授权、暂停与借贷入口",
+      "required_knowledge": [
+        "K-459",
+        "K-462",
+        "K-597",
+        "K-603"
+      ]
+    },
+    "hardware-simulator": {
+      "description": "Pro2 固件模拟器、LVGL 资源与弹窗",
+      "required_knowledge": [
+        "K-136",
+        "K-137",
+        "K-138",
+        "K-139",
+        "K-140"
+      ]
+    },
+    "hardware-review": {
+      "description": "Pro2 设备文案、收款、凭证、截图和签名页",
+      "required_knowledge": [
+        "K-205",
+        "K-206",
+        "K-447",
+        "K-449",
+        "K-450",
+        "K-451",
+        "K-452",
+        "K-455",
+        "K-456"
+      ]
+    },
+    "perps-chart-tv": {
+      "description": "Perps TradingView 周期、加载、指标及重置",
+      "required_knowledge": [
+        "K-022",
+        "K-023",
+        "K-027",
+        "K-028",
+        "K-029",
+        "K-030",
+        "K-074",
+        "K-083",
+        "K-189",
+        "K-217"
+      ]
+    },
+    "perps-drawing": {
+      "description": "Perps 绘图、持久化、工具栏与清理",
+      "required_knowledge": [
+        "K-223",
+        "K-224",
+        "K-225",
+        "K-226",
+        "K-227",
+        "K-228",
+        "K-229",
+        "K-248",
+        "K-250",
+        "K-251"
+      ]
+    },
+    "perps-search": {
+      "description": "Perps 市场搜索弹层、快捷键与自选",
+      "required_knowledge": [
+        "K-036",
+        "K-082",
+        "K-101",
+        "K-213",
+        "K-239",
+        "K-245",
+        "K-246",
+        "K-247",
+        "K-304",
+        "K-258",
+        "K-259",
+        "K-265"
+      ]
+    },
+    "perps-selector": {
+      "description": "Perps 行情分类、搜索结果、输入法和动态目录",
+      "required_knowledge": [
+        "K-368",
+        "K-369",
+        "K-376",
+        "K-395",
+        "K-396",
+        "K-403",
+        "K-404",
+        "K-406"
+      ]
+    },
+    "perps-search-results": {
+      "description": "Perps 完整搜索、收藏、现货结果和恢复",
+      "required_knowledge": [
+        "K-478",
+        "K-555",
+        "K-563",
+        "K-565",
+        "K-566",
+        "K-567",
+        "K-568",
+        "K-263",
+        "K-264"
+      ]
+    },
+    "perps-dialogs": {
+      "description": "Perps 弹层、工具提示、菜单与控件定位",
+      "required_knowledge": [
+        "K-216",
+        "K-218",
+        "K-232",
+        "K-297",
+        "K-301",
+        "K-312",
+        "K-414",
+        "K-557"
+      ]
+    },
+    "perps-chart-layout": {
+      "description": "Perps 图表布局、全屏、周期切换和引擎",
+      "required_knowledge": [
+        "K-222",
+        "K-298",
+        "K-318",
+        "K-320",
+        "K-321",
+        "K-322",
+        "K-323",
+        "K-325",
+        "K-327"
+      ]
+    },
+    "perps-chart-native": {
+      "description": "Perps 原生图、绘图属性、图表刷新与回调",
+      "required_knowledge": [
+        "K-324",
+        "K-328",
+        "K-375",
+        "K-409",
+        "K-418",
+        "K-420",
+        "K-426"
+      ]
+    },
+    "perps-chart-cases": {
+      "description": "Perps 原生图用例、回归范围和独立样本",
+      "required_knowledge": [
+        "K-429",
+        "K-430",
+        "K-432",
+        "K-433"
+      ]
+    },
+    "perps-indicators": {
+      "description": "Perps 行情数值、指标参数、独立计算与周期缓存",
+      "required_knowledge": [
+        "K-526",
+        "K-527",
+        "K-528",
+        "K-534",
+        "K-537"
+      ]
+    },
+    "perps-orders": {
+      "description": "Perps 杠杆、条件单、订单草稿与切换恢复",
+      "required_knowledge": [
+        "K-075",
+        "K-234",
+        "K-236",
+        "K-316",
+        "K-383",
+        "K-405",
+        "K-410",
+        "K-416",
+        "K-421",
+        "K-261"
+      ]
+    },
+    "perps-order-amount": {
+      "description": "Perps 最小金额、滑杆、加仓、精度与最大可开",
+      "required_knowledge": [
+        "K-294",
+        "K-333",
+        "K-343",
+        "K-364",
+        "K-386",
+        "K-390",
+        "K-411",
+        "K-413"
+      ]
+    },
+    "perps-bbo": {
+      "description": "Perps BBO 档位、买卖方向和价格精度",
+      "required_knowledge": [
+        "K-235",
+        "K-357",
+        "K-358",
+        "K-559",
+        "K-560"
+      ]
+    },
+    "perps-twap": {
+      "description": "Perps TWAP 分时与分段委托的表单和估值",
+      "required_knowledge": [
+        "K-209",
+        "K-346",
+        "K-351",
+        "K-388",
+        "K-407"
+      ]
+    },
+    "perps-twap-history": {
+      "description": "Perps TWAP 订单历史、分页、子单和列对账",
+      "required_knowledge": [
+        "K-345",
+        "K-347",
+        "K-349",
+        "K-352",
+        "K-354",
+        "K-355",
+        "K-359"
+      ]
+    },
+    "perps-positions": {
+      "description": "Perps 持仓、反手、追单与确认",
+      "required_knowledge": [
+        "K-208",
+        "K-244",
+        "K-303",
+        "K-311",
+        "K-334",
+        "K-374",
+        "K-391",
+        "K-458"
+      ]
+    },
+    "perps-portfolio": {
+      "description": "Perps 账户资产、观察权限与投资组合图表",
+      "required_knowledge": [
+        "K-221",
+        "K-291",
+        "K-365",
+        "K-370",
+        "K-387",
+        "K-397",
+        "K-400",
+        "K-078",
+        "K-255"
+      ]
+    },
+    "perps-history": {
+      "description": "Perps 账户历史、成交、账户切换与持仓对账",
+      "required_knowledge": [
+        "K-296",
+        "K-310",
+        "K-317",
+        "K-332",
+        "K-377",
+        "K-378",
+        "K-408",
+        "K-562"
+      ]
+    },
+    "perps-funding": {
+      "description": "Perps 资金费、下载 CSV、过滤与失败重试",
+      "required_knowledge": [
+        "K-293",
+        "K-305",
+        "K-308",
+        "K-309",
+        "K-367",
+        "K-379"
+      ]
+    },
+    "perps-funds": {
+      "description": "Perps 资金预览、签名权限、报价与提现",
+      "required_knowledge": [
+        "K-290",
+        "K-360",
+        "K-362",
+        "K-371",
+        "K-372",
+        "K-373",
+        "K-398"
+      ]
+    },
+    "perps-unifold": {
+      "description": "Perps Unifold 充值、到账跟踪、通知和入口",
+      "required_knowledge": [
+        "K-384",
+        "K-385",
+        "K-392",
+        "K-393",
+        "K-399"
+      ]
+    },
+    "perps-receive": {
+      "description": "Perps 链上收款、二维码与复制",
+      "required_knowledge": [
+        "K-289",
+        "K-295",
+        "K-302",
+        "K-389",
+        "K-284",
+        "K-285"
+      ]
+    },
+    "perps-sharing": {
+      "description": "Perps 资产分享、图片、轮播与现货余额",
+      "required_knowledge": [
+        "K-319",
+        "K-381",
+        "K-382",
+        "K-424"
+      ]
+    },
+    "case-audit": {
+      "description": "用例覆盖、映射锚点、部分执行与代码指纹",
+      "required_knowledge": [
+        "K-330",
+        "K-331",
+        "K-336",
+        "K-341",
+        "K-356",
+        "K-435"
+      ]
+    },
+    "case-delivery": {
+      "description": "用例交付、回归入口、脚本精简与运行证据",
+      "required_knowledge": [
+        "K-210",
+        "K-422",
+        "K-427",
+        "K-440",
+        "K-441",
+        "K-443"
+      ]
+    },
+    "git-review": {
+      "description": "Git 基线、文件路径、固定输入与集成校验",
+      "required_knowledge": [
+        "K-231",
+        "K-366",
+        "K-431",
+        "K-436",
+        "K-437",
+        "K-439",
+        "K-453",
+        "K-586"
+      ]
+    },
+    "jira-render": {
+      "description": "Jira 同步映射、媒体、富文本、换行和转义",
+      "required_knowledge": [
+        "K-241",
+        "K-242",
+        "K-428",
+        "K-442",
+        "K-465",
+        "K-535",
+        "K-587",
+        "K-588"
+      ]
+    },
+    "code-review": {
+      "description": "代码审查、异步时效、缓存、键盘与可访问性",
+      "required_knowledge": [
+        "K-237",
+        "K-540",
+        "K-544",
+        "K-635",
+        "K-636",
+        "K-637",
+        "K-638"
+      ]
+    },
+    "component-render": {
+      "description": "组件重渲染、订阅、滚动和异步数据取样",
+      "required_knowledge": [
+        "K-326",
+        "K-338",
+        "K-339",
+        "K-353",
+        "K-380",
+        "K-401",
+        "K-412",
+        "K-593"
+      ]
+    },
+    "component-assertions": {
+      "description": "组件夹具、翻译资源、枚举、VM 与独立断言",
+      "required_knowledge": [
+        "K-335",
+        "K-342",
+        "K-348",
+        "K-363",
+        "K-394"
+      ]
+    },
+    "search-results": {
+      "description": "通用搜索结果、查询版本、语言、历史与跳转",
+      "required_knowledge": [
+        "K-575",
+        "K-577",
+        "K-578",
+        "K-579",
+        "K-581",
+        "K-582",
+        "K-584"
+      ]
+    },
+    "preview-design": {
+      "description": "PR 预览首轮、版本切换、语言和键盘焦点",
+      "required_knowledge": [
+        "K-479",
+        "K-480",
+        "K-481",
+        "K-483",
+        "K-484",
+        "K-538",
+        "K-539",
+        "K-541",
+        "K-545"
+      ]
+    },
+    "preview-page": {
+      "description": "PR 预览脚本隔离、页面跳转和报告交互",
+      "required_knowledge": [
+        "K-313",
+        "K-419",
+        "K-438",
+        "K-542",
+        "K-551",
+        "K-552"
+      ]
+    },
+    "preview-baseline": {
+      "description": "PR 预览基线、版本对照与 Git 夹具隔离",
+      "required_knowledge": [
+        "K-482",
+        "K-485",
+        "K-501",
+        "K-550"
+      ]
+    },
+    "preview-evidence": {
+      "description": "PR 预览证据采集、复跑隔离、归档与取消",
+      "required_knowledge": [
+        "K-488",
+        "K-489",
+        "K-494",
+        "K-543",
+        "K-546",
+        "K-547",
+        "K-548"
+      ]
+    },
+    "preview-failures": {
+      "description": "PR 预览断言、阻塞、进度及终态校验",
+      "required_knowledge": [
+        "K-486",
+        "K-490",
+        "K-491",
+        "K-495",
+        "K-503",
+        "K-506",
+        "K-509",
+        "K-513",
+        "K-517"
+      ]
+    },
+    "preview-timeout": {
+      "description": "PR 预览并发复跑超时、中断、退出及会话清理",
+      "required_knowledge": [
+        "K-492",
+        "K-497",
+        "K-504",
+        "K-512",
+        "K-515",
+        "K-518",
+        "K-520",
+        "K-523"
+      ]
+    },
+    "api-wallet": {
+      "description": "Wallet 生产目录、单链隔离、账户详情和代币价格占位",
+      "required_knowledge": [
+        "K-623",
+        "K-625"
+      ]
+    },
+    "api-defi": {
+      "description": "Wallet DeFi 与 Earn 只读范围、DeBank 分批持仓和奖励估值",
+      "required_knowledge": [
+        "K-623",
+        "K-639"
+      ]
+    },
+    "perps-favorites": {
+      "description": "Perps 自选前置、增删、排序、滚动和恢复",
+      "required_knowledge": [
+        "K-073",
+        "K-214",
+        "K-219",
+        "K-246",
+        "K-267",
+        "K-269",
+        "K-292",
+        "K-304",
+        "K-477"
+      ]
+    },
+    "perps-tif": {
+      "description": "Perps TIF 有效期、订单权限和关闭过渡",
+      "required_knowledge": [
+        "K-261",
+        "K-262",
+        "K-268"
+      ]
+    },
+    "transfer-boundaries": {
+      "description": "转账金额、闪电网络发票、Stellar 保留额与授权",
+      "required_knowledge": [
+        "K-041",
+        "K-043",
+        "K-619",
+        "K-620"
+      ]
+    }
+  }
 }

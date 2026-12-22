@@ -1,6 +1,6 @@
 # Pro2 - SeedCard 管理与防护
 
-> 规则文档：`docs/qa/rules/hardware-rules.md`（§10.3 / §10.4 / §10.5 / §10.6）
+> 规则文档：`docs/qa/rules/hardware-rules.md`（§11.3–11.6）
 > 测试端：Pro2 设备端 + App（Desktop / Mobile / Extension）
 > 变更说明：覆盖管理 SeedCard 全流程（设置名称 / 更改 PIN / 防护模式 / 重置）、防护模式双模式、备份设置切换（仅 PIN ↔ 助记词验证）、助记词验证流程
 > 2026-07-10 修订：界面提示文案统一中文化
@@ -24,7 +24,7 @@
 | --- | --- | --- | --- |
 | ❗️❗️P0❗️❗️ | 进入管理 SeedCard | 1. App 端「钱包 → 备份 → OneKey SeedCard」<br>2. 选择「管理」入口<br>3. 贴卡识别 | 1. 进入 ID 检查页<br>2. 显示名称（Name）/ 型号（Model）/ ID / 版本（Version）<br>3. 显示「管理 SeedCard」按钮 |
 | ❗️❗️P0❗️❗️ | 解锁以管理（含已耗损 PIN 次数） | 1. 卡片已累计部分 PIN 错误<br>2. 触发管理流程贴卡 | 1. ID 检查页顶部显示红色「剩余 N 次 PIN 尝试机会，超出后此 SeedCard 将被抹除」<br>2. 按钮为「解锁以管理」<br>3. 点击进入「输入 SeedCard PIN」页 |
-| ❗️❗️P0❗️❗️ | 管理页入口列表 | 1. 输入正确 PIN 进入管理页 | 顺序展示四项：<br>1. 设置名称（Set Name）<br>2. 更改 PIN（Change PIN）<br>3. 防护模式（Protection Mode）<br>4. 重置（Reset） |
+| ❗️❗️P0❗️❗️ | 管理页入口列表 | 1. 输入正确 PIN 进入管理页<br>2. 按顺序核对以下四项 | 1. 设置名称（Set Name）<br>2. 更改 PIN（Change PIN）<br>3. 防护模式（Protection Mode）<br>4. 重置（Reset） |
 
 ---
 

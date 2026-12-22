@@ -1,3 +1,4 @@
+import {selectionIconSelector} from './selection-icons.mjs';
 // D08 手动用例：docs/qa/testcases/cases/perps/2026-03-20_Perps-条件单模式合并测试.md
 // D11 手动用例：docs/qa/testcases/cases/perps/2026-06-03_Perps-分时分段委托下单.md
 // Manual BBO §1/8, conditional §1/2 and TWAP/Scaled non-submit boundaries.
@@ -435,12 +436,7 @@ export const formDefinitions = [
             advancedNames,
           );
           assert.equal(
-            (await pop(page)
-              .locator('svg[data-sentry-component="SvgCheckRadioSolid"]')
-              .count()) +
-              (await pop(page)
-                .locator('svg[data-sentry-component="SvgCheckLarge"]')
-                .count()),
+            await pop(page).locator(selectionIconSelector).count(),
             1,
             "Exactly one selected advanced menu item",
           );
@@ -460,7 +456,7 @@ export const formDefinitions = [
           assert.equal(
             await selectedItem
               .locator(
-                'svg[data-sentry-component="SvgCheckRadioSolid"],svg[data-sentry-component="SvgCheckLarge"]',
+                selectionIconSelector,
               )
               .count(),
             1,
@@ -660,7 +656,7 @@ export const formDefinitions = [
         {
           complete: false,
           missing:
-            "控件过滤已实现；格式化后无效及等于边界的提交拦截由源码隔离断言验证，当前Desktop交互不点击交易按钮",
+            "控件过滤已实现；格式化后无效及等于边界的最终提交拦截属于单独订单批，当前Desktop输入批未执行",
         },
       ),
       row("D11-47", "0、4 分钟精确时长范围拦截", async (page) => {
@@ -973,7 +969,7 @@ export const formDefinitions = [
             const options = locator(page, "perps.form.scale_tif_options");
             assert.equal(await options.count(), 3);
             const checked = options.filter({
-              has: page.locator('svg[data-sentry-component="SvgCheckRadio"]'),
+              has: page.locator(selectionIconSelector),
             });
             assert.equal(await checked.count(), 1, "One checked TIF option");
             assert.equal(

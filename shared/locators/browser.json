@@ -1852,6 +1852,198 @@
       "feature": [
         "browser"
       ]
+    },
+    "browser.discover.de-fi": {
+      "primary": "[data-testid=\"discovery-header-tab-earn\"]",
+      "source_testid": "discovery-header-tab-earn",
+      "source": "app-monorepo",
+      "description": "发现DeFi页签（源码879b8037确认，UI待验证）",
+      "page": "discovery",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "universal-search"
+      ],
+      "last_verified": "2026-12-02",
+      "verification_status": "source-verified-ui-pending"
+    },
+    "browser.discover.browser": {
+      "primary": "[data-testid=\"discovery-header-tab-browser\"]",
+      "source_testid": "discovery-header-tab-browser",
+      "source": "app-monorepo",
+      "description": "发现浏览器页签（源码879b8037确认，UI待验证）",
+      "page": "discovery",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "universal-search"
+      ],
+      "last_verified": "2026-12-02",
+      "verification_status": "source-verified-ui-pending"
+    },
+    "browser.discover.universal-search": {
+      "primary": "[data-testid=\"nav-header-search\"]",
+      "source_testid": "nav-header-search",
+      "source": "app-monorepo",
+      "description": "发现页通用搜索入口（源码879b8037确认，UI待验证）",
+      "page": "discovery",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "universal-search"
+      ],
+      "last_verified": "2026-12-02",
+      "verification_status": "source-verified-ui-pending"
+    },
+    "browser.address-search-input": {
+      "primary": "[data-testid=\"nav-header-search-discovery-search-input\"]",
+      "source_testid": "nav-header-search-discovery-search-input",
+      "source": "app-monorepo",
+      "description": "浏览器地址输入框（源码879b8037确认，UI待验证）",
+      "page": "discovery",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "universal-search"
+      ],
+      "last_verified": "2026-12-02",
+      "verification_status": "source-verified-ui-pending"
+    },
+    "browser.chrome.minimize": {
+      "primary": "[data-testid=\"discovery-browser-minimize\"]",
+      "source_testid": "discovery-browser-minimize",
+      "source": "app-monorepo",
+      "description": "移动浏览器收起（源码879b8037确认，UI待验证）",
+      "page": "discovery",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "universal-search"
+      ],
+      "last_verified": "2026-12-02",
+      "verification_status": "source-verified-ui-pending"
+    },
+    "browser.chrome.expand": {
+      "primary": "[data-testid=\"discovery-browser-collapsed-header\"]",
+      "source_testid": "discovery-browser-collapsed-header",
+      "source": "app-monorepo",
+      "description": "移动浏览器展开（源码879b8037确认，UI待验证）",
+      "page": "discovery",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "universal-search"
+      ],
+      "last_verified": "2026-12-02",
+      "verification_status": "source-verified-ui-pending"
+    },
+    "browser.tabs.active-item": {
+      "primary": "[data-testid^=\"tab-modal-active-item-\"]",
+      "source_testid": "tab-modal-active-item-",
+      "source": "app-monorepo",
+      "description": "活动浏览器标签前缀（源码879b8037确认，UI待验证）",
+      "page": "discovery",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "universal-search"
+      ],
+      "last_verified": "2026-12-02",
+      "verification_status": "source-verified-ui-pending"
+    },
+    "browser.tabs.item": {
+      "primary": "[data-testid^=\"tab-modal-list-item-\"]",
+      "source_testid": "tab-modal-list-item-",
+      "source": "app-monorepo",
+      "description": "浏览器标签条目前缀（源码879b8037确认，UI待验证）",
+      "page": "discovery",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "universal-search"
+      ],
+      "last_verified": "2026-12-02",
+      "verification_status": "source-verified-ui-pending"
+    },
+    "browser.tabs.close-item": {
+      "primary": "[data-testid^=\"tab-modal-header-close-\"]",
+      "source_testid": "tab-modal-header-close-",
+      "source": "app-monorepo",
+      "description": "浏览器标签关闭控件前缀（源码879b8037确认，UI待验证）",
+      "page": "discovery",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "universal-search"
+      ],
+      "last_verified": "2026-12-02",
+      "verification_status": "source-verified-ui-pending"
+    },
+    "browser.tabs.pinned-item": {
+      "primary": "[data-testid^=\"tab-list-stack-pinned-\"]",
+      "source_testid": "tab-list-stack-pinned-",
+      "source": "app-monorepo",
+      "description": "固定浏览器标签前缀（源码879b8037确认，UI待验证）",
+      "page": "discovery",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "universal-search"
+      ],
+      "last_verified": "2026-12-02",
+      "verification_status": "source-verified-ui-pending"
+    },
+    "browser.desktop.tab-menu-close": {
+      "primary": "[data-testid=\"action-list-item-close\"]",
+      "source_testid": "action-list-item-close",
+      "description": "桌面浏览器指定标签右键菜单关闭项；app-monorepo@879b8037，待实机验证",
+      "page": "discovery-browser",
+      "platform": [
+        "desktop"
+      ],
+      "feature": [
+        "universal-search",
+        "discovery"
+      ],
+      "last_verified": "2026-12-02",
+      "verification_status": "source-verified-ui-pending",
+      "source": "app-monorepo@879b8037"
+    },
+    "browser.desktop.tab-row": {
+      "primary": "[data-testid^=\"tab-list-stack-\"]",
+      "source_testid": "tab-list-stack-",
+      "description": "桌面浏览器标签行，读取提交的ID及选中状态；app-monorepo@879b8037，待实机验证",
+      "page": "discovery-browser",
+      "platform": [
+        "desktop"
+      ],
+      "feature": [
+        "universal-search",
+        "discovery"
+      ],
+      "last_verified": "2026-12-02",
+      "verification_status": "source-verified-ui-pending",
+      "source": "app-monorepo@879b8037"
     }
   }
 }

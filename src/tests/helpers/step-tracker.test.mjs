@@ -77,3 +77,11 @@ test('safeStep redacts credential assignments before reporting failure', async (
   assert.match(serialized, /\[REDACTED\]/);
   assert.doesNotMatch(serialized, /fixture-credential|fixture phrase/);
 });
+
+test('safeStep keeps expected/actual and diagnostics without leaking nested credentials',async()=>{
+  const t=createStepTracker('SEARCH-TEST');
+  const error=Object.assign(new assert.AssertionError({actual:'BTC',expected:'ETH'}),{diagnostics:{authorization:'fixture-secret',nested:{label:'expected ETH',message:'apiKey=fixture-key'}}});
+  await safeStep({},t,'identity',async()=>{throw error;},async()=>{});
+  const step=t.result().steps[0];assert.equal(step.actual,'BTC');assert.equal(step.expected,'ETH');assert.equal(step.diagnostics.nested.label,'expected ETH');
+  assert.doesNotMatch(JSON.stringify(t.result()),/fixture-secret|fixture-key/);assert.equal(step.diagnostics.authorization,'[REDACTED]');
+});

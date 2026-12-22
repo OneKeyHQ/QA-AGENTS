@@ -4,9 +4,11 @@
 Three-layer multi-agent UI automation testing system for OneKey wallet.
 Connected via CDP (`http://127.0.0.1:9222`) using Playwright `connectOverCDP`.
 
+**规则写入与索引**。先查[业务索引](docs/qa/qa-rules.md#模块规则文件索引)，按 **业务模块 → 功能 → 适用条件 → 处理规则 → 例外情况** 组织。同类规则在原功能下合并，同批更正集中确认，其他入口只引用。临时故障和修复进度只记录在报告中。具体归属和写入权限遵循[反馈归并流程](docs/qa/rules/qa-workflow-rules.md#用户纠正自动沉淀机制强制)。
+
 ## 手动用例先查模板，Review 必查（所有 AI 必须读取）
 
-生成、补充、修改手动用例（含 PR 回归和只在对话交付）前，执行 `docs/qa/qa-rules.md` §7.2.1，实际打开仓库的同类模板与相关已有用例。复用已有场景和共同步骤，在原用例更新差异，补齐未覆盖的验证点，按 §7.7 精简。所有 HW 转账及 DApp 签名用例在各行预期中直接列设备校验字段并加粗关键字段，参考 OK-34728 与共享 HW 模板。Review 手动用例按同一规范复查实际模板、场景重复、表述和断言完整性，发现问题修正后再通过；指定既有用例时，工作区干净也要复查。
+生成、补充、修改手动用例（含 PR 回归和只在对话交付）前，执行 `docs/qa/qa-rules.md` §4.1 与 §7.2.1，实际打开仓库的同类模板与相关已有用例。生成与 Review 共用同一判据，核实适用范围、最小有效步长、等号与两侧、计量单位、可见结果、资金或权限副作用及异常恢复。无依据的预期列为待确认，不能判通过。复用已有场景和共同步骤，在原用例更新差异，补齐未覆盖的验证点，按 §7.7 精简。所有 HW 转账及 DApp 签名用例在各行预期中直接列设备校验字段并加粗关键字段，参考 OK-34728 与共享 HW 模板。Review 手动用例按同一规范复查实际模板、场景重复、表述和断言完整性，发现问题修正后再通过；指定既有用例时，工作区干净也要复查。
 
 Codex 加载 `.agents/skills/onekey-test-designer/SKILL.md` 或 `.agents/skills/onekey-qa-review/SKILL.md`。Claude 和 Cursor 使用 `.claude/skills/`、`.cursor/rules/` 的同名入口。其他 AI 从本文件进入同一共享规范。
 
@@ -15,6 +17,21 @@ Codex 加载 `.agents/skills/onekey-test-designer/SKILL.md` 或 `.agents/skills/
 用例中主动加粗的关键内容，在 Jira 正文及明确要求的本地可复制版中统一使用草绿色 `#36B37E` 并保留加粗。源 Markdown 仍用 `**文本**`；生成、Review 与回读按 `docs/qa/qa-rules.md` §7.3 和 Jira 同步规则核验该样式。
 
 新建、补充、修改手动用例时，先读 `docs/qa/qa-rules.md` §7.3 和 `docs/qa/rules/jira-test-sync-rules.md`。默认只交付 Markdown 源文件，不生成或维护可复制 HTML；仅用户明确要求时才生成本地可复制版。Jira 同步直接从 Markdown 构造富文本，保留表格与真实换行，不生成独立复制页面。Markdown 源文件、规则和 Jira 映射提交仓库；可复制 HTML 仅保存在本地 `docs/qa/testcases/copyable/`，不提交 Git 或 PR，也不使用强制添加绕过忽略。已经跟踪的可复制版应取消 Git 跟踪并保留本地文件。完成本地验证后，主动询问是否同步 Jira；用户同意本批同步后，按 `docs/qa/jira-test-mapping.json` 已核实的 Test 编号直接更新。无映射时询问用户提供已有 Test 编号或确认创建，用户拒绝则不写 Jira。此询问是交付流程的一部分，不受下文「不要再问」影响；当前会话已明确授权同一批目标时不重复询问。完整步骤、字段范围、回读验证与映射维护以同步规则为准。
+
+## 接口每日巡检
+
+**本地面板预览与接口核验（2026-12-15 用户确认）**。在 Codex 内置侧边栏直接打开本地预览或执行面板，优先复用已有标签页，禁止为预览另启临时 Chrome 或扩展浏览器。接口核验仅加载 `getTestRegistry('api')` 或隔离的 API 副本，不导入桌面、Web、扩展或移动端用例，不启动钱包、CDP 或 Appium。预览和离线验证均不发业务请求。只有用户另行明确要求执行对应平台的 UI 测试时，才按下文平台规则操作。
+
+执行和维护先读 `.agents/skills/onekey-api-tester/SKILL.md`，Claude / Cursor 使用同名入口。每天上海时间 10:00 按[每日执行表](.agents/skills/onekey-api-tester/SKILL.md#每日生产巡检)跑生产 Borrow、Swap、Market 与 Perps、Wallet、DeFi 五组。Swap 按面板原条件构建，Perps 020、021 按下表执行，其他均只读。只读任务禁止申请地址和构建。已授权模块的新增只读用例按[本地每日巡检](docs/qa/rules/qa-workflow-rules.md#本地每日巡检)自动同步至面板和日巡。各模块的请求、断言和适用例外按下表定位。
+
+| 业务模块与功能 | 适用条件 | 处理规则 | 例外情况 |
+| --- | --- | --- | --- |
+| Borrow 市场与储备 | 每日或单独查询 | 只读 [Kamino 目录](.agents/skills/onekey-api-tester/SKILL.md#borrow) | 不发起借贷交易 |
+| Swap 询价与构建 | 盘点、维护、同步和巡检 | [执行面板 Swap API](.agents/skills/onekey-api-tester/SKILL.md#swap) 的 `full` 注册用例是最新基准，按原请求与断言执行，其他来源仅作交叉核对 | 部分构建创建真实订单。同日防重，历史订单状态未知只询价，不签名、支付或广播 |
+| Market 行情 | 列表、K 线与持仓 | 按[行情专项](docs/qa/automation/Market-Perps-接口自动化.md#market)检查全量数据 | 首屏显示限制与返回条数分开核验 |
+| Perps 充值 | 常规列表和每日巡检 | 按[账户历史和充值](docs/qa/automation/Market-Perps-接口自动化.md#账户历史和充值)检查记录和状态。生产授权 020 申请充值地址、021 充值询价与构建，按上海日期各自防重，禁止重试 | 无记录跳过，接口异常失败，访问受限阻塞。操作结果未知时跨日继续阻塞。不得实际充值、签名、支付或广播 |
+| Wallet 网络与账户 | [生产上架主网](docs/qa/requirements/Wallet-多网络账户查询.md#生产基准与环境差异)为准，测试未上架跳过 | 按完整目录逐轮过滤，未上架直接跳过，从批量和聚合移除。已确认下线名单优先，Monero 和 Nostr 整链跳过 | 仅 Cardano 账户详情的 `balance`、`balanceParsed` 可额外返回数字 `0`。仅代币列表及批量详情的 `price` 接受 `"--"` 表示暂无报价，保留原值，照常检查其他字段 |
+| 钱包 DeFi 持仓 | 按所选环境独立支持目录核对 | 按 [DeFi §10](docs/qa/rules/defi-rules.md#10-wallet-defi-持仓接口)逐链查询并按账户、地址分批，排除 B² | 奖励单价缺省按估值规则判断。DeFi 在 Wallet 之后独立执行，按服务继承 Earn 和 Wallet 暂停状态 |
 
 ## PR 预览测试
 
@@ -162,7 +179,6 @@ curl -s http://127.0.0.1:9222/json/version
 - `src/tests/run.mjs` — CLI Runner（**正式入口**）
 - `src/tests/helpers/{index,navigation,accounts,network,transfer,preconditions,components,runtime-config}.mjs`
   - `runtime-config.mjs` 暴露 `loadAccounts()` / `requireAccounts()` / `resolveTransferDirection()`，读取 `shared/runtime-config.json` 中 Dashboard 配置的钱包账户，转账脚本默认 primary→secondary，余额不足自动反向
-- `src/tests/android/recorder.mjs` — Android 录制器（Midscene Hybrid，与下方 Appium POM 线独立）
 - `src/tests/mobile/_appium.mjs` — 移动端 Appium server + WDIO 会话生命周期（Android/iOS 共用入口，`MOBILE_TARGET_PLATFORM` 决定平台）
 - `src/tests/mobile/run-mobile.mjs` — `createMobileRunner()` / `runAsMain()` CLI 入口
 - `src/tests/mobile/mobile-page.mjs` — `MobilePage` 基类（tap / waitFor / setValue / tapText）
@@ -183,89 +199,98 @@ curl -s http://127.0.0.1:9222/json/version
 
 ## Test Module Contract（完整模板）
 
-每个 `.test.mjs` 文件必须遵循以下结构：
+Desktop / Web / Extension UI 模块使用 `src/tests/<platform>/<module>/<feature>.test.mjs`，引用路径按实际层级计算。下例以 Desktop 侧栏入口可见性演示结构，实际脚本要按确认的用例补全操作和各参数断言。移动端见下节，接口脚本和离线辅助单测按对应契约。
 
 ```javascript
-// <测试描述>
-// Test IDs: SWAP-001, SWAP-002
-// Generated from recording session
-
-import { writeFileSync, mkdirSync } from 'node:fs';
+// Desktop 侧栏入口展示 — SWAP-001
 import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
-  connectCDP, sleep, screenshot, RESULTS_DIR,
-  dismissOverlays, unlockWalletIfNeeded,
-} from '../helpers/index.mjs';
-import { runPreconditions, createTracker } from '../helpers/preconditions.mjs';
-import { createStepTracker, safeStep } from '../helpers/components.mjs';
+  connectCDP, RESULTS_DIR, registry, dismissOverlays, unlockWalletIfNeeded,
+} from '../../helpers/index.mjs';
+import { runPreconditions } from '../../helpers/preconditions.mjs';
+import { createStepTracker, safeStep } from '../../helpers/components.mjs';
+import {
+  mustStopAfterResult, redactExecutionText, runUntilRestoreFailure, summarizeCaseResults,
+} from '../../helpers/execution-policy.mjs';
 
-const SCREENSHOT_DIR = resolve(RESULTS_DIR, '<feature>');
-mkdirSync(SCREENSHOT_DIR, { recursive: true });
-
-const ALL_TEST_IDS = ['SWAP-001', 'SWAP-002'];
-
-// Dashboard 显示名（中文）——必填，否则 Dashboard 侧栏 / Checklist 编辑器会回退到英文
-// 命名约定：用本测试组的中文名，如「图表」「地址簿添加」「兑换」等
-export const displayName = '基础兑换';
-// 可选：如果该 .test.mjs 跨多个模块或想覆盖父目录中文名，再加 export const categoryTitle = '兑换';
-
-// 模块级缓存前置条件结果（避免用例间重复运行导致卡顿）
+const SCREENSHOT_DIR = resolve(RESULTS_DIR, 'swap');
+export const displayName = '兑换入口';
 let _preReport = null;
 
-// ── Test Cases ──────────────────────────────────
 export const testCases = [
   {
     id: 'SWAP-001',
-    name: '基础兑换流程',
+    name: '已解锁时侧栏显示兑换入口',
     fn: async (page) => {
       const t = createStepTracker('SWAP-001');
-      await safeStep(page, t, '步骤描述', async () => {
-        // 操作 + 断言
-        return 'detail 信息';
+      const ready = await safeStep(page, t, '前置：解锁并清理遮挡', async () => {
+        await unlockWalletIfNeeded(page);
+        await dismissOverlays(page);
+        return '已解锁并清理遮挡';
+      }, SCREENSHOT_DIR);
+      if (!ready) return t.result();
+      await safeStep(page, t, '核对侧栏兑换入口可见', async () => {
+        const entry = await registry.resolve(page, 'global.sidebar.swap', { context: 'page' });
+        if (!await entry.isVisible()) throw new Error('兑换入口不可见');
+        return '侧栏显示兑换入口';
       }, SCREENSHOT_DIR);
       return t.result();
     },
   },
 ];
 
-// ── Setup ───────────────────────────────────────
 export async function setup(page) {
   await unlockWalletIfNeeded(page);
   await dismissOverlays(page);
-  _preReport = await runPreconditions(page, ALL_TEST_IDS);
+  _preReport = await runPreconditions(page, testCases.map(tc => tc.id));
   return _preReport;
 }
 
-// ── CLI Entry ───────────────────────────────────
 export async function run() {
-  const { browser, page } = await connectCDP();
-  try {
-    const pre = await setup(page);
-    for (const tc of testCases) {
-      if (pre.shouldSkip(tc.id)) { console.log(`  SKIP  ${tc.id}  ${tc.name}`); continue; }
-      console.log(`  RUN   ${tc.id}  ${tc.name}`);
-      const start = Date.now();
-      try {
-        await tc.fn(page);
-        console.log(`  PASS  ${tc.id}  ${((Date.now()-start)/1000).toFixed(1)}s`);
-      } catch (err) {
-        console.log(`  FAIL  ${tc.id}  ${((Date.now()-start)/1000).toFixed(1)}s  ${err.message}`);
-        await screenshot(page, resolve(SCREENSHOT_DIR, `${tc.id}-fail.png`));
-      }
+  const { page } = await connectCDP();
+  const pre = await setup(page);
+  if (!pre.canRun) throw new Error('公共前置未通过');
+  const results = await runUntilRestoreFailure(testCases, async tc => {
+    if (pre.shouldSkip(tc.id)) {
+      return { testId: tc.id, status: 'skipped', reason: '用例前置不满足' };
     }
-  } finally {
-    // Don't close browser — it's the user's OneKey instance
-  }
+    try {
+      const result = await tc.fn(page);
+      if (mustStopAfterResult(result)) {
+        return { ...result, testId: tc.id, status: 'failed', fatalRestore: true };
+      }
+      if (!['passed', 'skipped', 'failed'].includes(result?.status)) {
+        throw new Error('缺少有效执行结果');
+      }
+      if (result.status === 'passed' && (result.partial || !result.steps?.length ||
+          result.steps.some(step => step.status !== 'passed'))) {
+        throw new Error('步骤与通过状态不一致');
+      }
+      return { ...result, testId: tc.id };
+    } catch (err) {
+      return { testId: tc.id, status: 'failed', fatalRestore: Boolean(err?.fatalRestore),
+        error: redactExecutionText(err?.message ?? String(err)) };
+    }
+  });
+  const summary = summarizeCaseResults(results, testCases.length);
+  for (const r of results) console.log(r.testId, r.status, r.error ?? r.reason ?? '');
+  console.log(summary);
+  return { ...summary, results };
 }
 
-// Auto-run when executed directly
-const isMain = !process.argv[1] || process.argv[1] === new URL(import.meta.url).pathname;
-if (isMain) run().catch(e => { console.error(e); process.exit(1); });
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  run().then(summary => process.exit(summary.failed ? 1 : 0)).catch(err => {
+    console.error(redactExecutionText(err?.message ?? String(err)));
+    process.exit(1);
+  });
+}
 ```
 
 **关键约束**：
 - `fn(page)` 只接收 `page` 一个参数 — Dashboard executor 兼容性要求（**移动端例外：见 Mobile Test Module Contract，用 `fn(driver)`**）
-- 前置条件在 `setup()` 中运行并缓存到模块级 `_preReport`，不在每个 fn 中重复运行
+- 公共前置在 `setup()` 中运行并缓存到模块级 `_preReport`。每条用例另做幂等的界面准备。
+- `safeStep` 捕获错误并返回布尔值。失败时停止依赖步骤，状态恢复放在 `finally` 中并回读。空步骤、跳过或部分执行不计通过，恢复失败时停止后续用例。CLI 与 Dashboard 都要核对明细，不能只看进程退出码。
 - **永远不要关闭 browser** — 那是用户的 OneKey 实例
 - 脚本必须连贯执行：一个用例 = 一段连续操作流，不拆成多个孤立用例
 
@@ -312,14 +337,13 @@ import { resolve } from 'node:path';
 import { createStepTracker, safeStep } from '../../../helpers/components.mjs';
 import { createMobileRunner, runAsMain } from '../../../run-mobile.mjs';
 import { OnboardingPage } from '../pages/onboarding.mjs';
-import { FEATURE_CASES, loadFeatureData } from '../data/<feature>.mjs';
+import { FEATURE_CASES } from '../data/<feature>.mjs';
 
 export const platform = 'mobile';
 export const displayName = '中文组名';           // 必填
 // export const categoryTitle = '模块中文名';  // 可选，覆盖侧栏模块名
 
 const screenshotDir = resolve(import.meta.dirname, '../../../../../../shared/results/mobile/<module>');
-const data = loadFeatureData();
 
 export const testCases = FEATURE_CASES.map((caseDef) => ({
   id: caseDef.id,
@@ -328,12 +352,16 @@ export const testCases = FEATURE_CASES.map((caseDef) => ({
     const t = createStepTracker(caseDef.id);
     const page = new OnboardingPage(driver);
 
-    await safeStep(driver, t, '前置：等待引导页就绪', async () => {
+    const ready = await safeStep(driver, t, '前置：等待引导页就绪', async () => {
       return page.waitForReady();
     }, screenshotDir);
 
-    await safeStep(driver, t, '点击创建或导入', async () => {
-      return page.tapCreateOrImport();
+    if (!ready) return t.result();
+    await safeStep(driver, t, '核对引导页入口文案', async () => {
+      // 数据层提供当前语言下已确认的入口文案。
+      const label = caseDef.expectedLabel;
+      if (!label || !await page.isTextVisible(label)) throw new Error('缺少预期入口文案');
+      return label;
     }, screenshotDir);
 
     return t.result();
@@ -496,17 +524,17 @@ node scripts/build-locator-map.mjs --check
   | fallback | text/role/placeholder | testid 不可用时 |
   | emergency | JS evaluate | 最后手段，通过 `page.evaluate()` |
 - Bug fixes require user approval — only diagnosis + repair proposal
-- **自动积累经验（强制 · 不等用户提醒）**：录制、测试、调试过程中遇到的坑（如选择器失效、CDP 断连、弹窗拦截、时序问题等），**每次发现后立即追加**到 `shared/knowledge.json`，无需用户额外指令。ID 递增（K-NNN），category 用 `recording` / `quirk` / `locator` / `timing` / `assertion` / `process` 等分类。
+- **自动积累经验（强制 · 不等用户提醒）**：每次发现问题立即按 `docs/qa/rules/qa-workflow-rules.md`「经验检索与回写」查重。已有结论复用，新增证据或纠正结论交给 Knowledge Builder 更新原条，仅独立问题新建编号。
   - **必须触发**的场景：①用户指出脚本/用例有错 ②修复了一个非显而易见的 bug ③发现 DOM 结构与预期不同 ④找到原本 testid/选择器失效的规避方案 ⑤手动操作和自动化行为不一致
   - **触发时机**：修复动作完成的同一轮对话内沉淀，不要堆到最后，不要等用户说「沉淀一下」
-  - **验证**：每次提交前执行 `git diff shared/knowledge.json`，如果本次对话修了 bug 但 knowledge.json 没变更，说明漏了沉淀，必须补上
+  - **验证**：提交前核对本批采用记录与 `git diff shared/knowledge.json`。复用无需改库。改库后执行 `node scripts/lookup-knowledge.mjs --check`，抽查新旧编号和实际场景，避免重新分配已有编号或写入凭据。
 - **规则单一源（三写已由软链替代）**：`.claude/CLAUDE.md` 是**唯一真源**（source of truth）。`.cursorrules` 和 `AGENTS.md` 是软链（symlink），指向 `.claude/CLAUDE.md`。
   - **只修改 `.claude/CLAUDE.md`**，`.cursorrules` 和 `AGENTS.md` 会自动同步（通过 symlink 透明跳转）
   - **严禁**：`rm .cursorrules` 或 `rm AGENTS.md` 后写入新内容；任何直接编辑软链目标文件的操作（cat > / echo > / 重定向）
   - **验证同步**：`readlink .cursorrules` 和 `readlink AGENTS.md` 应都返回 `.claude/CLAUDE.md`
-  - **Cursor skill 镜像除外**：`.cursor/rules/*.mdc`（Cursor 特有 MDC 格式）仍需与 `.claude/skills/*/SKILL.md` 手动双写，因为格式不同无法软链
-- **QA 三线闭环流程（强制）**：项目包含三条 QA 线（①手动用例 ②API 自动化 ③UI 自动化），各有独立的规范入口和闭环流程，详见 `docs/qa/rules/qa-workflow-rules.md`。**核心规则**：操作前必须先读取对应线路的规范文件（不可凭记忆替代）；操作后必须将新发现沉淀到项目文档（不存 AI 私有记忆）；修改一条线时必须检查对其他两条线的影响。
-- **用户纠正自动沉淀（强制）**：当用户纠正了 AI 生成的用例/脚本/规则内容时，AI 必须在任务完成后主动执行：①列出被纠正的具体内容 ②检查是否已写入对应规范文件（qa-rules.md / module-rules.md / CLAUDE.md 等）③对未覆盖的纠正点，**主动询问用户是否写入规范**。详见 `docs/qa/rules/qa-workflow-rules.md` 「用户纠正自动沉淀机制」章节。
+  - **Skill 镜像**。同名入口在 `.agents/skills/`、`.claude/skills/` 和 `.cursor/rules/` 保留各自元数据，正文同步。
+- **QA 三线闭环流程**。手动用例、API 和 UI 自动化都按 [QA 工作流](docs/qa/rules/qa-workflow-rules.md)查当前线路。按文首「规则写入与索引」归并反馈，复核另外两条线路的影响。
+
 - **提交前 QA 审查**：commit / PR 前自动执行 `/qa-review`（别名 `/onekey-qa-review`，触发词：`审查提交`/`审查用例`/`review 用例`/`检查提交`），检查用例、规则、脚本、Skill 的规范性、一致性和安全性。安全问题硬拦截（不可跳过），其他 block 问题软拦截（可确认跳过）。审查报告保存到 `shared/reports/review-*.md`。Claude Code 加载 `.claude/skills/onekey-qa-review/SKILL.md`；Cursor 加载 `.cursor/rules/onekey-qa-review.mdc`（两份内容保持双写一致）
 
 ### 提交内容精简（强制）
@@ -526,20 +554,22 @@ node scripts/build-locator-map.mjs --check
 
 ### Phase 0 — 写脚本/用例前必读 knowledge + rules（强制 ⚠️ 不能跳过）
 
-写脚本（自动化）和写用例（手动 QA）都必须先用 CLI 加载两类知识：
+生成、补充、修改或 Review 用例与脚本时，先在仓库根目录用 CLI 检索经验和产品规则。包含仅对话交付及复查指定旧用例。
 
 **① 执行坑知识（`shared/knowledge.json`，按 scenario）**：
 
 ```bash
-# 列出所有 scenarios 看自己要查啥
-node scripts/lookup-knowledge.mjs --list
+# 按功能和平台找场景，再核对现行结论和实际断言
+node scripts/lookup-knowledge.mjs --list --keyword Unifold --platform api
+node scripts/lookup-knowledge.mjs --scenario api-perps --keyword Unifold
 
 # 按单/多场景查（最常用）
 node scripts/lookup-knowledge.mjs --scenario defi-channel-flow
 node scripts/lookup-knowledge.mjs --scenario modal-flow,row-with-button
 
 # 其他用法
-node scripts/lookup-knowledge.mjs --id K-127
+node scripts/lookup-knowledge.mjs --id K-071
+node scripts/lookup-knowledge.mjs --scenario modal-flow --platform desktop --brief
 node scripts/lookup-knowledge.mjs --category locator --platform desktop
 node scripts/lookup-knowledge.mjs --keyword "modal,confirm,signing"
 node scripts/lookup-knowledge.mjs --search "DeFi 持仓"
@@ -577,6 +607,12 @@ node scripts/lookup-rules.mjs --keyword "Keyless Wallet,无私钥"
 
 | 写什么 | 必查 scenarios |
 |--------|--------------|
+| 手动用例、PR 回归项 | `manual-test-design` |
+| Review 用例或脚本 | `qa-review` 及对应生成场景 |
+| API 用例 | `api-boundary`，按模块加查 `api-market`、`api-perps`、`api-wallet`、`api-defi`、`api-recent-transfers` 或 `swap-quote-build` |
+| 自动化脚本与执行结果 | `execution-results` |
+| 授权、签名、提交或拒签 | `submit-transaction`, `hw-software-signing` |
+| 经验维护 | `knowledge-maintenance` |
 | DeFi 新渠道完整脚本（Pendle/Morpho/Lido/...） | `defi-channel-flow`, `defi-portfolio-manage`, `defi-apy-validation` |
 | 任何含 modal 操作（签名/授权/赎回确认） | `modal-flow`, `case-prerequisites` |
 | 多 row 列表里点同名按钮（管理/编辑/详情） | `row-with-button` |
@@ -589,7 +625,11 @@ node scripts/lookup-rules.mjs --keyword "Keyless Wallet,无私钥"
 | 编辑 testid 映射 | `testid-management` |
 | 改 dashboard 代码 | `dashboard-restart` |
 
-**查到的条目** = 必读 K + 常见坑 K。**条目里的「触发场景」字段**决定是否真的适用——匹配的话脚本必须按 `pattern + details` 实现，不能凭印象。
+规则查询默认排除 Jira 映射中已被替代的历史用例。仅追溯差异时加 `--include-history`，沿替代路径核对现行依据。即使有命中，仍要打开模板和用例明确引用的需求。
+
+若场景未知或未命中，改用 `node scripts/lookup-knowledge.mjs --keyword "<模块>,<测试点>" --brief` 补查。索引异常单列并检查原文件。规则索引未命中时用 `lookup-rules.mjs --keyword` 及目录检索复查。打开适用原文和专项模板。
+
+按 `docs/qa/rules/qa-workflow-rules.md`「经验检索与回写」核对平台和现行依据。每批在报告或回复简记实际采用的编号与作用，未命中或未采用写原因。只查到编号不能算已采用。
 
 **写用例/规则前的源码对齐（强制）**：除 knowledge.json 外，**必须查 OneKey app-monorepo 源码**确认产品实际逻辑：
 
@@ -604,7 +644,7 @@ node scripts/lookup-rules.mjs --keyword "Keyless Wallet,无私钥"
   - 规则 / 需求文档中的代码细节放独立的「源码实现参考」小节，不并入需求正文
   - **代码行为与需求不一致 = 疑似 bug**，必须在回复中主动报告（附源码位置 / PR 号），不得写成「需求变更」
 
-**简单口令**：用户明确发起 `审查 <模块>` 时加载 `onekey-code-case-review`；发起 `回归 <模块>` 时加载 `onekey-ui-regression`，如 `审查 perps` / `回归 perps`，忽略模块大小写。Perps 默认 Desktop / 最新 x 审查，或 Desktop TF 只读输入预览与可恢复本地偏好回归。显式范围优先；回归仍须遵守首次平台选择、本批账户与副作用授权，真实交易 / 远端设置 / 资金操作另确认。询问用法、引用示例或修改入口时不启动流程。
+**简单口令**：用户明确发起 `审查 <模块>` 时加载 `onekey-code-case-review`；发起 `回归 <模块>` 时加载 `onekey-ui-regression`，如 `审查 perps` / `回归 perps`，忽略模块大小写。Perps 代码审查默认 Desktop / 最新 x；UI 回归支持 `冒烟 <模块>`、`按改动回归 <模块>`、`完整回归 <模块>`。Perps 未指定平台的完整回归采用 Web 共用功能全量 + Desktop TF 差异／关键冒烟，默认直接 AI 交互，脚本维护仅在用户要求时进入；具体分工以 `docs/qa/automation/Perps-执行分组与账户前置.md` 为准。其他模块不套用 Perps 平台默认值。显式范围优先；回归仍须遵守首次平台选择、本批账户与副作用授权，真实交易 / 远端设置 / 资金操作另确认。询问用法、引用示例或修改入口时不启动流程。
 
 **两项独立 QA 流程**：`$onekey-code-case-review` 对比最新分支与用例、交付缺陷和待确认建议，不启动实机；`$onekey-ui-regression` 基于最新已确认用例补脚本、执行实机并维护。A 不自动触发 B；B 发现业务变化同样先提案等确认。详细步骤、报告格式和覆盖率口径见 `docs/qa/rules/code-review-and-ui-regression.md`。Codex / Claude / Cursor 入口按项目 skill 镜像维护。
 
@@ -615,8 +655,8 @@ node scripts/lookup-rules.mjs --keyword "Keyless Wallet,无私钥"
 3. 用户在 app 上操作，录制器自动捕获
 4. 用户说"录制完了" → 停止录制，列出操作清单让用户确认
 5. 确认后 → 生成测试用例 + 必要时更新 ui-semantic-map / ui-map + 写测试脚本
-6. **录制/测试过程中遇到新问题，自动追加到 `shared/knowledge.json`**（无需用户指令）+ 顺便更新 `scenarios` 索引把新 K-ID 挂到对应场景下
-- 正确流程：**Lookup knowledge by scenario → Record → Update test cases → Update scripts → Append knowledge + scenarios**
+6. **录制或测试中发现新问题**，在本轮按「经验检索与回写」处理，复用或更新经验及相关索引。
+- 正确流程：**查规则和经验 → 录制 → 更新用例及脚本 → 复用或修订经验并验证**
 
 ### 连续录制多个用例的注意事项
 - 录完一个用例后，在 Monitor UI (http://localhost:3210) 点 **"New Session"** 清空步骤再录下一个
@@ -650,7 +690,7 @@ node scripts/lookup-rules.mjs --keyword "Keyless Wallet,无私钥"
    ```bash
    curl -s http://localhost:5050/api/status
    # 如果没运行，启动：
-   cd /Users/chole/workspace/QA-AGENTS && npx tsx src/dashboard/server.ts &
+   npm run dashboard &
    ```
 4. 输出引导：`http://localhost:5050` 勾选用例执行
 5. 如果用户指定了用例 ID（如 `qatest SEARCH-001 SEARCH-002`），提示优先勾选
@@ -658,13 +698,13 @@ node scripts/lookup-rules.mjs --keyword "Keyless Wallet,无私钥"
 
 ### 2. `@<用例文件> 开始录制` / `录制` / `record` / `开始录制`
 
-**角色**：Recorder — CDP 录制器。
+**角色**：Recorder — CDP 录制器。以下两种录制入口仅用于支持录制的桌面环境。移动端按 §10 走 Appium，Android 已有的操作清单或录制资料可按 `onekey-record-to-test` 转换。
 
 1. 如有 @ 引用用例文件，读取文件提取测试场景和操作步骤
 2. **确保 OneKey CDP 就绪**
 3. 启动录制器：
    ```bash
-   cd /Users/chole/workspace/QA-AGENTS && nohup node src/recorder/listen.mjs > /tmp/recorder.log 2>&1 &
+   nohup node src/recorder/listen.mjs > /tmp/recorder.log 2>&1 &
    ```
    监控 UI: http://localhost:3210
 4. 输出引导：需要录制的场景/步骤清单，提示用户操作完成后说「录制完了」
@@ -692,7 +732,7 @@ node scripts/lookup-rules.mjs --keyword "Keyless Wallet,无私钥"
 | 输出项 | 说明 |
 |--------|------|
 | 覆盖映射表 | 用例文档每条要求 → 归属场景/步骤/验证点 |
-| 不稳定/难自动化点 | 标注原因 + 可执行的替代断言 |
+| 不稳定/难自动化点 | 保留原断言和未覆盖原因，标出需要人工核验的项目 |
 | 数据建议 | 需要特定数据才能覆盖的点，给出可复用输入集 |
 | **参数化覆盖清单（强制）** | 同一场景若有多个等价输入参数，必须输出 `params` 列表并标明覆盖的测试点 |
 
@@ -715,56 +755,23 @@ CDP 自动化 + 录制器启动（监控 UI `http://localhost:3210`）
 
 #### 录制结束自动更新（强制 ⚠️）
 1. 更新 `shared/locators/<module>.json` 真源（**严禁直接改 `ui-semantic-map.json` 构建产物**，详见「locator 维护流程」一节），跑 `node scripts/build-locator-map.mjs` 重建
-2. 更新 `shared/knowledge.json`：新经验/坑（K-NNN 递增）
+2. 由 Knowledge Builder 查重，按需更新 `shared/knowledge.json` 与索引。
 3. 生成脚本：读对应用例文档 → 逐条对照「预期结果」断言 → 脚本头部含覆盖映射表 → `createStepTracker` + `safeStep` 模式 → 参数化数据在脚本顶部定义
 
-#### Phase 5: **CDP 实探验证**（强制 ⚠️，不能跳过）
+#### Phase 5: CDP 实探验证（已授权桌面实机回放）
 
-> 生成脚本后**严禁直接交付让用户去跑发现问题**。必须在交付前通过 CDP 实时探测验证关键定位/导航。这是为了避免"生成 → 用户跑 → 报错 → 改 → 再跑"的低效循环。
+只有获准实机执行时才探测目标。只做离线生成或维护时，检查结构、预期映射和可用的隔离反例，标明「实机未执行」与待验清单。不得自动启动设备或把离线通过写成回放通过。
 
-**最小验证清单（每条都必须执行）**：
+1. **确认页面**。按已确认的平台接入，核对目标页面、账户和当前操作。不要默认取第一个上下文或标签页，不关闭用户浏览器。
+2. **核实名实一致**。对照 `shared/locators/`、源码 testid 索引与现场元素。定位当前活动区域内唯一可见、未遮挡的候选，排除隐藏副本和屏外面板。见 K-134、K-274。
+3. **确认可交互**。对已定位的按钮可用 Playwright 的 `await locator.click({ trial: true, timeout: 3000 })` 检查可操作性，不派发正式点击。非零矩形、固定坐标或探测通过都不证明业务动作成功。
+4. **验证滚动容器**。在真实可滚动祖先内定位目标，核对活动面板、滚动进度和目标行。见 K-610 与 Lista 的 `findScrollContainerJS`。
+5. **验证读值与断言**。按每个输入核对当前页面与数据归属、值、状态及副作用。仅当用例明确预期为空时才接受目标空态。断言不符合时，区分环境、脚本和产品差异，按授权处理并复核，保留未验证的范围。
 
-1. **导航定位**：脚本里每个 `safeClickTestid(page, '<X>')` 都必须通过 CDP 真实查询确认 `[data-testid="<X>"]` 存在且 `getBoundingClientRect()` 的 `x>=0 && y>=0 && width>0 && height>0`。如果不在视口，记录是否需要 scrollIntoView / 切 tab / 切 panel。
+#### 录制结束与回放结论
 
-2. **可点性验证**：对每个动作目标元素，确认它不在 SwipeView 屏外 panel（`r.x < 0` 是典型信号），不被 overlay 遮罩。
-
-3. **滚动容器验证**：所有「scroll then click」操作，要真实测试 `window.scrollBy` 是否生效（一般无效）→ 找正确的 overflow-y 祖先容器（参考 K-113 的 `findScrollContainer` helper）。
-
-4. **testid 真假对照**：用 `document.querySelectorAll('[data-testid^="<prefix>"]')` 列出页面真实存在的 testid 模式，对比脚本里写的，发现错的（比如以为是 `staking-protocol-list-item` 但实际是 `home-token-item-evm--*`）立刻改。
-
-5. **断言可读性**：每个 DOM 读取断言（getTopBarValues / readApyBreakdown 等）要真实跑一次确认返回非 null/undefined/[]，否则脚本会卡在「未读到 X」类错误上。
-
-**实操方式**（在脚本生成完后做）：
-
-```bash
-node << 'NODE'
-import('playwright-core').then(async ({ chromium }) => {
-  const browser = await chromium.connectOverCDP('http://127.0.0.1:9222');
-  const page = browser.contexts()[0].pages()[0];
-  const probe = await page.evaluate(() => {
-    // 验证脚本依赖的每个 testid 是否真实存在、可见、可点
-    const targets = ['earn', 'staking-stake-amount-input', /* ... */];
-    return targets.map(tid => {
-      const el = document.querySelector(`[data-testid="${tid}"]`);
-      if (!el) return { tid, status: 'not-found' };
-      const r = el.getBoundingClientRect();
-      return { tid, x: r.x, y: r.y, w: r.width, h: r.height,
-               clickable: r.x >= 0 && r.y > 80 && r.y < window.innerHeight - 50 && r.width > 0 };
-    });
-  });
-  console.log(JSON.stringify(probe, null, 2));
-  await browser.close();
-}).catch(e => console.error(e));
-NODE
-```
-
-**发现问题后必须**：①脚本自动修正（用真实 testid / 加滚动 / 切 tab）→ ②补 knowledge.json 条目 → ③重新跑 probe 直到全绿 → ④才能交付。
-
-#### 录制结束门禁（**四项全满足才算完成**）
-1. **Strict Replay**：脚本按确认清单顺序执行
-2. **定位收敛**：每个关键动作都落到稳定定位（data-testid 优先）
-3. **CDP 实探通过**：Phase 5 的 5 条最小验证清单全部通过
-4. **可重复执行**：本地实跑一次（或至少跑通入口几个动作）
+- 录制完成需核对本次会话和完整动作，逐项脱敏展示并获确认后才能据此生成脚本。
+- 回放通过需按确认清单执行，核实关键定位、参数、断言和恢复。仅跑入口几个动作只能报告相应部分。
 
 ### 4. `录制完了` / `停止录制` / `录完了` / `recording done`
 
@@ -789,7 +796,7 @@ NODE
 4. 执行（三种方式按优先级）：
    - Dashboard API：`curl -X POST http://localhost:5050/api/run -H 'Content-Type: application/json' -d '{"cases": ["ID1"]}'`
    - CLI Runner：`node src/tests/run.mjs <module>`
-   - 单文件：`node src/tests/<feature>/<name>.test.mjs`
+   - 单文件：`node src/tests/<platform>/<module>/<name>.test.mjs`（移动端见 Mobile Test Module Contract）
 5. 汇总结果（PASS/FAIL/SKIP + 通过率 + 总耗时）
 6. 失败自动诊断（见 QA Manager 规则）
 
@@ -797,7 +804,7 @@ NODE
 
 **角色**：Test Designer — 生成或维护手动用例；明确要求自动化时再进入脚本流程。
 
-1. 读取需求、执行知识、通用规范及模块规则，对齐 app-monorepo 源码。先按 `docs/qa/qa-rules.md` §7.2.1 对照同类模板和已有场景，再起草。已知 Bug 按修复后的预期写
+1. 读取需求、执行知识、通用规范及模块规则，对齐 app-monorepo 源码。先按 `docs/qa/qa-rules.md` §4.1 与 §7.2.1 核实适用边界、同类模板和已有场景，再起草。已知 Bug 按修复后的预期写
 2. 手动用例使用「优先级 / 场景 / 操作步骤 / 预期结果」四列，不分配 Test ID；仅自动化脚本使用 `FEATURE-NNN`
 3. 分析前置条件，去重并检查平台范围，保存到 `docs/qa/testcases/cases/<模块目录>/`
 4. 默认只交付 Markdown，不生成或维护可复制 HTML；仅用户明确要求时生成本地可复制版并验证内容、表格与真实换行
@@ -835,7 +842,7 @@ NODE
 
 ### 10. 移动端测试（Appium / WDIO）
 
-> ⚠️ 旧的 Midscene Android 录制线（`src/tests/android/recorder.mjs`、`@midscene/android`、`midscene_run/` 输出目录）已随 mobile test framework（PR #68）下线移除，不要再引用。
+> 旧的 Midscene Android 录制器已随 PR #68 移除，移动端使用上方 Mobile Test Module Contract 的 Appium POM 流程。
 
 **前置条件**：
 - Android：设备已 USB 连接（`adb devices` 可见）；`ANDROID_HOME` 未设置时自动回退到 `~/Library/Android/sdk`
@@ -843,9 +850,9 @@ NODE
 - `.env` 配置 Appium 参数：`APPIUM_PLATFORMNAME` / `APPIUM_DEVICENAME` / `APPIUM_APP` / `APPIUM_PORT`（默认 4728）
 
 **执行方式**：
-1. 用例位于 `src/tests/mobile/`（两端共用 `MOBILE-*`；平台特有的在 `mobile/android/`、`mobile/ios/`，见「移动端 ID 前缀规范」）
+1. 用例位于 `src/tests/mobile/modules/`。两端共用 `MOBILE-*`，平台特有的在 `modules/android/`、`modules/ios/`，见「移动端 ID 前缀规范」。
 2. 会话入口 `src/tests/mobile/_appium.mjs` 按需自启 Appium server 并返回 WDIO driver，测试结束自动回收
-3. 运行：单文件直跑 `node src/tests/mobile/<module>/<name>.test.mjs`（`src/tests/run.mjs` 只扫描 desktop CDP 用例，不含 mobile）
+3. 运行：单文件直跑 `node src/tests/mobile/modules/<module>/test/<name>.test.mjs`（`src/tests/run.mjs` 只扫描 desktop CDP 用例，不含 mobile）
 4. `MOBILE_TARGET_PLATFORM` 环境变量决定当前会话跑 Android 还是 iOS，同一份 `MOBILE-*` 用例两端复用
 
 ## 参数化覆盖规则（生成测试脚本时强制）
@@ -855,13 +862,13 @@ NODE
 1. 为每个场景列出 `params` 数组，说明每个参数的覆盖目的
 2. 输出覆盖矩阵：用例要求 → 场景 + 参数 + 断言口径
 3. 脚本循环执行参数集，复用稳定定位点
-4. 只有触发不同 UI 分支时才拆成独立 test case
+4. 不同结果、权限、副作用和恢复路径必须独立断言。按下方用例粒度规则编排，不能用同一 UI 分支推断参数等价。
 
-## 录制一致性门禁（生成脚本前强制检查）
+## 录制与回放一致性检查
 
-1. **Strict Replay**：脚本必须按用户确认的录制清单顺序执行（允许补充不可录制的动作，但不允许替换/跳过已确认的动作）
+1. **Strict Replay**：空录制不回写。保留防重、取消与重试的动作次数及顺序，核实原断言和依赖完整。脚本必须按用户确认的录制清单顺序执行（允许补充不可录制的动作，但不允许替换/跳过已确认的动作）
 2. **定位收敛**：每个关键动作必须落到可稳定定位的实现（`data-testid` 优先 → `role/text` → `JS evaluate`）
-3. **可重复执行**：至少本地跑通一次
+3. **可重复执行**。按 Phase 5 区分录制资料、离线检查和已授权的实机回放。
 
 ## Recording Rules（严格执行）
 - **录制脚本后，必须将所有点击操作按顺序列出**，交给用户确认顺序是否正确、是否有遗漏。
@@ -878,6 +885,8 @@ NODE
 
 ## Test Script Rules（严格执行）
 
+以下桌面脚本结构、CDP 与定位要求用于 Desktop / Web / Extension。移动端按上方 Appium 契约，统一遵守覆盖、断言、脱敏和真实结果要求。
+
 ### 1:1 用例对照（最重要的规则）
 - **生成脚本前必须先读取对应的测试用例文档**（`docs/qa/testcases/cases/<module>/`），逐条对照"预期结果"列编写断言
 - **生成 Swap 用例前必须先读取** `docs/qa/rules/swap-network-features.md`，其中代币合约地址与账户地址为唯一维护来源（source of truth）
@@ -892,7 +901,7 @@ NODE
 - **一个 testCase 对应用例文档的一个大标题（一级编号）**，不要把每个测试点拆成独立用例
 - 例如用例文档有 8 个大标题（1. 默认指标 / 2. 指标管理 / 3. 画图工具 / ...），脚本就生成 **8 个 testCase**，不是 31 个
 - 每个 testCase 内部用多个 `safeStep` / `_ssStep` 覆盖该标题下的所有子测试点
-- 无法自动化的子测试点在 testCase 内部标记 `t.add(name, 'passed', 'SKIP: 原因')`，不要拆成独立的 SKIP 用例
+- 无法自动化的子测试点在 testCase 内部标记 `t.skip(name, '具体原因')`，不要拆成独立的 SKIP 用例
 - ID 编号以文档大标题顺序为准：`<MODULE>-<FEATURE>-001` 到 `<MODULE>-<FEATURE>-00N`
 
 ### 用例编排与序号映射（录制前必须输出）
@@ -949,17 +958,17 @@ NODE
 - **数值变化验证**：用精确的 delta 比较（`=== before + 1`），不用模糊比较（`!== before`）
 - **跨入口状态验证**：用例要求"多入口状态同步"时，必须导航到每个入口逐一验证
 - **边界场景验证**：用例文档中的异常输入（空字符串、特殊字符、超长字符串）必须逐个测试并验证具体行为，不是"不报错就行"
-- **空状态判定**：版块/tab 下无代币但显示空状态提示（"未找到"/"暂无代币"）属于**正常**，不应标记为 failed。只有既没有代币列表也没有空状态提示才算异常
+- **空状态判定**：按本次输入和已确认的前置区分空态、加载和失败。只有预期为空且本次加载结束时，空态提示才可作为通过依据。缺少必需样本时说明阻塞，已知应有结果却返回空列表则判失败。
 
 ### 脚本结构规则
 - **脚本必须连贯执行**：一个用例对应录制中的一段连贯操作流程，不得把连续动作拆成多个孤立用例
 - **fn(page) 签名兼容**：所有 testCases 的 fn 只接收 `page` 一个参数（dashboard executor 兼容），前置条件用模块级缓存 `_preReport`
 - **setup() 包含前置条件检查**：前置条件在 `setup(page)` 中运行并缓存，不在每个 fn 中重复运行
-- **每个 case 必须能独立跑（强制 ⚠️）**：Dashboard 允许用户任意勾选子集（如只勾 005 + 006，跳过 001~004）。**每个 case 开头必须有 `Step 0: 前置` 步骤**调用幂等导航 helper 确保 UI 状态符合假设；不能假设上一个 case 留下了正确页面状态。导航 helper 必须幂等：检查 URL/元素，已经在目标页就直接返回，避免重复点击。状态依赖（如输入框已填值）也必须检查 → 没有就构造。详见 K-134。
+- **每个 case 必须能独立跑（强制 ⚠️）**：Dashboard 允许用户任意勾选子集（如只勾 005 + 006，跳过 001~004）。**每个 case 开头必须有 `Step 0: 前置` 步骤**调用幂等导航 helper 确保 UI 状态符合假设；不能假设上一个 case 留下了正确页面状态。导航 helper 必须幂等：检查 URL/元素，已经在目标页就直接返回，避免重复点击。状态依赖（如输入框已填值）也必须检查 → 没有就构造。详见 K-071。
 - **截图只在失败时**：正常通过的步骤不截图，截图会严重拖慢执行速度
 - **Token 正则需兼容数字**：代币名可能包含数字（如 XYZ100），正则用 `/^[A-Z][A-Z0-9]{1,9}$/`
 - **DOM 选择器要限定区域**：顶部行情栏的选择器必须加 `r.y < 100` 位置过滤
-- **modal 关闭必须 page.mouse.click + retry**：`el.click()` 在 SVG button 上不可靠（K-115）；关 modal 后必须等 `[data-testid="APP-Modal-Screen"]` 数量为 0 才算真关闭；下一个 case 的 Step 0 还要加兜底清 modal 防御。详见 K-133。
+- **关闭弹层后验证返回位置**。核实当前可见、未遮挡的目标层和返回或关闭控件，操作一次后有界等待该层退出、预期页面恢复。区分隐藏副本、下层弹窗和仍待确认的交易，禁止连续盲点或为清场确认交易。详见 K-134、K-611、K-612。
 
 ### Dashboard 实时日志规则（强制执行）
 > 所有用例必须在 Dashboard 执行面板中显示实时步骤日志。QA 能及时看到每步的执行状态和报错，不用等整个用例跑完。
@@ -1009,7 +1018,7 @@ NODE
 1. **区分"触发元素"与"弹窗内元素"**
    - OneKey 中很多交互是：点击头部/侧栏元素 → 弹出 `APP-Modal-Screen` 弹窗 → 弹窗内有独立的输入框/按钮。
    - **严禁**对同一个触发元素反复点击来"刷新"弹窗。打开弹窗后，后续所有操作必须定位到弹窗**内部**的元素。
-   - 写脚本前必须先用 CDP 探测弹窗结构：`document.querySelector('[data-testid="APP-Modal-Screen"]')` 是否存在、内部有哪些可交互元素。
+   - 获准连接实机时先用 CDP 探测弹窗结构，离线生成时注明待实测：`document.querySelector('[data-testid="APP-Modal-Screen"]')` 是否存在、内部有哪些可交互元素。
 
 2. **输入方式：必须用 `locator.pressSequentially()`**
    - OneKey 基于 React，`nativeInputValueSetter` + `dispatchEvent` **无法触发 React 搜索/过滤**。
@@ -1019,7 +1028,7 @@ NODE
 
 3. **异步结果必须轮询等待**
    - 搜索/过滤结果通过 API 异步返回，固定 `sleep()` 不可靠。
-   - **必须用轮询重试**：最多 N 次（建议 8~10），每次间隔 500ms，检查弹窗内容是否包含预期标志（`$` 符号、地址格式、空状态文本等）。
+   - **限时轮询本次查询的可判定结果**。核对查询词、账户或网络、加载终态及目标内容。任意价格、旧结果或空态提示不能证明本次查询通过。
    - 首次打开弹窗（冷启动）可能需要更长时间加载热门数据，重试次数不能太少。
 
 4. **弹窗 backdrop 会拦截外部点击**
@@ -1032,8 +1041,9 @@ NODE
    - 只有明确测试通知模块/通知入口本身的用例，才允许点击 `header-right-notification`；其它模块脚本不得因为清理弹窗、解除遮挡、初始化页面而点击它。
 
 6. **Dashboard 热更新**
-   - Dashboard (`src/dashboard/server.ts`) 使用 ESM `import()` 动态加载测试模块，Node.js 会缓存模块。
-   - **修改测试脚本后必须重启 Dashboard**（`pkill -f "tsx src/dashboard"` 然后重新启动），否则执行的还是旧代码。
+   - **接口用例**。`src/tests/api/` 下的已登记用例变更按[本地每日巡检](docs/qa/rules/qa-workflow-rules.md#本地每日巡检)在面板空闲时自动同步，无需为此重启服务。变更面板服务代码时仍需重启该服务。
+   - **UI 脚本**。Dashboard (`src/dashboard/server.ts`) 使用 ESM `import()` 动态加载测试模块，Node.js 会缓存模块。
+   - **修改 UI 测试脚本后必须重启 Dashboard**（`pkill -f "tsx src/dashboard"` 然后重新启动），否则执行的还是旧代码。
    - **每次启动 Dashboard 前必须先杀旧进程**：无论 5050 端口是否有响应，都先执行 `pkill -f "tsx src/dashboard"`，等待 1~2 秒后再启动新实例。旧进程可能残留上次的执行状态（running/卡住），导致新执行无法正常启动。
 
 ### 公共组件自动提取规则（严格执行）
@@ -1107,7 +1117,7 @@ NODE
 #### 转账 submit / LN 支付规则：
 - 所有网络的转账脚本进入真实 `submit` 流程后，如果遇到钱包密码弹窗，必须自动读取钱包密码变量并输入后继续流程。
 - 钱包密码读取优先级：`shared/runtime-config.json` 的 `walletPassword` > 环境变量 `WALLET_PASSWORD` > 默认 `1234567890-=`。
-- 桌面端转账正向用例默认必须进入真实 `submit` / 广播流程，包括 `Max` 金额和 Lightning Network / LN；提交前必须在预览页校验接收地址是钱包内目标账户地址。
+- 获得本批账户、金额与操作授权后，桌面端转账正向实机用例必须进入真实 `submit` / 广播流程，包括 `Max` 金额和 Lightning Network / LN；提交前必须在预览页校验接收地址是钱包内目标账户地址。
 - 提交后必须按链/交易类型校验历史记录，不能复用单一字段集：LN 至少校验金额/类型/状态；普通链至少校验币种/类型/状态/接收方；有 hash 展示的链必须校验 hash；Stellar / TON 等带 memo/comment 的用例必须按链校验历史里的 memo/comment。
 - 转账脚本不得硬编码钱包名或账户名。发送/接收账户必须从 `shared/runtime-config.json` 的 `walletAccounts.primary/secondary` 读取；脚本里的 `piggy`/`vault` 只能作为 primary/secondary 的角色别名。
 - 负向用例（非法金额、格式错误、激活边界等）不广播，只校验 UI 拦截。
@@ -1193,21 +1203,7 @@ curl -X POST http://localhost:5050/api/run \
 ### 用例固定保存路径
 - **目录**：`docs/qa/testcases/cases/<模块目录>/`
 - **文件名**：`YYYY-MM-DD_<模块>-<测试主题>.md`
-- **模块映射**：
-  | 关键词 | 目录 |
-  |-------|------|
-  | `Account` / `账户` | `account/` |
-  | `Wallet` / `钱包` / `Transfer` / `转账`（软件钱包） | `wallet/` |
-  | `HW` / `Hardware` / `硬件` / `Transfer`（硬件钱包） | `hardware/` |
-  | `Swap` | `swap/` |
-  | `Market` / `市场` | `market/` |
-  | `Perps` / `合约` | `Perps/` |
-  | `Prime` | `prime/` |
-  | `Referral` / `返佣` | `referral/` |
-  | `DeFi` | `defi/` |
-  | `Browser` / `DApp` | `browser/` |
-  | `Utility` / `通用` / `Setting` | `utility/` |
-  | 其他 | `other/` |
+- **模块映射**按 `docs/qa/qa-rules.md` §7.0 的目录和匹配顺序。各链转账（含 HW）归 `transfer/`，合约归 `perps/`。更新现有文件保留路径与映射。
 - **Checklist 目录**：`docs/skills/checklist-generator/output/`
 
 ### Web 自动化强制规则（Chrome DevTools MCP 9222）
@@ -1286,16 +1282,7 @@ MCP 工具：`list_pages` | `navigate_page` | `take_snapshot` | `click` | `fill`
 - **运行**：`cd e2e && npx playwright test`
 
 ### 规则自维护
-生成测试用例时自动执行：
-1. 检查 `docs/qa/requirements/` 需求文档，不存在则创建
-2. 检查 `docs/qa/rules/` 模块规则，不存在则创建
-3. 更新 `qa-rules.md` 模块章节
-4. 先更新文档，再生成用例
-
-文档组织：
-- 通用规则：`docs/qa/qa-rules.md`
-- 模块规则：`docs/qa/rules/<module>-rules.md`
-- 需求文档：`docs/qa/requirements/<模块>-<功能名>.md`
+按文首「规则写入与索引」处理，生成用例时执行[总纲 §8](docs/qa/qa-rules.md#规则维护自动化流程必须执行)。仅对话交付、只读审查和未确认的推导不写入。
 
 ## Do / Don't 清单
 
@@ -1307,10 +1294,10 @@ MCP 工具：`list_pages` | `navigate_page` | `take_snapshot` | `click` | `fill`
 - DOM 选择器用 `.first()` / `.nth()` 限定
 - 顶部栏选择器加 `r.y < 100` 位置过滤
 - Token 正则 `/^[A-Z][A-Z0-9]{1,9}$/`
-- 空状态（"未找到"/"暂无代币"）视为正常
+- 已确认预期为空、加载已结束且内容属于本次请求时才接受空状态
 - 截图只在失败时
 - 脚本保持连贯执行流
-- 修改脚本后重启 Dashboard
+- 修改 UI 脚本后重启 Dashboard，接口用例按「Dashboard 热更新」自动同步
 - 录制后列出操作清单，用户确认后才生成脚本
 - 提交前执行 `/onekey-qa-review`
 - 移动端新脚本放 `src/tests/mobile/modules/<module>/{test,data,pages}/`，用 `fn(driver)` + `createMobileRunner`

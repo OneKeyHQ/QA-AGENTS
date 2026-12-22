@@ -12,7 +12,7 @@ user-invocable: true
 
 ## 工作目录
 
-`/Users/chole/onekey-agent-test/`
+从仓库根目录执行。先确认本次平台和录制范围。仅桌面录制进入以下 CDP 流程。移动端直接看下方「移动端」。只做离线脚本维护时不连接设备。
 
 ## Phase 1: 启动录制
 
@@ -31,7 +31,7 @@ sleep 5
 ### 1.2 启动桌面录制器
 
 ```bash
-cd /Users/chole/onekey-agent-test && nohup node src/recorder/listen.mjs > /tmp/recorder.log 2>&1 &
+nohup node src/recorder/listen.mjs > /tmp/recorder.log 2>&1 &
 echo $!
 ```
 
@@ -55,12 +55,7 @@ echo $!
 kill <PID>
 ```
 
-2. 读取录制输出：
-
-```bash
-ls /Users/chole/onekey-agent-test/shared/results/recording/
-cat /Users/chole/onekey-agent-test/shared/results/recording/steps.json
-```
+2. 在本地核实本次 `shared/results/recording/steps.json` 及关联截图，脱敏后再展示。录制为空、会话不符或步骤不完整时，不覆盖已有步骤和断言。
 
 ## Phase 3: 操作清单确认（强制步骤）
 
@@ -92,12 +87,7 @@ cat /Users/chole/onekey-agent-test/shared/results/recording/steps.json
 
 ## 移动端（Android / iOS）
 
-移动端不走录制器，直接编写 Appium 用例：
-
-- 旧的 Midscene Android 录制线（`src/tests/android/recorder.mjs`、`midscene_run/`）已下线移除，不要引用
-- 用例位于 `src/tests/mobile/`，会话入口 `src/tests/mobile/_appium.mjs`（按需自启 Appium server，返回 WDIO driver）
-- 前置：Android 需 `adb devices` 可见设备；`.env` 配置 `APPIUM_*` 变量
-- 运行：`node src/tests/mobile/<module>/<name>.test.mjs`，`MOBILE_TARGET_PLATFORM` 决定平台
+已移除旧 Android 录制器。移动端不启动 CDP。按 `.claude/CLAUDE.md` 的 Mobile Test Module Contract 和 `onekey-test-designer` 使用 Appium。脚本位于 `src/tests/mobile/modules/<module>/test/`，会话入口为 `src/tests/mobile/_appium.mjs`。
 
 ## 绝不做
 

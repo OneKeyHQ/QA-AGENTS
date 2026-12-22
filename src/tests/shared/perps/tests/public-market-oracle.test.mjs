@@ -14,3 +14,18 @@ test('all unavailable spot volume leaves the full list visible',()=>{
   const rows=[{coin:'@1',context:null},{coin:'@2',context:{dayNtlVlm:'0'}}];assert.deepEqual(eligibleSpotMarkets(rows),rows);
 });
 test('ambiguous raw market contexts fail closed',()=>assert.throws(()=>joinSpotContexts({tokens:[],universe:[]},[{coin:'@1'},{coin:'@1'}]),/unique coin/));
+
+test('public HTTP rate limiting is unavailable evidence, not a product assertion',async()=>{
+ const {assertPublicMarketResponse}=await import('../public-market-oracle.mjs');
+ assert.throws(()=>assertPublicMarketResponse({status:429},'metadata'),e=>e.code==='PERPS_SAMPLE_UNAVAILABLE'&&e.failureCategory==='sample'&&e.message.includes('429'));
+ assert.doesNotThrow(()=>assertPublicMarketResponse({status:200},'metadata'));
+});
+
+
+test('public transport failure is missing evidence without a retry or swallowed parse/assertion error',async()=>{
+ const {fetchPublicMarket}=await import('../public-market-oracle.mjs');let calls=0;
+ await assert.rejects(fetchPublicMarket('oracle','https://example.invalid',{}, {request:async()=>{calls++;throw Object.assign(TypeError('fetch failed'),{cause:{code:'ETIMEDOUT'}});}}),e=>e.code==='PERPS_SAMPLE_UNAVAILABLE'&&e.transportCode==='ETIMEDOUT');
+ assert.equal(calls,1);
+ const response=await fetchPublicMarket('oracle','https://example.invalid',{}, {request:async()=>({status:200,json:async()=>{throw SyntaxError('bad JSON');}})});
+ await assert.rejects(response.json(),e=>e instanceof SyntaxError&&!e.code);
+});

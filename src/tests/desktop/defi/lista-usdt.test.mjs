@@ -155,7 +155,7 @@ async function readEstimatedYield(page) {
 }
 
 /**
- * 读取认购页面的认购价值 USD（输入框紧下方的 $XX.XX）
+ * K-615 读取认购输入框对应的美元估值，供 Lista 双代币收益核对。
  *
  * 注意：页面全局有 N 个 $XX.XX 文本（其他资产价格、TVL 等），必须**限定在输入框附近**避免误读。
  * 策略：找 amount-input 输入框 → 在其下方 dy in [10, 80]、|dx| < 200 范围内找 $XX.XX。
@@ -408,7 +408,7 @@ function findScrollContainerJS() {
  * 滚动找到「文本完全等于 text 的元素」，并点击其最近的可点击祖先（onClick / cursor:pointer / role=button / 宽度大的 row 容器）。
  * 用于 DeFi 资产列表这种**没有 testid 的列表行**（USDT/Lista 渠道行等）。
  *
- * 配套 K-111 更新：DeFi 「所有资产」列表里的代币行没有 data-testid，必须靠文本+祖先 onClick 定位。
+ * K-610 先核对活动面板、可滚动区域和目标行，避免匹配热门卡片中的同名代币。
  *
  * @param {object} opts
  * @param {string} opts.text - 要匹配的文本
@@ -588,11 +588,11 @@ async function scrollAndClickTestidByText(page, opts) {
 
 /** 进入 Lista USDT 详情页（从任意位置） */
 /**
- * 关闭「交易损耗」提示 modal（点其内的「确认」按钮继续）。
+ * 旧流程会确认「交易损耗」提示，可能推进交易。
  *
- * 触发场景：认购小额（如 0.001 USDT）时，OneKey 弹「交易损耗：按当前预估收益率计算，
- * 大约需要 N 年才能弥补损失」二次确认 modal。用户视角是「点确认继续」，所以
- * 自动化也点确认。
+ * K-617 小额认购可能出现额外的损耗提示，须与签名确认分开核对。
+ * K-612 此函数也被导航前置调用，存在确认上一笔操作的风险。
+ * 不要把此处逻辑复用为通用弹窗清理。
  *
  * 该 modal 没有 nav-header-close，必须按文本定位「确认」按钮（modal 内的 span/button）。
  */
@@ -627,10 +627,10 @@ async function dismissTradeLossModal(page) {
 }
 
 async function goToListaUsdtDetail(page) {
-  // 0a. 先清掉可能存在的「交易损耗」modal（拦住后续幂等检查 & nav）
+  // K-612 旧前置会先尝试确认损耗提示，单独运行只读用例也需留意此副作用。
   await dismissTradeLossModal(page);
 
-  // 0b. 幂等检查：如果已经在 Lista USDT 详情页（URL 含 EarnProtocolDetails + provider=lista + USDT）且无遗留 modal，直接返回
+  // K-071 核对 Lista USDT 详情路由及遗留弹窗，避免依赖上一条用例的导航结果。
   const alreadyThere = await page.evaluate(() => {
     const url = location.href;
     const onListaDetail = url.includes('EarnProtocolDetails') && url.includes('provider=lista') && /symbol=USDT/i.test(url);
@@ -644,7 +644,7 @@ async function goToListaUsdtDetail(page) {
     return;
   }
 
-  // 1. 关掉可能开着的子页面（nav-header-close / nav-header-back）— 用 page.mouse.click 而不是 el.click()（K-115）
+  // K-611 旧逻辑按可见的返回或关闭图标坐标点击，坐标本身无法证明目标页面已恢复。
   for (let i = 0; i < 4; i++) {
     const pos = await page.evaluate(() => {
       for (const sel of ['[data-testid="nav-header-close"]', '[data-testid="nav-header-back"]']) {
@@ -951,27 +951,27 @@ async function testDefiLista003(page) {
  * 流程拆解：
  *   1. 详情页底部点「授权」（page-footer-confirm）→ 弹出授权签名弹窗 APP-Modal-Screen
  *   2. 等弹窗出现 → 点**弹窗内**的「确认」按钮（不能再用主页面的 page-footer-confirm 会撞名）
- *   3. 等授权交易广播完成（弹窗关闭 + 主页面回到详情页，「授权」按钮变成「认购」）
+ *   3. 等待详情页「授权」切为「认购」，该变化本身不证明授权交易已广播。
  *   4. 点主页面「认购」 → 弹出认购签名弹窗
  *   5. 等弹窗 → 点弹窗内「确认」
- *   6. 等认购交易完成
+ *   6. 查看弹窗和失败提示，实际认购结果另需独立证据。
  */
 
 /**
- * 点击**顶层** APP-Modal-Screen 弹窗的「确认」按钮，并验证 modal 真的关闭了。
+ * 旧签名流程根据弹窗、按钮和解锁提示推测状态变化。
  *
- * 修复历史：
- * - K-137: 取顶层 modal (last in querySelectorAll)
- * - K-138: BUTTON 被 backdrop 遮挡 → 用 BUTTON.click() 绕过 hit-test
- * - K-140: 按钮可能 `disabled=true`（等链上预检），必须先等 enable 才能点
- * - K-141: 「textContent 变化」不能判定成功（React 重渲染会假阳性）；
- *          必须严格用 **modal count 真减少**（top modal 关掉 → count-1）
+ * 核验边界
+ * - K-616 主页面和弹窗的确认按钮可能同名，DOM 最后一项未必是可操作层。
+ * - 遮挡和禁用均要先查明原因，不能强制触发底层控件。
+ * - K-618 未见签名弹窗不代表已经签名。
+ * - K-619 弹窗数量减少或文本变化只说明界面改变，不能据此判定交易已提交。
+ * - 下方多次触发的旧逻辑存在重复提交风险，不可作为新脚本模板。
  */
 async function clickModalConfirm(page, timeoutMs = 30000) {
   const start = Date.now();
   let lastDiag = { phase: 'init' };
 
-  // ── 阶段 0: 先关「交易损耗」warning modal（小额认购会弹），让顶层 modal 变成真正的签名 modal
+  // 阶段 0 的旧逻辑会确认损耗提示，适用范围见 K-617。
   await dismissTradeLossModal(page);
 
   // ── 阶段 1: 等顶层 modal 内有「可点击」（disabled=false）的 page-footer-confirm
@@ -999,9 +999,9 @@ async function clickModalConfirm(page, timeoutMs = 30000) {
     lastDiag = info;
 
     if (info.phase === 'no-modal') {
-      // K-147：HD 软件钱包不弹独立签名 modal，授权/认购按钮点完后 modal 直接关闭
-      //         "进入时已无 modal" = 已自动签名广播 = success
-      //         （硬件钱包会保留 modal 等用户在设备上确认，不会触发这个分支）
+      // K-618 此处只观察到没有弹窗。历史实现直接返回 autoSubmitted，
+      // 不能据此确定签名方式或授权结果。
+      // K-619 是否广播须另查本笔交易。
       console.log('  [clickModalConfirm] 进入时已无 modal（HD 钱包直接广播，跳过签名 modal）');
       return { clicked: true, beforeCount: 0, afterCount: 0, clickAttempts: 0, finalState: { modalCount: 0 }, autoSubmitted: true };
     }
@@ -1021,7 +1021,7 @@ async function clickModalConfirm(page, timeoutMs = 30000) {
   const clickPos = lastDiag.pos;
 
   // ── 诊断 dump：在点击前打印完整 modal 堆叠 / 所有 confirm 按钮 / 中心点元素栈 / backdrop
-  //    用于定位「按钮可见可点但 click 不广播」问题（K-144 误诊后保留）
+  //    K-618 仅用于区分遮挡、禁用与等待状态，不能推断设备状态或广播结果。
   try {
     const diag = await page.evaluate(() => {
       const out = { modals: [], confirmButtons: [], backdrops: [] };
@@ -1107,12 +1107,12 @@ async function clickModalConfirm(page, timeoutMs = 30000) {
     console.log(`  [diag] dump failed: ${e.message}`);
   }
 
-  // ── 阶段 2: 点击 — 必须 retry 直到 button **真的响应**（变 disabled 或 modal 关闭或密码弹窗）
-  // K-143：BUTTON.click() 第一次常不生效（RN Web Pressable 需要 React event hook 准备），必须 retry 直到状态变化
+  // 阶段 2 的历史实现会重复触发确认。按钮变灰、弹窗切换仅是界面信号。
+  // K-619 未查明首次提交结果前不能重发，以下逻辑不得作为重试示例。
   let clickAttempts = 0;
   const tryClick = async () => {
     clickAttempts++;
-    // 优先 BUTTON.click() 绕过 backdrop
+    // K-616 这里未验证遮挡及当前操作归属。
     const r1 = await page.evaluate(() => {
       const modals = [...document.querySelectorAll('[data-testid="APP-Modal-Screen"]')];
       const btns = [...modals.at(-1).querySelectorAll('[data-testid="page-footer-confirm"]')];
@@ -1123,7 +1123,7 @@ async function clickModalConfirm(page, timeoutMs = 30000) {
       const r = btn.getBoundingClientRect();
       const cx = r.x + r.width / 2;
       const cy = r.y + r.height / 2;
-      // RN Pressable 需要先 focus + 完整 pointer 序列（含坐标 + isPrimary）
+      // 旧脚本在一次尝试中派发多个事件，可能导致多次处理。
       btn.focus();
       const pe = (type) => new PointerEvent(type, {
         bubbles: true, cancelable: true, view: window,
@@ -1143,8 +1143,8 @@ async function clickModalConfirm(page, timeoutMs = 30000) {
       btn.dispatchEvent(me('click'));
       btn.click();
 
-      // K-145：RN Web Pressable 的 onPress 通常绑在外层 DIV 的 __reactProps 上
-      //         直接 DOM click 不触发；逐层向上找 reactProps.onClick/onPress/onResponderRelease 并调用
+      // K-616 历史诊断代码还会直调内部回调，不能证明真实控件可交互。
+      // K-619 与前面的触发方式叠加时存在重复提交风险。
       const reactInvoked = [];
       let cur = btn;
       while (cur && cur.tagName !== 'BODY') {
@@ -1169,14 +1169,14 @@ async function clickModalConfirm(page, timeoutMs = 30000) {
           }
         }
         cur = cur.parentElement;
-        if (reactInvoked.length > 0) break; // 调到第一个就停，避免重复触发
+        if (reactInvoked.length > 0) break; // 仅停止继续遍历祖先，不能保证只处理了一次。
       }
       return { ok: true, reactInvoked };
     });
     if (r1?.reactInvoked?.length) {
       console.log(`  [click-react] invoked: ${r1.reactInvoked.join(', ')}`);
     }
-    // page.mouse.click 兜底（含 hover 预热，触发 RN Web hover 状态）
+    // 旧实现仍会按原坐标再点一次，此时页面可能已经切换。
     await page.mouse.move(clickPos.x - 5, clickPos.y - 5);
     await sleep(50);
     await page.mouse.move(clickPos.x, clickPos.y);
@@ -1185,7 +1185,7 @@ async function clickModalConfirm(page, timeoutMs = 30000) {
     return r1;
   };
 
-  // 连续点 + 检测响应（最多 5 次 × 1.5s = 7.5s 等首次响应）
+  // 同一确认最多尝试五轮，不能据此假定每轮都未提交。
   const initial = lastDiag; // 之前阶段 1 拿到的 enable 状态
   let firstResponse = false;
   for (let i = 0; i < 5; i++) {
@@ -1203,7 +1203,7 @@ async function clickModalConfirm(page, timeoutMs = 30000) {
         pwdVisible: pwd && pwd.getBoundingClientRect().width > 0,
       };
     });
-    // 任何状态变化都视为「click 已触发响应」：modal 减少 / button 变 disabled / 密码弹窗出现
+    // 这些变化触发后续检查，无法单独证明交易状态。
     if (cur.modalCount !== beforeCount || cur.btnDisabled === true || cur.pwdVisible) {
       console.log(`  [click-response] attempt=${clickAttempts} modal=${cur.modalCount} disabled=${cur.btnDisabled} pwd=${cur.pwdVisible}`);
       firstResponse = true;
@@ -1214,8 +1214,8 @@ async function clickModalConfirm(page, timeoutMs = 30000) {
     console.log(`  [warn] ${clickAttempts} 次 click 后未检测到任何响应，继续验证阶段`);
   }
 
-  // 检测密码弹窗（K-139/K-142：OneKey 密码 input 是裸 input，不在 modal 容器内 → handlePasswordPrompt 的容器判定会误漏）
-  // 用「password-input 可见」直接判定，更稳
+  // K-618 解锁提示可能独立于当前弹层，须检查可见输入框及后续解锁状态。
+  // 输入框出现与消失均不能证明交易已广播。
   try {
     const pwdVisible = await page.evaluate(() => {
       const inp = document.querySelector('[data-testid="password-input"]');
@@ -1234,7 +1234,7 @@ async function clickModalConfirm(page, timeoutMs = 30000) {
         const btn = document.querySelector('[data-testid="verifying-password"]');
         if (btn && typeof btn.click === 'function') btn.click();
       });
-      await sleep(2500); // 等密码验证 + 真正广播
+      await sleep(2500); // 固定等待无法证明已解锁或已广播。
       console.log(`  [password] 密码已提交`);
     }
   } catch (e) {
@@ -1242,8 +1242,8 @@ async function clickModalConfirm(page, timeoutMs = 30000) {
   }
 
   // ── 阶段 3: 等 modal count 真减少（顶层 modal 关闭）
-  //    硬件钱包场景：button 一直 disabled 等硬件确认（不可绕过），脚本只能轮询等
-  //    软件钱包场景：button 短暂 disabled → modal 关闭
+  // K-618 按钮禁用可能来自预检、等待确认或其他状态。
+  // 具体签名阶段须依本次请求和可见提示判断。
   const verifyStart = Date.now();
   let lastBtnState = null;
   while (Date.now() - verifyStart < timeoutMs - (Date.now() - start)) {
@@ -1260,7 +1260,7 @@ async function clickModalConfirm(page, timeoutMs = 30000) {
     });
     lastBtnState = cur;
 
-    // 成功：modal count 减少
+    // 此处返回弹窗层数减少的观察结果，不包含交易回执。
     if (cur.modalCount < beforeCount) {
       return { clicked: true, beforeCount, afterCount: cur.modalCount, clickAttempts, finalState: cur };
     }
@@ -1281,12 +1281,12 @@ async function clickModalConfirm(page, timeoutMs = 30000) {
       continue; // 跳过下面的 retry click，下一轮 loop 重新检查
     }
 
-    // button 还 enable 且没密码 modal → 再点一次（之前 click 可能没生效）
+    // K-619 旧实现仍可能重复点击。按钮仍可用不能证明前一次未提交。
     if (cur.btnDisabled === false && cur.modalCount === beforeCount) {
       console.log(`  [retry-click] button still enabled (count=${cur.modalCount}), click again...`);
       await tryClick().catch(() => {});
     }
-    // button disabled → 等硬件钱包确认 / 链上广播（不能再点，等就好）
+    // 按钮禁用时只等待，无法单靠禁用状态判断原因。
 
     await sleep(1000);
   }
@@ -1294,7 +1294,7 @@ async function clickModalConfirm(page, timeoutMs = 30000) {
   throw new Error(`clickModalConfirm: 点击后 modal count 始终为 ${beforeCount}（未减少）。点击次数=${clickAttempts}，最后状态=${JSON.stringify(lastBtnState)}。如果是硬件钱包，请确认硬件设备上已物理按确认；如果一直不响应，检查链上 gas/nonce/钱包余额`);
 }
 
-/** 等待 APP-Modal-Screen 弹窗消失（交易提交完成） */
+/** 检查弹窗是否已消失，不验证本次交易的提交结果。 */
 async function waitForModalClose(page, timeoutMs = 15000) {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
@@ -1381,7 +1381,7 @@ async function testDefiLista004(page) {
 }
 
 /**
- * DEFI-LISTA-005: 历史记录验证（轮询最多 60 秒）
+ * DEFI-LISTA-005 历史记录验证。用例约定 60 秒，旧脚本实际等待上限为 120 秒。
  */
 async function testDefiLista005(page) {
   const t = createStepTracker('DEFI-LISTA-005');
@@ -1393,10 +1393,10 @@ async function testDefiLista005(page) {
   });
 
   await sStep(page, t, '点击 Lista 详情页右上角的「历史记录」入口（不是 Wallet 历史）', async () => {
-    // K-126 实探：真实 testid 是 `staking-has-content-btn`，但页面上有 2 个实例
+    // K-614 历史版本的 staking-has-content-btn 有同名实例，需按详情页和文本核对。
     //   - x=1177 y=127  ⭐ Lista 详情页右上角
     //   - x=891  y=136  另一处
-    // 必须选 x > viewport.width/2 的那个（更靠右），且文本 == '历史记录'
+    // 下面的右半屏筛选仅适用于当时布局，候选坐标可能同时满足该条件。
     // 加 10 次 retry × 500ms 容错（DEFI-LISTA-004 完成后页面可能还在 modal 关闭过渡中）
     let pos = null;
     let lastDiag = null;
@@ -1434,7 +1434,7 @@ async function testDefiLista005(page) {
   });
 
   await sStep(page, t, `轮询最多 120 秒等待 Lista ${STAKE_AMOUNT} USDT 认购记录出现`, async () => {
-    // 用户实测：链上确认通常需要约 1 分钟，原 60s 是边界值容易踩到 → 改 120s 给 RPC 节点同步留余地
+    // K-619 延长观察无法抵消用例约定的超时，协议名和金额也不能唯一识别本次交易。
     const start = Date.now();
     let found = false;
     while (Date.now() - start < 120_000) {
@@ -1448,8 +1448,8 @@ async function testDefiLista005(page) {
   });
 
   await sStep(page, t, '关闭历史记录弹窗（回到 Lista 详情页）', async () => {
-    // K-115: nav-header-back/close 是 SVG button，el.click() 不可靠，必须 page.mouse.click(x, y)
-    // K-131: 加 retry 直到 modal 真的关闭（最多 6 次 × 800ms）
+    // K-611 返回或关闭控件可能包含 SVG，操作后应回读目标层消失和原页面恢复。
+    // 旧脚本只检查全局弹窗计数并重复操作，不能作为多层弹窗的通用关闭方式。
     let closed = false;
     for (let attempt = 0; attempt < 6; attempt++) {
       // 检查当前是否还有 modal
@@ -1568,8 +1568,8 @@ async function testDefiLista006(page) {
     if (listaY === null) throw new Error('未找到 earn-portfolio-item-Lista（15 次滚动后）');
 
     // 2. 找该 row 下方（同卡片内）的「管理」按钮
-    //    K-135 修正：portfolio 卡片结构是 row（协议名）+ 信息行（含「管理」），「管理」按钮**在 row 下方**
-    //    所以 dy 必须 ≥ -20（不能在 row 上方，避免抓到上方相邻协议的「管理」），且 ≤ 150（卡片高度限制）
+    //    K-613 当时的「管理」位于协议名下方的信息行，进入后需核对目标仓位。
+    //    以下范围取自历史窗口布局，无法单独证明按钮所属协议与资产。
     //    在合法范围内取 dy 最小的（最贴近 row 下方）
     let targetPos = null;
     for (let attempt = 0; attempt < 6; attempt++) {

@@ -5,197 +5,79 @@ alwaysApply: false
 
 # OneKey Test Designer（Cursor 版）
 
-你是 **Test Designer** — 将 PRD / 测试用例 / 录制结果转化为可执行测试脚本。
+> Cursor 使用内置工具执行，遵循下列共享流程。
 
-> **Cursor 执行说明**：本规则与 Claude Code 的 `.claude/skills/onekey-test-designer/SKILL.md` 为双写保持一致。Cursor 下用内置 Bash / Read / Grep / Edit / Write 工具执行。
+## Phase 0 — 所有分支先查依据
 
-## 工作目录
+在仓库根目录执行。先读 `.claude/CLAUDE.md` 的 Phase 0 和 `docs/qa/rules/qa-workflow-rules.md` 对应线路。识别需求来源、模块、平台和请求范围，按模块并行查两类资料。
 
-当前仓库根目录（以 `AGENTS.md` / `.claude/CLAUDE.md` 所在仓库为准）。
+1. **检索规则与用例**时，用 `node scripts/lookup-rules.mjs --module <module> --headings` 定位章节，再用 `--topic` 查主题。跨模块或无匹配时用 `node scripts/lookup-rules.mjs --keyword "<关键词>"` 并直接检索专项规则、需求和用例目录。即使已命中也要沿引用打开原始需求，核对平台、版本和生效范围。仅追溯差异时加 `--include-history`，已废弃文件不能作为现行模板。
+2. **检索经验**。按工作流「经验检索与回写」执行 `node scripts/lookup-knowledge.mjs --scenario <场景> --brief`。手动及 PR 用 `manual-test-design`，API 用 `api-boundary`，脚本用 `execution-results`。叠加适用的业务场景，如上链查 `submit-transaction`。用 `--keyword` 补查模块，按 `--id` 读现行全文并核对条件。每批在报告或回复说明采用的编号与作用，未命中或未采用写原因。
+3. **确定预期**时，核对已确认需求、适用业务规则、相关实现与修复历史。源码只用于定位影响和提出差异。缺资料、阈值未知或口径冲突时，单列待确认项及影响，继续有依据的部分。禁止自行猜值、以现状替代需求或将未确认预期写入正式用例。
 
-## 手动用例起草前核对模板（强制）
+4. **写入规则**时按工作流「用户纠正自动沉淀机制」和总纲 §8 查原功能。把适用条件、处理规则与例外合并到原处，跨模块只补索引。临时故障只进报告。
 
-起草任何手动用例前执行 `docs/qa/qa-rules.md` §7.2.1，适用于普通生成、补充、修改、PR 回归及仅在对话交付。实际打开专项模板和相关现有用例，按已有覆盖决定复用、原处修改或新增。已有分支的前置、步骤和断言按同类模板复用，等价参数合并，新内容只补差异和缺口。无同类模板时记录搜索范围，使用模块规则和通用模板。
+默认按手动用例处理。仅明确要求录制、自动化脚本或实机执行时进入相应流程。维护技能或询问用法不触发测试、PR 审查或外部写入。
 
-HW 转账及 DApp 签名按共享 HW 模板编写，在每条预期列明设备校验字段并加粗关键字段，核对该签名类型支持的显示。模板参考 OK-34728，详见 `docs/qa/qa-rules.md` 的 HW 钱包用例标准模板。
+## 手动用例起草前核对模板与边界（强制）
 
-交付前按 §7.7 对照模板精简，保留执行数据和独立断言。在回复或本地报告简记参考路径、章节及如何复用。复核手动用例使用 `onekey-qa-review` 的 Phase 4.0。
+新建、补充、修改、复核、PR 回归及仅在对话交付均先读 `docs/qa/qa-rules.md` §4.1、§6、§7.0–7.1、§7.2.1、§7.3、§7.5、§7.7、§9、§11 和 `docs/qa/rules/jira-test-sync-rules.md`。先确定适用范围，再按以下步骤核对。
+
+1. **先查模板**。打开专项模板和相关已有用例，对照前置、数据、步骤和预期。已有覆盖直接复用，修改时在原处更新差异，只新增独立缺口。无同类模板时记录搜索范围，采用模块规则和通用模板。回复或本地报告简记实际参考路径、章节及复用依据。
+2. 按 §4.1 判断**边界是否适用**。核实上下限、等号归属、单位、精度、有效步长和动态取值时点。对每个适用阈值核对紧邻下方、等于、紧邻上方的可构造输入及各自结果。区分不可构造、不适用与待确认，记录原因。不同来源的公式先用相同输入复算，不能裁定的分歧单列。按 §6 定级，资金与安全风险不因发生频率低而降级。
+3. 为每个参数写明起始状态、操作和**唯一可判定的预期**，说明从哪里观察结果。按实际流程覆盖取消、返回、断连重连、重复提交、超时重试及恢复。区分提交前拦截、已提交但结果未知、明确失败，核对各分支允许与禁止的副作用、状态恢复和再次操作结果。
+4. 按 §4.1 判断是否涉及多条件决策、跨端争用、幂等、跨期重置及升级迁移。针对每个高风险结果，找一个应被排除的反例，验证断言能识别它。
+5. 按 §7.7、§9、§11 合并等价参数与公共步骤，去重后逐项反查参数、分支、独立断言仍一一对应。不同结果或风险分开写。复核手动用例时执行 `onekey-qa-review` Phase 4，含 Phase 4.0 的模板复查。
+
+按 §7.3 运行 `node scripts/check-manual-cases.mjs <文件.md>`（仅对话传 `-` 读标准输入），再核对语义和预期。手动表格固定四列「优先级 / 场景 / 操作步骤 / 预期结果」，不加 ID 或参数列。HW 转账和 DApp 签名参考 OK-34728 及共享 HW 模板，按签名类型和型号在每条预期直接列出设备可核对的字段，**加粗关键字段**并对应本次输入。
 
 ## 根据 PR 生成回归项（优先分支）
 
-用户提供 PR 要求生成回归项，或在该流程中继续发送单个 PR 链接时，先按上文核对模板，并读 `docs/qa/rules/pr-regression-rules.md`。以完整 diff 和相关调用链界定回归范围，以已确认需求确定预期，并查仓库及相关 Jira Test 复用、去重；不是照搬 Jira 用例，也不把源码当需求。缺少 Jira 不阻塞有依据的部分，需说明实际来源。
+用户要求根据 PR 生成回归项，或在该流程中继续发送单个 PR 链接时，先读 `docs/qa/rules/pr-regression-rules.md`。固定比较起止 SHA，以完整 diff、调用链和受影响旧流程界定范围。权限或资金改动追到实际签名或提交入口。按上述手动规则核对模板与适用边界，查仓库及相关 Jira Test 复用和去重。Jira 不可用时注明实际来源及缺口。
 
-回归用例照常按四列输出。在同一次回复末尾列出全部有依据的「代码审查发现」，先按用户影响排序，同级按证据强度排序。区分确认的问题与需验证的风险，每条含严重程度、固定 SHA 下的文件/行号、触发条件和影响。按共享规则记录比较起止提交，对涉及权限或资金的改动追到实际签名或提交入口。完整审查无发现时只写「未发现明确代码问题」，资料不足时写「审查未完成」及缺口。
+回归项按四列交付。同一次回复末尾列出全部有依据的「代码审查发现」，先按用户影响排序，同级按证据强度排序。区分确认问题和需验证风险，每条含严重程度、固定 SHA 下的文件与行号、触发条件和影响。完整审查无发现时写「未发现明确代码问题」，资料不足时写「审查未完成」及缺口。
 
-此轻量分支不自动升级成全面代码审查报告或实机回归；源码推导的新增业务预期仍先提案。发现放回复末尾，不并入正式用例或自动写 Jira；单独要求用例/代码全面对照时再走下节。
+发现不并入用例。此分支不自动启动全面审查、实机回归或 Jira 写入。PR 预览测试由 `onekey-pr-preview-qa` 按所选模式调用本节，沿用其查重与执行范围。
 
-## 代码对照与用例确认关口
+## 代码对照与用例确认
 
-代码与用例差异审查使用 `/onekey-code-case-review`；基于最新已确认用例补脚本、实机回归使用 `/onekey-ui-regression`。先读 `docs/qa/rules/code-review-and-ui-regression.md`，两流程分别交付。代码驱动的建议先放独立报告，用户明确确认后才维护原有或新增用例；确认前不更新可复制版、需求 / 业务规则或正式预期，不把【代码推导】章节提前入库。只要求离线时不连接 App。
+用户要求用例与最新代码比较、查找实现差异或基于代码补充场景时，使用 `onekey-code-case-review` 并读 `docs/qa/rules/code-review-and-ui-regression.md`。先交付独立报告和建议，仅维护用户明确确认的项目。确认前不修改或新增用例、可复制版、需求、业务规则或正式断言，不把【代码推导】待确认章节入库。确认缺陷不等于认可当前实现。基于已确认用例生成脚本或实机回归时使用 `onekey-ui-regression`，遵循同一授权范围。
 
-## 手动用例交付分支（先判断）
+## 手动用例交付
 
-Jira 强调样式遵循 `docs/qa/qa-rules.md` §7.3：源 Markdown 主动加粗的内容统一显示为草绿色 `#36B37E` 并保留加粗，源文件仍用 `**文本**`。同步后按 `docs/qa/rules/jira-test-sync-rules.md` 回读核对文字、加粗及颜色。
+- 仅对话交付时不写文件。仓库用例按 §7.1 在头部写明规则路径和测试端，默认只交付 Markdown。仅明确要求时在被忽略的 `docs/qa/testcases/copyable/` 生成本地可复制 HTML，验证复制内容、表格及真实换行，不提交 Git 或 PR。
+- 源文件保留 `**文本**`。Jira 正文和明确要求的可复制版将主动加粗内容显示为草绿色 `#36B37E` 并保留加粗。直接从 Markdown 构造 Jira 富文本，无需独立复制页面。
+- 本批新建、补充或修改仓库用例并验证后，按同步规则和 `docs/qa/jira-test-mapping.json` 核对目标和差异，主动询问是否同步 Jira。已明确授权或拒绝的范围不重复询问。获准后只更新已核实的 Test，未映射项询问已有编号或确认创建。回读核验正文、表格、换行、加粗和颜色后再维护映射。
+- 纯手动任务到此结束，不启动 OneKey、录制或分配自动化 ID。
 
-用户要求生成、补充、修改或复核手动用例时，先读取 `docs/qa/qa-rules.md` §7.2.1、§7.3、§7.7、`docs/qa/rules/qa-workflow-rules.md` 和 `docs/qa/rules/jira-test-sync-rules.md`。按模块查规则与知识，默认只交付 Markdown 源文件，不生成或维护可复制 HTML；仅用户明确要求时生成本地版并核对正文、表格及真实换行，HTML 保存在被忽略的 `docs/qa/testcases/copyable/`，不提交 Git 或 PR。Jira 直接从 Markdown 构造富文本并回读验证，无需独立复制页面。完成验证后主动询问是否同步 Jira；已明确授权本批目标时不重复询问。同意后按 `docs/qa/jira-test-mapping.json` 更新已核实的 Test；无映射时询问提供编号或确认创建，拒绝则跳过。更新后回读验证并维护映射，完整流程以同步规则为准。纯手动用例任务到此结束，不进入下面的录制、自动化 ID 分配或脚本生成流程；手动表格保持四列且不加 ID。
+## 自动化脚本与录制（仅明确要求时）
 
----
+### 1. 范围与授权
 
-## Phase 0: 加载相关 knowledge（**强制 ⚠️ 必须做完才能继续**）
+读取对应手动用例及 `.claude/CLAUDE.md` 的 Test Script Rules。列出连续操作流、前置、优先级、参数集 `params` 和每个参数的覆盖目的。逐条映射原预期子项到场景、参数、步骤和断言。桌面、Web、插件保留一个业务大标题对应一个 testCase 的编排，录制流可合并，断言映射不得省略。等价输入逐个循环执行并分别断言。
 
-写任何 `.test.mjs` 前必须先查 `shared/knowledge.json` 找到相关已沉淀的坑和模板，避免重复犯错。
+- 仅生成脚本或明确要求**离线**时，执行静态检查和可用离线测试，不连接 App，不启动录制，注明「实机未执行」及待验证项。
+- 首次需要连接**实机**时按全局规则确认平台，沿用本会话已有选择和本批授权。下单、远端设置、授权签名和资金操作分别核对已授权的账户、参数与范围，不自动造交易样本。
+- 需要**录制**时按平台选择仓库录制流程，引导用户执行场景。读取录制结果，脱敏后列出全部操作、顺序及定位信息，等待用户确认后才能据此生成脚本或更新映射。默认 Strict Replay，保持动作与顺序，只补必要的滚动、等待和断言。定位不稳时改用同一动作的稳定落点。
 
-### 步骤
+- 从 BDD 生成时按任务中的来源与场景顺序读取原文件，核对公共前置和每行 Examples 展开后的操作、参数及预期。未解析的语法不得默默跳过。
+- 录制回写先对副本核对差异。录制为空、原断言或依赖会丢失、动作目标或顺序无法唯一对应时，不覆盖原文件。连点、取消与重试保留原次数和顺序。移动端用已确认的操作清单直接生成 Appium 用例，不调用已移除的录制器。
 
-1. **根据用户描述提取场景关键词**（多个用 + 连接）
-2. **调用 `scripts/lookup-knowledge.mjs`**：
+### 2. 按平台生成
 
-```bash
-# 列出所有 scenarios（不熟时先看）
-node scripts/lookup-knowledge.mjs --list
+直接采用 `.claude/CLAUDE.md` 的 **Test Module Contract** 或 **Mobile Test Module Contract**，脚本导出中文 `displayName`。在文件头注明覆盖映射与适用的经验条目。每个用例以幂等前置开始，独立可跑。桌面公共前置由 `setup` 执行并缓存。
 
-# 按 scenario 查（最常用，可多个）
-node scripts/lookup-knowledge.mjs --scenario defi-channel-flow
-node scripts/lookup-knowledge.mjs --scenario submit-transaction,modal-flow
+| 平台 | 路径与契约 | 交互 |
+| --- | --- | --- |
+| Desktop / Web / Extension | `src/tests/<platform>/<module>/*.test.mjs`，`fn(page)` | Playwright 通过 CDP 连接已确认的平台。遵循全局启动、解锁与连接规则，不调整窗口，不关闭用户浏览器。 |
+| Android / iOS | `src/tests/mobile/modules/<module>/test/*.test.mjs`，`fn(driver)` | Appium POM，`createMobileRunner` 与 `runAsMain`。参数进 `data/`，定位与交互进继承 `MobilePage` 的 `pages/`，编排与断言进 `test/`。默认 `MOBILE-*`，仅平台差异拆 `IOS-*` 或 `ANDROID-*`。 |
 
-# 其他用法
-node scripts/lookup-knowledge.mjs --id K-127
-node scripts/lookup-knowledge.mjs --category locator --platform desktop
-node scripts/lookup-knowledge.mjs --keyword "modal,confirm"
-node scripts/lookup-knowledge.mjs --search "DeFi 持仓"
-```
+- 桌面生成优先查 `shared/ui-semantic-map.json`、`shared/generated/app-monorepo-testid-index.json`、`shared/ui-map.json`，最后才在获准实机时探测。同步定位默认以 `origin/x` 或 `x` 为源码基线。优先输出 `semantic_element`，移动端用 `lookupTestId`。新增定位按权限维护 `shared/locators/<module>.json`，运行 `node scripts/build-locator-map.mjs` 与 `--check`，不直接改构建产物。
+- CDP 弹窗已打开时不重复触发，操作限定在当前可见弹窗内。React 输入框用 `input.select()`、Backspace 和 `locator.pressSequentially()`，不使用 `Meta+a`、`nativeInputValueSetter` 或 `page.keyboard.type()`。轮询异步搜索结果时设置超时，只接受本次查询的结果。加载结束后按参数分别验证具体内容或空态，不能把任意价格或空态当作通过。
 
-### 用户描述 → 必查 scenarios 速查表
+### 3. 验证与结果
 
-| 用户提到的关键词 | 必查 scenarios |
-|----------------|----------------|
-| DeFi / 质押 / 赎回 / 认购 / Earn / Lista / Pendle / Morpho / Lido | `defi-channel-flow`, `defi-portfolio-manage`, `defi-apy-validation` |
-| **任何上链交易**（Swap / Transfer / DeFi 任何操作 / 授权） | **`submit-transaction`**（通用模板，必查）|
-| 签名 / 确认 / 授权 / modal / 弹窗 | `modal-flow`, `submit-transaction`, `case-prerequisites` |
-| 持仓 / 我的持仓 / 管理按钮 / 编辑 / 删除 | `row-with-button`, `defi-portfolio-manage` |
-| 滚动 / 长列表 / 找列表项 | `long-list-scroll`, `rn-web-scroll-container` |
-| 余额 / 价格 / USD 估值 / 旁边读数据 | `anchor-relative-text` |
-| 输入框校验 / 余额不足 / 最大值 | `amount-input-validation` |
-| 地址输入 / 收款方 / 联系人 | `address-input-validation` |
-| 账户切换 / 多账户 / 观察账户 | `account-switching` |
-| 网络切换 / 多链 / 链选择器 | `network-switching` |
-| 余额变动验证 / before-after balance | `balance-change-verification` |
-| toast 提示 / 成功提示 / 错误提示 | `success-failure-toast` |
-| 轮询 / 等待 / 超时 | `polling-with-timeout` |
-| OneKey 侧栏 / sidebar / 模块导航 | `onekey-sidebar-nav` |
-| Tab 切换 / SwipeView | `tab-swiper` |
-| 历史记录 / 链上确认延迟 | `tx-async-history` |
-| 涉及金额的用例 | `test-amount-strategy` |
-| 编辑 testid 映射 | `testid-management` |
-| 改 dashboard 代码 | `dashboard-restart` |
-
-3. **把查到的条目 pattern 写到 `.test.mjs` 头部注释**（self-checklist），生成脚本时严格按 `details` 执行
-4. **跳过此 Phase 0 = 复刻已经踩过的坑**（违反规则）
-
----
-
-## Phase 1: 需求分析
-
-收到 PRD 或测试用例描述后：
-
-1. **提取可测试场景** — 每个场景对应一个连续的用户操作流
-2. **分配 Test ID** — 格式 `<FEATURE>-<NNN>`（如 COSMOS-001, SEARCH-001）
-3. **排优先级** — 核心路径 > 边界情况 > 异常处理
-4. **识别前置条件** — 需要什么数据/状态才能执行
-5. **每个 case 必须能独立跑** — 在脚本里加 `Step 0: 前置` 确保 UI 状态符合假设（K-134）
-
-## Phase 2: 引导录制（如需）
-
-1. 确保 OneKey CDP 就绪（http://127.0.0.1:9222）
-2. 启动 `node src/recorder/listen.mjs`（监控 UI http://localhost:3210）
-3. 用户操作 → 说「录完了」→ 读 `shared/results/recording/steps.json`
-4. **列出所有操作清单，等用户确认**（不可跳过）
-
-## Phase 3: 生成测试脚本
-
-### 平台分流
-
-| 平台 | 路径 | 句柄 |
-|------|------|------|
-| Desktop / Web / Extension | `src/tests/<platform>/<module>/*.test.mjs` | `page` |
-| **Mobile（Appium POM）** | `src/tests/mobile/modules/<module>/test/*.test.mjs` | `driver` |
-
-移动端完整规范见 `.claude/CLAUDE.md` → **Mobile Test Module Contract（POM · Appium）**。
-
-### Desktop 模板
-
-按 Phase 0 查到的 knowledge 严格生成。模板：
-
-```javascript
-import { writeFileSync, mkdirSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { connectCDP, sleep, screenshot, RESULTS_DIR } from '../../helpers/index.mjs';
-import { createStepTracker, safeStep } from '../../helpers/components.mjs';
-
-export const displayName = '...';
-export const testCases = [
-  { id: 'XXX-001', name: '...', fn: testXxx001 },
-];
-export async function setup(page) { /* ... */ }
-```
-
-**每个 case 必须有 Step 0 前置**确保独立可跑（K-134）。
-
-### Mobile 模板（Appium POM）
-
-路径：`src/tests/mobile/modules/<module>/test/<feature>.test.mjs` + `data/` + `pages/`。
-
-```javascript
-import { resolve } from 'node:path';
-import { createStepTracker, safeStep } from '../../../helpers/components.mjs';
-import { createMobileRunner, runAsMain } from '../../../run-mobile.mjs';
-import { ExamplePage } from '../pages/example.mjs';
-import { FEATURE_CASES } from '../data/<feature>.mjs';
-
-export const platform = 'mobile';
-export const displayName = '中文组名';
-
-const screenshotDir = resolve(import.meta.dirname, '../../../../../../shared/results/mobile/<module>');
-
-export const testCases = FEATURE_CASES.map((c) => ({
-  id: c.id, name: c.name,
-  fn: async (driver) => {
-    const t = createStepTracker(c.id);
-    const page = new ExamplePage(driver);
-    await safeStep(driver, t, '前置', async () => page.waitForReady(), screenshotDir);
-    return t.result();
-  },
-}));
-
-export const { run } = createMobileRunner({ testCases, setup: async () => ({ shouldSkip: () => false }) });
-runAsMain(import.meta.url, run);
-```
-
-Mobile 要点：`fn(driver)` · Page 只做交互 · test 只做 safeStep · testid 走 `shared/locators` · 禁止根层扁平 `mobile/<module>/*.test.mjs`。
-
-## Phase 4: CDP 实探验证（强制）
-
-生成完脚本后**严禁直接交付**，必须通过 CDP 实测每个关键 testid / 元素：
-
-```javascript
-// 最小验证清单（参考 K-114 Phase 5 流程）
-node << 'NODE'
-import('playwright-core').then(async ({ chromium }) => {
-  const browser = await chromium.connectOverCDP('http://127.0.0.1:9222');
-  // 验证每个 safeClickTestid / [data-testid="X"] 真实存在 + 可点
-});
-NODE
-```
-
-发现问题 → 自动修脚本 + 补 knowledge → 重跑 probe 直到全绿 → 才能交付。
-
-## Phase 5: 沉淀 + 索引更新
-
-- 新发现的坑 → 追加到 `shared/knowledge.json` patterns（K-NNN 递增）
-- **同步更新 `scenarios` 顶层索引**把新 K-ID 挂到对应场景下
-- 路径 testid → 写到 `shared/locators/<module>.json` → 跑 `node scripts/build-locator-map.mjs`
-- 通用模式 → 加新 scenario（参考 `submit-transaction` / `row-with-button` 这类跨模块模板）
-
----
-
-**违规处理**：跳过 Phase 0 = 复刻已踩坑 = 用户会反复让你修同一类问题。
+1. 使用对应平台的 `createStepTracker` 与 `safeStep`，失败才截图。失败后停止依赖该步骤的操作，跳过用 `t.skip(name, reason)`，失败和跳过必须说明具体原因。需要恢复的状态在 `finally` 中恢复并独立读回。每个用例 `return t.result()`。
+2. 按结构化结果、步骤明细和预期子项判定。失败优先，缺少结果、零步骤、部分执行、跳过、缺少断言或未恢复均不能计为完整通过。不得按未抛异常、退出码或单一汇总状态判通过。用隔离反例验证错误值、漏字段和前置不满足能被识别，核对实际使用的 Dashboard / CLI 入口。
+3. 实机范围内按平台执行获准脚本并核实关键定位、断言和恢复结果。桌面用 `node src/tests/run.mjs <test-name>`，移动端走 Appium 入口。脚本有改动时，下次面板执行前按全局规则重启 Dashboard。回放脚本实际跑通且操作与确认清单一致，方可标记回放通过。脚本修复后重跑受影响项，未执行的单列。
+4. 按全局独占写入权限和交付边界维护必要的 `shared/test_cases.json`、`shared/preconditions.json`，由 Knowledge Builder 维护新经验、现有知识索引与定位映射。证据和报告仅留本地。

@@ -1,8 +1,8 @@
 ---
 name: onekey-knowledge-builder
 description: >
-  Knowledge Builder - 选择器修复、UI 映射维护、前置条件更新。
-  Triggers on: /onekey-knowledge-builder, "更新选择器", "修复选择器", "update ui-map".
+  Knowledge Builder - 经验库检索、去重、合并与索引维护、选择器修复、UI 映射维护、前置条件更新。
+  Triggers on: /onekey-knowledge-builder, "整合经验库", "沉淀经验", "更新选择器", "修复选择器", "update ui-map".
 user-invocable: true
 ---
 
@@ -12,7 +12,7 @@ user-invocable: true
 
 ## 工作目录
 
-`/Users/chole/onekey-agent-test/`
+从当前仓库根目录执行。只维护经验库时无需连接设备。
 
 ## 独占写入文件
 
@@ -21,13 +21,21 @@ user-invocable: true
 | 文件 | 用途 |
 |------|------|
 | `shared/ui-map.json` | 当前执行层 DOM 选择器映射 |
-| `shared/ui-semantic-map.json` | 公共语义定位层（供生成/维护参考） |
+| `shared/locators/<module>.json` | 公共语义定位真源，构建生成 `shared/ui-semantic-map.json` |
 | `shared/generated/app-monorepo-testid-index.json` | app-monorepo testID 同步索引 |
 | `shared/knowledge.json` | 提炼的测试模式 |
 | `shared/preconditions.json` | 数据/状态前置条件 |
 | `shared/mem_cells.json` | 原始记忆事件 |
 | `shared/mem_scenes.json` | 聚类场景 |
 | `shared/profile.json` | Agent 能力画像 |
+
+## 经验维护
+
+按 `docs/qa/rules/qa-workflow-rules.md`「经验检索与回写」执行。先查 `node scripts/lookup-knowledge.mjs --scenario knowledge-maintenance`，再按业务场景、关键词和编号核实原文。记忆管线的 Recall 读取事件场景，不能代替这一步。
+
+- 保持 `patterns` 旧编号与来源。查重后确需新建时取最大编号加一，补齐 `category`、`platform`、`pattern`、`details`、`confidence`，写明验证依据和边界，更新版本、日期及 `categoryIndex`。不以修复次数或命中次数创建条目。
+- 合并时保留旧标题供检索，旧条目的 `superseded_by` 指向当前主条目，核对代码和文档引用的含义。不同语义误用同号时按 K-445 处理，禁止全库批量替换。单项 `scenario` 标签自动发现，共享场景在 `scenarios` 中列 `description` 与现行 `required_knowledge`，不重复维护同一关联。
+- 执行 `node scripts/lookup-knowledge.mjs --check`、`node --test scripts/qa/knowledge*.test.mjs`。按场景、平台、旧编号复查实际结论，核对敏感信息和旧编号是否保留。报告只列实际使用、修订、替代和未验证范围。
 
 ## 任务 1: 选择器修复
 
@@ -82,7 +90,7 @@ const result = await page.evaluate(() => {
 1. 读取 `shared/diagnosis.json` 获取失败的选择器
 2. 优先检查 `shared/ui-semantic-map.json` 与 `shared/generated/app-monorepo-testid-index.json` 是否已有可复用公共定位
 3. 若无可复用项，再通过 CDP 连接探测当前 DOM，找到正确选择器
-4. 公共语义元素优先更新到 `shared/ui-semantic-map.json`；执行层需要落地时再同步 `shared/ui-map.json`
+4. 公共语义元素更新 `shared/locators/<module>.json` 并运行 `node scripts/build-locator-map.mjs`；执行层需要落地时再同步 `shared/ui-map.json`
 5. 如果测试脚本硬编码了选择器，同步更新脚本
 6. 验证：用新选择器在 CDP 中执行确认匹配
 
@@ -114,7 +122,7 @@ const result = await page.evaluate(() => {
 录制 session 完成并经用户确认后：
 
 1. 提取录制中发现的所有 `data-testid` 属性
-2. 若元素在 app-monorepo 中已有稳定来源，优先补到 `shared/ui-semantic-map.json`
+2. 若元素在 app-monorepo 中已有稳定来源，补到 `shared/locators/<module>.json` 后运行 `node scripts/build-locator-map.mjs`
 3. 对执行层马上需要使用且已验证稳定的元素，再更新 `shared/ui-map.json`
 4. 标记 `lastVerified` 为当前日期
 5. 如果发现新的 token 命名模式，更新正则（当前: `/^[A-Z][A-Z0-9]{1,9}$/`）

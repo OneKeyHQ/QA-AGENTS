@@ -58,3 +58,13 @@ test('waitForPasswordStateToClear tolerates slow unlock completion', async () =>
 
   assert.equal(isLockScreenState(finalState), false);
 });
+
+test('startup lock layer may clear before its password input mounts; never type into the underlying page',async()=>{
+  const {unlockIfNeeded}=await import('./components.mjs');
+  const states=[{hasWelcome:true,visiblePasswordInputs:0,inputs:[]},{hasWelcome:false,visiblePasswordInputs:0,inputs:[]}];
+  let typed=false;
+  const page={evaluate:async()=>states.shift()??{hasWelcome:false,visiblePasswordInputs:0,inputs:[]},
+    keyboard:{type:async()=>{typed=true;throw Error('Must not type into wallet page');}}};
+  assert.equal(await unlockIfNeeded(page),false);
+  assert.equal(typed,false);
+});

@@ -2,10 +2,8 @@
 // CLI wrapper around test-executor + test-registry.
 // Provides synchronous "run → wait → JSON output" for orchestration.
 
-import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
-import { getTestRegistry } from '../dashboard/test-registry.js';
-import { startRun, onEvent, getState, type RunEvent } from '../dashboard/test-executor.js';
+import { getTestRegistry, type TestGroup } from '../dashboard/test-registry.js';
+import { startRun, onEvent, getState, validateCaseIds, type RunEvent } from '../dashboard/test-executor.js';
 
 interface CaseResult {
   id: string;
@@ -13,6 +11,7 @@ interface CaseResult {
   status: 'passed' | 'failed' | 'skipped';
   durationMs?: number;
   error?: string | null;
+  partial?: boolean;
 }
 
 interface RunOutput {
@@ -29,34 +28,41 @@ interface RunOutput {
   timestamp: string;
 }
 
+function matches(group: TestGroup, input: string) {
+  const key = input.toLowerCase();
+  return group.platform === key || group.category.toLowerCase() === key ||
+    group.file.toLowerCase().startsWith(key) || group.group.toLowerCase() === key;
+}
+
+// API IDs include lowercase channel keys. Resolve names from the actual API
+// registry before importing any UI modules, some of which run on import.
+async function registryFor(inputs: string[]) {
+  if (inputs.some(v => /^(desktop|web|extension|mobile)(\/|$)/i.test(v))) return getTestRegistry();
+  const api = await getTestRegistry('api');
+  const ids = new Set(api.flatMap(g => g.cases.map(c => c.id)));
+  return inputs.every(v => /^(?:api[/-]|borrow-)/i.test(v) || ids.has(v) || api.some(g => matches(g, v)))
+    ? api : getTestRegistry();
+}
+
 /**
  * Resolve case IDs from a filter string.
  * Filters: platform (e.g. "desktop"), category (e.g. "perps"),
  * file glob (e.g. "desktop/perps/*"), or comma-separated IDs.
  */
-export async function resolveIds(filter: string): Promise<string[]> {
-  const registry = await getTestRegistry();
+export async function resolveIds(filter: string, registry?: TestGroup[]): Promise<string[]> {
+  filter = filter.trim();
+  if (!filter) throw new Error('A test suite filter is required');
+  const ids = filter.split(',').map(s => s.trim());
+  registry ??= await registryFor(ids);
 
-  // If filter looks like comma-separated IDs (e.g. "SEARCH-001,SEARCH-002")
-  if (/^[A-Z]/.test(filter) && filter.includes('-')) {
-    const ids = filter.split(',').map(s => s.trim());
-    // Validate they exist in registry
-    const allIds = new Set(registry.flatMap(g => g.cases.map(c => c.id)));
-    const valid = ids.filter(id => allIds.has(id));
-    if (valid.length === 0) {
-      throw new Error(`No matching case IDs found for: ${filter}`);
-    }
-    return valid;
+  // A single API case may use a lowercase channel key.
+  if (filter.includes(',') || /^[A-Z].*-/.test(filter) || registry.some(g => g.cases.some(c => c.id === filter))) {
+    validateCaseIds(ids, registry);
+    return ids;
   }
 
   // Filter by platform, category, or file path prefix
-  const lower = filter.toLowerCase();
-  const matched = registry.filter(g =>
-    g.platform === lower ||
-    g.category.toLowerCase() === lower ||
-    g.file.toLowerCase().startsWith(lower) ||
-    g.group.toLowerCase() === lower
-  );
+  const matched = registry.filter(g => matches(g, filter));
 
   if (matched.length === 0) {
     throw new Error(`No test groups matching filter: "${filter}". Available: ${registry.map(g => g.file).join(', ')}`);
@@ -68,13 +74,28 @@ export async function resolveIds(filter: string): Promise<string[]> {
 /**
  * Run specific case IDs and return structured JSON output.
  */
-export async function runCases(caseIds: string[], json: boolean): Promise<RunOutput> {
+export async function runCases(selection: string[] | string, json: boolean): Promise<RunOutput> {
   const state = getState();
   if (state.running) {
     throw new Error('A test run is already in progress. Use "status --json" to check.');
   }
 
-  const registry = await getTestRegistry();
+  // Registry imports (including dotenv) can print before dispatch.
+  const { log, error } = console;
+  if (json) console.log = console.error = () => {};
+  try {
+    const registry = await registryFor(typeof selection === 'string' ? selection.split(',').map(s => s.trim()) : selection);
+    const ids = typeof selection === 'string' ? await resolveIds(selection, registry) : selection;
+    return await execute(ids, registry);
+  } finally {
+    if (json) {
+      console.log = log;
+      console.error = error;
+    }
+  }
+}
+
+function execute(caseIds: string[], registry: TestGroup[]): Promise<RunOutput> {
   const startTime = Date.now();
 
   // Collect events
@@ -98,14 +119,6 @@ export async function runCases(caseIds: string[], json: boolean): Promise<RunOut
   }
 
   return new Promise<RunOutput>((resolve) => {
-    // Suppress console.log in json mode to keep stdout clean
-    const origLog = console.log;
-    const origError = console.error;
-    if (json) {
-      console.log = () => {};
-      console.error = () => {};
-    }
-
     const unsubscribe = onEvent((event: RunEvent) => {
       if (event.id && caseResults.has(event.id)) {
         const entry = caseResults.get(event.id)!;
@@ -121,17 +134,13 @@ export async function runCases(caseIds: string[], json: boolean): Promise<RunOut
         } else if (event.event === 'skip') {
           entry.status = 'skipped';
           entry.durationMs = event.duration;
+          entry.error = event.error ?? null;
         }
+        if (event.partial) entry.partial = true;
       }
 
       if (event.event === 'done' || event.event === 'stopped') {
         unsubscribe();
-        // Restore console
-        if (json) {
-          console.log = origLog;
-          console.error = origError;
-        }
-
         const cases = caseIds.map(id => caseResults.get(id)!);
         const passed = cases.filter(c => c.status === 'passed').length;
         const failed = cases.filter(c => c.status === 'failed').length;
@@ -139,7 +148,8 @@ export async function runCases(caseIds: string[], json: boolean): Promise<RunOut
         const totalDuration = Date.now() - startTime;
 
         const output: RunOutput = {
-          ok: failed === 0,
+          // A skip isn't a process failure, but it cannot count as a full pass.
+          ok: cases.length > 0 && passed === cases.length,
           exitCode: failed > 0 ? 1 : 0,
           summary: { passed, failed, skipped, total: cases.length, durationMs: totalDuration },
           cases,
@@ -152,10 +162,6 @@ export async function runCases(caseIds: string[], json: boolean): Promise<RunOut
 
     startRun(caseIds, registry).catch((err) => {
       unsubscribe();
-      if (json) {
-        console.log = origLog;
-        console.error = origError;
-      }
       resolve({
         ok: false,
         exitCode: 1,

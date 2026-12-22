@@ -21,7 +21,7 @@
 
 ### 2. 输出文件
 ```
-docs/testcases/api/
+docs/skills/apifox-testcase-generator/output/
 ├── 5.19.0-Borrow-Apifox-TestCases.json  ← 导入这个
 └── 5.19.0-Borrow-导入说明.md
 ```
@@ -49,7 +49,7 @@ docs/testcases/api/
 ✅ **前置脚本** - 生成请求ID、依赖检查  
 ✅ **变量** - 网络、地址、金额等  
 ✅ **断言** - 状态码、响应时间、业务逻辑  
-✅ **边界测试** - 负数、零值、超大值
+✅ **边界测试** - 按 [§4](./SKILL.md) 区分缺参、空值和相邻阈值，按接口契约核对错误字段与原因。
 
 ---
 

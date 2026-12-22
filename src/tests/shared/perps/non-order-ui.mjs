@@ -1,3 +1,4 @@
+import {snapshotSelectorPreferences,restoreSelectorPreferences} from './selector-preferences.mjs';
 import { decoratePerpsCases } from './execution-evidence.mjs';
 // Non-order CDP cases. No Buy/Sell/submit/sign/cancel-order handler is called.
 // Source: docs/qa/rules/perps-rules.md and the confirmed manual Perps cases.
@@ -773,7 +774,7 @@ export function createNonOrderTests({
     name: `Perps-非下单-${name}`,
     fn: async (page) => {
       const t = createStepTracker(`${prefix}-${id}`);
-      let before;
+      let before,selectorBefore;
       const ready = await safeStep(
         page,
         t,
@@ -786,6 +787,7 @@ export function createNonOrderTests({
           if (["013", "014"].includes(id))
             await locator(page, "perps.position.tab").click();
           before = await snapshot(page);
+          if(platform==='desktop')selectorBefore=await snapshotSelectorPreferences(page);
           if (before.checkboxes.some((c) => c.state === "unknown"))
             throw Error(
               "Unknown checkbox state; refusing unsafe form mutation",
@@ -816,13 +818,17 @@ export function createNonOrderTests({
       try {
         await safeStep(page, t, name, () => fn(page), screenshotDir);
       } finally {
-        await safeStep(
+        const restored=await safeStep(
           page,
           t,
           "恢复原交易对、模式、单位、开关和输入",
           () => restoreTransaction(page, before),
           screenshotDir,
         );
+        if(restored&&selectorBefore)await safeStep(page,t,'恢复原搜索分类与排序',async()=>{
+          await restoreSelectorPreferences(page,selectorBefore);
+          return '原分类和排序已独立读回一致';
+        },screenshotDir);
       }
       return t.result();
     },

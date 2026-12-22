@@ -4,6 +4,7 @@
 > App 版本：6.7.0
 > 日期：2026-10-29
 > 测试端：iOS / Android / Desktop / Extension / Web
+> 本轮维护：2026-12-11；补桌面端浏览器登录完成页的生产/测试域名回归，既有账号规则沿用。
 
 ---
 
@@ -45,7 +46,7 @@ OneKey ID 是 Prime 会员能力的账号基础。新用户通过 Google / Apple
 | 邮箱 OTP 入口 | 邮箱 OTP 登录入口默认折叠，不直接展示 |
 | CAPTCHA | 展开邮箱 OTP 登录后，完成 CAPTCHA 人机验证才发送 OTP；加载失败或长时间未完成需显示错误，移动端额外提供网络诊断按钮 |
 | 已注册邮箱绑定 | 已注册 OneKey ID 的邮箱使用相同邮箱 Google / Apple 登录时，自动绑定到原 OneKey ID |
-| 未绑定邮箱 | 未绑定的邮箱通过 OTP 登录后，可选择 Google 或 Apple 登录方式完成绑定 |
+| 未绑定 Google / Apple 的已有账户 | 已有 OneKey ID 可通过邮箱 OTP 登录，再选择 Google 或 Apple 完成绑定；未注册邮箱不可通过 OTP 创建账户 |
 | 多端登录 | 同一邮箱在不同端登录当前不限制 |
 | 重复登录 | 退出后支持重复接收验证码并重新登录 |
 | 成功后状态 | 登录成功后进入 OneKey ID 体系并承载后续 Prime 状态 |
@@ -59,6 +60,31 @@ OneKey ID 是 Prime 会员能力的账号基础。新用户通过 Google / Apple
 | 删除或主动退出 | 删除 Keyless Wallet，或主动退出 OneKey ID 时，关联的另一方同步退出/删除 |
 | 被动退出 | OneKey ID 被其他设备移除等被动退出时，不删除本地 Keyless Wallet |
 
+### 2.6 浏览器登录完成页与环境域名
+
+来源：[Slack 登录反馈](https://onekeygroup.slack.com/archives/C01SZCKLJ0P/p1796980015682209)。2026-12-11 讨论确认 macOS 正式客户端 Google 登录结束后进入 `login.onekeytest.com`，生产和测试环境均使用了写死的测试完成页；启用 Phantom 可复现风险拦截。该记录为已报告问题，不代表本轮已完成修复或实机回归。
+
+2026-12-11 用户确认修复后的完成页：
+
+| 环境 | 浏览器登录完成页 |
+| --- | --- |
+| 生产 | https://login.onekey.so/ |
+| 测试 | https://login.onekeytest.com/ |
+
+1. 仅对实际打开浏览器登录完成页的流程核对该表，重点回归 Desktop 的 Google / Apple 登录；认证后回到发起登录的客户端，登录账号与本次选择一致。
+2. 按 HTTPS 与完整主机名核对，生产不得误跳到测试完成页，测试按测试域名展示；动态查询参数不作为固定验收值。
+3. Google / Apple 自有认证页、OneKey 认证中转、CAPTCHA 和登录完成页是不同阶段，不能要求它们全部使用完成页域名。其他端使用原生 SDK、弹窗或自身回调时，保留各端原流程。
+4. Chrome 启用 Phantom 时仍走生产完成页，不依赖停用扩展或忽略风险提示完成登录；本项检查误用测试域名导致的拦截，不保证第三方扩展的全部域名评级。
+5. 退出后重登、关闭重开客户端及生产/测试环境先后切换，完成页均匹配本次环境，不沿用上一环境地址。取消未完成登录不能显示已登录，可重新发起并按当前环境完成。
+
+实现参考：本机 App 快照 `69a579bad8` 的 `packages/shared/src/consts/authConsts.ts` 中 `DESKTOP_BROWSER_COMPLETION_URL` 仍为测试地址，供 `apps/desktop/app/service/oauthLocalServer/oauthLocalServer.ts` 的 OAuth 完成回跳使用；不把该写死行为写成预期，也未将本地快照当作最新 x。既有 `oneKeyIdAuth.ts` 负责选择认证环境；验证码与认证中转域名不代替上述完成页验收。
+
+### 2.7 现行用例正文
+
+1. 按用户要求重整整份登录用例，将注册登录、邮箱格式及长度、CAPTCHA/验证码、Keyless 关联、多端与浏览器回跳放在同一份现行文档中，等价参数合并。
+2. 正文只交付当前前置条件与可执行用例；不展示旧版附录、追溯说明或旧规则对照，不将已失效的邮箱验证码注册口径放回正文。
+3. 多端登录与 Prime 生效设备资格分开验证，不因 OneKey ID 可同时登录而要求所有客户端显示相同的设备权益状态。
+
 ---
 
 ## 3. 业务规则
@@ -69,7 +95,7 @@ OneKey ID 是 Prime 会员能力的账号基础。新用户通过 Google / Apple
 | 登录方式 | Google / Apple 支持登录和新账户注册；邮箱 OTP 仅支持已有账户登录 |
 | 邮箱 OTP 入口 | 邮箱 OTP 默认折叠；发送 OTP 前必须完成 CAPTCHA |
 | CAPTCHA 异常 | CAPTCHA 加载失败或超时显示错误；移动端提供网络诊断入口 |
-| 账号绑定 | 已注册邮箱使用同邮箱 Google / Apple 登录时自动绑定原账号；未绑定邮箱 OTP 登录后可选择 Google / Apple 绑定 |
+| 账号绑定 | 已注册邮箱使用同邮箱 Google / Apple 登录时自动绑定原账号；未绑定 Google / Apple 的已有 OneKey ID 可通过邮箱 OTP 登录后绑定，不允许通过 OTP 注册新账户 |
 | 邮箱格式校验 | 错误邮箱格式不得进入验证码流程 |
 | 长度限制 | 邮箱长度需在 6 至 74 字符范围内 |
 | 中文域名 | 中文域名属于有效邮箱类型 |
@@ -78,6 +104,7 @@ OneKey ID 是 Prime 会员能力的账号基础。新用户通过 Google / Apple
 | 多端策略 | 同一邮箱多端登录当前不做限制 |
 | 重复进入 | 退出后可重复执行登录流程 |
 | Keyless 关联 | Keyless 先登录自动带出关联 OneKey ID；OneKey ID 主动退出/删除与 Keyless 成对处理，被动退出保留 Keyless |
+| 浏览器完成页 | 实际使用该完成页的流程按当前环境进入生产 login.onekey.so / 测试 login.onekeytest.com，均使用 HTTPS；回到本次发起的客户端，不把中转或 CAPTCHA 域名当成完成页 |
 
 ---
 
@@ -96,7 +123,7 @@ OneKey ID 是 Prime 会员能力的账号基础。新用户通过 Google / Apple
 | 点击继续后直接发送 OTP | 完成 CAPTCHA 后才发送 OTP；加载失败或超时显示错误，移动端提供网络诊断 |
 | 仅邮箱登录流程 | 增加 Google / Apple 登录、同邮箱账号绑定和 Keyless 关联边界 |
 
-> 本轮只更新需求和规则，`OK-25005.doc` 对应手动用例暂不改写；后续生成用例时以本节新口径为准。
+> 历史 `OK-25005.doc` 仅保留作基线；现行手动用例为 `docs/qa/testcases/cases/prime/2026-10-30_Prime-OneKeyID注册登录.md`。2026-12-11 在现行用例补域名回归，不恢复旧 OTP 注册口径。
 
 ---
 
@@ -105,11 +132,19 @@ OneKey ID 是 Prime 会员能力的账号基础。新用户通过 Google / Apple
 - 规则文档：`docs/qa/rules/prime-rules.md` 第 4.6 节
 - 下游能力：Prime 会员权益、OneKey Cloud、OneKey ID 个人资料
 
+### 三线影响与同步边界
+
+1. 本轮只维护手动用例、需求和规则，不执行真实登录、CAPTCHA 或实机回归；未修改应用代码。已报告的写死完成页问题按修复后预期验收。
+2. 环境与完成页地址选择可下沉到公共配置/认证测试；当前没有本批浏览器完成页的已核实 API / UI 自动化覆盖，不新增脚本或修改执行配置。
+3. 用户已授权同步同主题 Test OK-25005（ID 35882，原标题「OneKey ID 注册/登录」）。2026-12-11 通过已授权 Jira MCP 更新 description，正文仅保留前置条件与 22 条现行用例，不附加旧版说明；原始及渲染正文逐块、逐格、编号和换行均与源文件一致，6 处主动加粗均保留草绿色 #36B37E。原题和空附件清单不变，已记录共享映射；未修改 Xray Steps，目录归属未验证。
+
 ---
 
 ## 6. 变更记录
 
 | 日期 | 版本 | 变更内容 |
 |------|------|---------|
+| 2026-12-11 | — | 按 Slack 反馈及用户确认补生产/测试浏览器登录完成页、Phantom 场景、重登与环境切换；保留原登录注册及 Keyless 覆盖 |
+| 2026-12-11 | — | 按用户要求重整 22 条现行用例，补邮箱边界、合并 CAPTCHA 异常，区分多端登录与 Prime 设备资格；review 后同步 OK-25005 并核对表格、真实换行及草绿色加粗，保留原题、不显示旧版附录 |
 | 2026-10-29 | v1.1 | 根据「OnekeyID登陆:注册.txt」和 OK-25005 更新 Google/Apple 登录注册、邮箱 OTP 仅登录、CAPTCHA、账号绑定及 Keyless 关联规则 |
 | 2026-03-20 | v1.0 | 基于 `docs/qa/rules/prime-rules.md` 反向生成 OneKey ID 注册登录需求 |

@@ -1,3 +1,4 @@
+import {selectionIconSelector} from './selection-icons.mjs';
 import { decoratePerpsCases } from './execution-evidence.mjs';
 import { assertFavoriteValues } from './favorite-quote-assertions.mjs';
 import { snapshotSelectorPreferences, restoreSelectorPreferences } from './selector-preferences.mjs';
@@ -40,7 +41,7 @@ export const DEFAULT_TOKENS = ['BTCUSDC', 'ETHUSDC', 'BNBUSDC', 'SOLUSDC', 'HYPE
  * @param {(page: import('playwright-core').Page) => Promise<void>} opts.goToPerps
  * @returns {{ testCases: Array, setup: (page) => Promise<void> }}
  */
-export function createFavoritesTests({ prefix, namePrefix = '', goToPerps }) {
+export function createFavoritesTests({ prefix, namePrefix = '', goToPerps, validateResults }) {
 
   // ── Helpers (all element-based, no coordinates) ───────────
 
@@ -166,7 +167,7 @@ export function createFavoritesTests({ prefix, namePrefix = '', goToPerps }) {
   }
 
   async function getRecommendationTokenState(page, token) {
-    return page.evaluate((tok) => {
+    return page.evaluate(({tok,selectedSelector}) => {
       const wanted = String(tok || '').toUpperCase();
       const wantedLabel = wanted.endsWith('USDC') ? wanted : `${wanted}USDC`;
       const pops = document.querySelectorAll('[data-testid="TMPopover-ScrollView"]');
@@ -185,10 +186,7 @@ export function createFavoritesTests({ prefix, namePrefix = '', goToPerps }) {
         if (t !== `${wantedLabel}PERPS` || r.width < 120 || r.height < 35 || r.height > 110) continue;
         const area = r.width * r.height;
         if (!best || area > best.area) {
-          const selected = !![...el.querySelectorAll('svg')].find((svg) => {
-            const sr = svg.getBoundingClientRect();
-            return sr.width > 0 && sr.width <= 16 && sr.height > 0 && sr.height <= 16;
-          });
+          const selected = !!el.querySelector(selectedSelector);
           best = {
             area,
             selected,
@@ -198,7 +196,7 @@ export function createFavoritesTests({ prefix, namePrefix = '', goToPerps }) {
       }
       if (!best) return { found: false, selected: false, pos: null, available };
       return { found: true, selected: best.selected, pos: best.pos, available };
-    }, token);
+    }, {tok:token,selectedSelector:selectionIconSelector});
   }
 
   async function setRecommendationTokenSelected(page, token, desiredSelected) {
@@ -389,15 +387,29 @@ export function createFavoritesTests({ prefix, namePrefix = '', goToPerps }) {
 
     console.log('  Step 4: Fuzzy search "SU"');
     await clickText(page, '永续合约');
+    if(validateResults) await clickPairTab(page,'全部');
 
     await searchAsset(page, 'SU');
 
-    const fuzzyTokens = await pollForm(() => getFavoritesListTokens(page), rows=>rows.length>1 && rows.every(t=>t.toUpperCase().includes('SU')), 'Fuzzy SU results');
-    t.add('模糊搜索返回多个结果', fuzzyTokens.length > 1 ? 'passed' : 'failed',
-      `found: ${fuzzyTokens.join(', ')}`);
+    await checkFuzzySearch(page,t,'SU');
 
     await dismissPopover(page);
     return t.result();
+  }
+
+  async function checkFuzzySearch(page,t,query) {
+    if(validateResults) {
+      try {
+        const evidence=await validateResults(page,{primary:'永续合约',secondary:'全部',query});
+        t.add('模糊搜索完整结果集与别名独立对账',evidence.count>1?'passed':'failed',JSON.stringify(evidence));
+      } catch(error) {
+        if(error.code!=='PERPS_SAMPLE_UNAVAILABLE')throw error;
+        t.add('模糊搜索独立数据前置','skipped',error.message);
+      }
+      return;
+    }
+    const tokens=await pollForm(()=>getFavoritesListTokens(page),rows=>rows.length>1&&rows.every(token=>token.toUpperCase().includes(query)),'Fuzzy search results');
+    t.add('模糊搜索返回多个结果',tokens.length>1?'passed':'failed',`found: ${tokens.join(', ')}`);
   }
 
   async function ensureFavoriteFixture(page) {

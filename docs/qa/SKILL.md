@@ -111,52 +111,12 @@ docs/qa/
 
 ### 规则文档组织原则
 
-1. **核心规则**：`docs/qa/qa-rules.md`
-   - 用例生成通用规则
-   - 模块垂直深度映射
-   - 输出格式要求
-
-2. **模块专项规则**：`docs/qa/rules/` 目录
-   - 按模块拆分专项规则文档
-   - 例如：`transfer-chain-rules.md`（转账链规则）
-
-3. **需求文档**：`docs/qa/requirements/` 目录
-   - 具体功能需求文档
-   - 包含业务规则和测试要点
-
-### 规则更新流程
-
-当引入新需求/新规则时：
-1. **通用规则**：更新 `docs/qa/qa-rules.md`
-2. **模块专项规则**：更新或创建 `docs/qa/rules/<module>-rules.md`
-3. **需求文档**：新增或更新 `docs/qa/requirements/<topic>.md`
-4. **生成用例时**：自动引用相关规则文档
-
----
+按[反馈归并流程](rules/qa-workflow-rules.md#用户纠正自动沉淀机制强制)把同一业务的适用条件、处理规则和例外放在同一功能下。新增或变更需求按[总纲 §8](qa-rules.md#规则维护自动化流程必须执行)查重和维护。
 
 ## 📚 规则文档索引
 
-| 文档 | 用途 |
-| --- | --- |
-| `docs/qa/qa-rules.md` | 用例生成规则（唯一事实来源） |
-| `docs/qa/rules/transfer-chain-rules.md` | 转账链规则 |
-| `docs/qa/rules/<module>-rules.md` | 模块专项规则 |
-| `docs/qa/requirements/<topic>.md` | 需求文档 |
-
----
+[总纲 §10](qa-rules.md#模块规则文件索引)维护各模块、功能和专项文档的链接。使用 `node scripts/lookup-rules.mjs --module <模块> --topic <功能>` 查现行章节。
 
 ## 🏷️ 支持的业务模块
 
-| 模块 | 目录 | 包含功能 |
-|-----|------|---------|
-| 账户模型 | `account/` | 硬件/软件钱包、观察/外部账户、密钥派生 |
-| Wallet | `wallet/` | 转账、首页、Token、历史、NFT、法币、授权 |
-| Swap | `swap/` | 兑换、路由、滑点 |
-| Market | `market/` | 行情、价格、图表 |
-| Perps | `perps/` | 合约、保证金、强平、资金费率 |
-| Prime | `prime/` | Prime 功能 |
-| 返佣 | `referral/` | 返佣、推荐奖励 |
-| DeFi | `defi/` | Lending、LP、Stake、Earn |
-| Browser | `browser/` | DApp 授权、签名 |
-| 通用业务 | `utility/` | 设置、地址簿、通知 |
-| HW & App | `hardware/` | 硬件转账、设备管理 |
+按[总纲 §7.0](qa-rules.md#70-测试用例文件保存路径规范强制)确定保存目录，`node scripts/lookup-rules.mjs --list` 查看实际登记范围和别名。

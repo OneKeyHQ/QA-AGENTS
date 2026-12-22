@@ -59,8 +59,13 @@ export function createPerpsTokenSearchTests({
 
   async function verifyResults(page, t, scope) {
     if (!validateResults) return; // Other platforms inject their own oracle.
-    const evidence = await validateResults(page, scope);
-    t.add(`完整结果集 ${scope.primary}/${scope.secondary ?? '-'} ${JSON.stringify(scope.query)}`, 'passed', JSON.stringify(evidence));
+    try {
+      const evidence = await validateResults(page,scope);
+      t.add(`完整结果集 ${scope.primary}/${scope.secondary ?? '-'} ${JSON.stringify(scope.query)}`, 'passed', JSON.stringify(evidence));
+    } catch(error) {
+      if(error.code !== 'PERPS_SAMPLE_UNAVAILABLE') throw error;
+      t.add('完整结果集数据前置', 'skipped', error.message);
+    }
   }
 
   // ── Helpers (Web-flavored, work on both layouts) ─────────────
@@ -469,7 +474,7 @@ export function createPerpsTokenSearchTests({
         { id: `${prefix}-002`, name: `${namePrefix}Perps-搜索-永续合约/全部 中文比特/以太`, fn: testTwoLevel002 },
         { id: `${prefix}-003`, name: `${namePrefix}Perps-搜索-永续合约 子Tab遍历`, fn: testTwoLevel003 },
         { id: `${prefix}-004`, name: `${namePrefix}Perps-搜索-现货 BTC/HYPE`, fn: testTwoLevel004 },
-        ...createSelectorKeyboardTests(prefix, namePrefix),
+        ...createSelectorKeyboardTests(prefix, namePrefix,{validateResults}),
       ]
     : [
         { id: `${prefix}-001`, name: `${namePrefix}Perps-搜索-英文搜索与跨Tab联动`, fn: testFlat001 },
