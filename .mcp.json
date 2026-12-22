@@ -6,5 +6,8 @@
       "--cdp-endpoint",
       "http://127.0.0.1:9222"
     ]
+  },
+  "qa-auto-hardware": {
+    "url": "http://localhost:3847/mcp"
   }
 }
