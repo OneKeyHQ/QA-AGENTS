@@ -52,6 +52,7 @@ test('safe updates keep step assertions, dependency metadata, descriptions and e
   const result = f.run([back, close], '--apply', '--case-id', original.id, '--scenario-id', original.scenarioId,
     '--test-cases-file', f.file);
   assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /lookup-rules\.mjs --practice --module/);
   const [updated] = JSON.parse(f.read()).cases;
   for (const [i, step] of original.steps.entries()) {
     for (const [key, value] of Object.entries(step)) assert.deepEqual(updated.steps[i][key], value);

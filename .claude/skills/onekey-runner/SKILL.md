@@ -16,6 +16,39 @@ user-invocable: true
 
 ## 执行方式
 
+**AI 直接执行手工用例**。按手工稿直接执行时交回 onekey-ui-regression 直接模式，不启动下方 Runner、面板或钱包。清单工具仅校验记录。见 `docs/qa/rules/testing-practices.md` 与 `docs/qa/rules/code-review-and-ui-regression.md` B1。
+
+新增、修改与复核用例或脚本先查 `node scripts/lookup-rules.mjs --practice --module <模块>`，按 `docs/qa/rules/testing-practices.md` 选择检查与恢复路径。
+
+### 转账专项分流
+
+先按 `docs/qa/automation/多链转账生成式回归.md` 分流。设计、脚本维护与离线验证不启动钱包、CDP 或面板。受控入口始终离线，原转账编号不得交普通执行器代跑。
+
+仅明确授权、已确认安装包和本批账户时，Desktop EVM 与 Tron 基础输入使用独立 `test:transfer:preview` 入口。此入口和 Cosmos 专用预览都跳过常规启动、重启、解锁、密码、授权、提交、签名与重试，到预览即取消。遇异常弹窗、身份不符或无法恢复即停。
+
+### Cosmos 转账试点专用入口
+
+按 `docs/qa/automation/Cosmos-生成式转账测试.md` 确认任务类型后只执行相应分支。以下入口均不调用下方通用执行前检查。
+
+- **离线脚本验证**。用 `pnpm test:cosmos:offline` 检查章节断言、模拟页面和路由。只要求离线时，禁止连接钱包或在失败后改跑实机。
+- **受控或重放**。在仓库根目录用 `pnpm test:cosmos:controlled` 或加 `--replay <本地受控报告.json>`。不启动钱包、CDP、Dashboard 或 UI 注册表。保留运行编号、首败、缩减和重放结果。
+- **Desktop 预览**。用户明确要求且已确认安装包与本批测试账户后，在 Dashboard「Cosmos 仅预览」选择章节或生成式测试，也可运行 `pnpm run-case <ID>`，例如 `pnpm run-case COSMOS-PREVIEW-003`。保留 `COSMOS-PBT-001` Akash 金额属性和 `COSMOS-MBT-001` Akash 状态模型，两组可合选。
+- 七项均走独立预览，默认全选排除，不得与普通用例混跑或按目录执行。只接受已解锁的指定 Desktop，到预览即取消。禁止自动解锁、输入密码、交易确认、签名和广播。发现身份不符、未知弹窗或恢复失败立即停止。
+
+五个评审稿章节按原文行号选择。
+
+- `COSMOS-PREVIEW-001` 多网络转账参数（L27–37）
+- `COSMOS-PREVIEW-002` Akash 金额与操作顺序（L45–48）
+- `COSMOS-PREVIEW-003` Osmosis 代币与网络费（L56–58）
+- `COSMOS-PREVIEW-004` 备注与金额拦截及恢复（L66–71）
+- `COSMOS-PREVIEW-005` Akash 耗时与重复进入（L77–78）
+
+评审稿共 26 行、61 个预期分项。按当前网络和预置条件逐行核对 `rowResults`。L57–58 需外部预置同账户 OSMO 临界余额快照和独立费用报价，缺条件标受阻，不充值或换账户补测。脚本映射和离线结果不能计作实机通过。
+
+生成行、必要证据与环境条件以 `docs/qa/automation/Cosmos-生成式转账测试.md` 为准。固定步骤、生成完成数和首页恢复逐行核验，部分执行不算整章通过。
+
+预览检查本批 JSON 中所选 ID、`ok`、步骤和受阻原因。章节通过还要求行号与原文顺序一一对应，每行 `status=passed`、`complete=true`、`detail` 有有效证据且 `missing` 为空。没有执行有效断言、`partial` 或仅退出码为 0 均不足以判通过。
+
 ### 方式 1: Dashboard API（推荐）
 
 面板准备按 [QATest 的面板步骤](../onekey-qatest/SKILL.md#打开面板) 执行。仅预览面板到此停止。

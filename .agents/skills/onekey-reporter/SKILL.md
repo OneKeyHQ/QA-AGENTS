@@ -16,6 +16,28 @@ user-invocable: true
 
 ## Phase 1: 收集结果
 
+**AI 直接执行手工用例**。直接模式按 B5 单列 L1 原行及原预期、L2 扩展、L3 现场发现，列实测、首错、受阻、未执行及复位。仅看本批证据，不读取其他批次或增加脚本覆盖；离线报告只写计划与检查结果。见 `docs/qa/rules/testing-practices.md` 与 `docs/qa/rules/code-review-and-ui-regression.md` B1。
+
+按 `docs/qa/rules/testing-practices.md` 区分离线、组件与实机证据。独立预览单列固定步骤、生成路径、首错与恢复结果，不能与离线专项重复计数。
+
+### 多链转账生成式回归（仅离线）
+
+按 [多链转账生成式回归说明](../../../docs/qa/automation/多链转账生成式回归.md) 单列固定样本、生成路径、有效执行、受阻和故障注入结果。区分原辅助函数、内存表单与模拟 DOM 的证据，注明「钱包实机未执行」，不合入正式回归通过率。
+
+`--fields` 的收款地址、Cosmos Memo 与 Polygon 进阶输入结果独立于金额试点及 Cosmos 章节。区分旧流程未执行的场景和已执行但漏检的场景。
+
+单列 `--max` 的 9 条用例与实际执行的生成路径数。JUNO 离线结果不计入 Cosmos 第 5 条（L31）的章节通过率。
+
+单列 `--fixed` 的 7 条定额用例，区分实际预览和按预期拦截。EVM-012 的固定零值与纠正路径计作同一来源。L32、L34–36 的离线结果与 Cosmos 原章节分开统计。
+
+单列 `--fees` 的 3 条离线用例，区分 BNB Chain 免 Gas 和 Tron 资源抵扣。注明账户额度、日期与资源快照均为合成数据，不能据此认定真实免费、实际扣费或广播成功。
+
+### Cosmos 转账试点
+
+按 `docs/qa/automation/Cosmos-生成式转账测试.md` 只读本轮指定的受控报告或预览结果。分别列出生成数、有效操作序列、固定路径命中、故障检出与重放、受阻项、耗时。标明实机、产品组件和夹具各自证据。首败与复跑分列，用运行编号区分同日批次。不可把生成数、故障注入或部分执行计入正式通过率。只跑离线时明确写「实机未执行」。
+
+### 常规用例
+
 按 [Result File Format](../../../.claude/CLAUDE.md#result-file-format) 核对本批脚本结果。历史记录仅用于趋势分析，不能填补本批缺失结果。
 
 ## Phase 2: 生成汇总报告
@@ -43,7 +65,7 @@ user-invocable: true
 | SEARCH-001 | 英文搜索 | PASS | 0:12 | — |
 | SEARCH-002 | 中文搜索 | FAIL | 0:08 | selector_stale: .token-item not found |
 | SEARCH-003 | 版块遍历 | SKIP | — | 前置条件不满足 |
-| COSMOS-001 | 质押流程 | PASS | 0:45 | — |
+| COSMOS-001 | Akash 转账 0.001 AKT | PASS | 0:45 | — |
 
 ## 失败分析
 
@@ -80,7 +102,7 @@ user-invocable: true
 mkdir -p shared/reports
 ```
 
-文件命名：`report-<YYYY-MM-DD>.md`（同一天多次运行覆盖）
+常规报告沿用 `report-<YYYY-MM-DD>.md`。Cosmos 试点批次附运行编号，保留首败与复跑记录。
 
 ## 格式规则
 

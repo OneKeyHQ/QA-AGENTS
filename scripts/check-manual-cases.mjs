@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 // 只检查 §7.3 业务表格的结构。需求适用性、数据和业务断言按 §4.1 另行复核。
 import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 
 const header = ['优先级', '场景', '操作步骤', '预期结果'];
 const mappingHeader = ['自动化 ID', '优先级', '场景', '自动化断言'];
 const priority = /^(?:❗️❗️P0❗️❗️|P1|P2)$/u;
+const separator = /^:?-+:?$/;
 
 function cells(line) {
   // An odd number of backslashes escapes a pipe in a Markdown table.
@@ -20,21 +22,24 @@ function cells(line) {
   return parts.map(part => part.trim());
 }
 
-function check(text, file) {
+function check(text, { file, section, cases }) {
   let rows = 0;
   let mappingRows = 0;
   let declaredMapping = false;
   let assertions = 0;
   let fence;
   let table;
+  let sectionDepth = 0;
+  let foundSection = false;
   let errors = 0;
   function issue(line, message) {
     // Don't print user-entered values or credentials in validation logs.
+    if (cases) throw new Error(`第 ${line} 行 ${message}`);
     console.error(`${file}:${line} ${message}`);
     errors++;
   }
   function finish() {
-    if (table && !table.rows) issue(table.line, table.mapping ? '自动化映射缺少条目' : '业务表缺少用例行');
+    if (table?.rows === 0) issue(table.line, table.mapping ? '自动化映射缺少条目' : '业务表缺少用例行');
     table = undefined;
   }
   const lines = text.split(/\r?\n/);
@@ -52,19 +57,39 @@ function check(text, file) {
       continue;
     }
     if (/^>\s*文档性质[：:].*自动化覆盖映射/.test(line)) declaredMapping = true;
+    if (section) {
+      const heading = raw.match(/^ {0,3}(#{1,6})(?=[ \t]|$)(.*)$/);
+      if (heading) {
+        finish();
+        const depth = heading[1].length;
+        const title = heading[2].replace(/[ \t]+#+[ \t]*$/, '').trim();
+        if (title === section) {
+          if (foundSection) issue(n, '指定章节标题重复');
+          foundSection = true;
+          sectionDepth = depth;
+        } else if (depth <= sectionDepth) sectionDepth = 0;
+        continue;
+      }
+      if (!sectionDepth) continue;
+    }
     if (!line.includes('|')) {
       finish();
       continue;
     }
+    if (table?.ignore) continue;
     const values = cells(line);
     if (!table) {
       const isBusiness = header.filter(h => values.includes(h)).length >= 2;
-      if (!isBusiness) {
-        if (priority.test(values[0])) issue(n, '用例行前缺少四列表头');
-        continue;
-      }
       const mapping = declaredMapping && values.length === mappingHeader.length &&
         mappingHeader.every((h, i) => h === values[i]);
+      if (!isBusiness || (cases && mapping)) {
+        if (priority.test(values[0])) issue(n, '用例行前缺少四列表头');
+        // A separate data table can itself contain priority labels such as P1.
+        if (cases && lines[index + 1]?.includes('|') && cells(lines[index + 1]).every(v => separator.test(v))) {
+          table = { ignore: true };
+        }
+        continue;
+      }
       if (!mapping && (values.length !== 4 || header.some((h, i) => h !== values[i]))) {
         issue(n, '业务表头须为优先级、场景、操作步骤、预期结果');
       }
@@ -72,7 +97,7 @@ function check(text, file) {
       continue;
     }
     if (n === table.line + 1) {
-      if (values.length !== 4 || values.some(v => !/^:?-+:?$/.test(v))) issue(n, '表头后须有四列 Markdown 分隔行');
+      if (values.length !== 4 || values.some(v => !separator.test(v))) issue(n, '表头后须有四列 Markdown 分隔行');
       continue;
     }
     if (values.length !== 4 || values.some(v => !v)) {
@@ -94,27 +119,44 @@ function check(text, file) {
         const part = v.trim().match(/^(\d+)\.\s+(.+)$/);
         return !part || part[1] !== String(j + 1);
       })) issue(n, `${header[i]}多行内容须从 1 起连续编号且非空`);
-      if (i === 3) assertions += items.length;
+      if (i === 3) {
+        assertions += items.length;
+        cases?.push({
+          line: n, priority: values[0], scenario: values[1], steps: values[2],
+          expected: items.map(item => item.trim()), source: raw,
+        });
+      }
     }
     rows++;
   }
   finish();
+  if (section && !foundSection) issue(1, '指定章节标题不存在');
   if (!rows && !mappingRows) issue(1, '未检出有效业务表格');
+  if (cases) return;
   if (!errors && mappingRows) console.log(`${file} 自动化覆盖映射 ${mappingRows} 行，不计入手动用例`);
   if (!errors && rows) console.log(`${file} 结构检查通过，${rows} 行，预期分行 ${assertions} 项（不代表覆盖或执行通过）`);
   return errors;
 }
 
-const files = process.argv.slice(2);
-if (!files.length) {
-  console.error('用法：node scripts/check-manual-cases.mjs <文件.md> [...]，用 - 读取标准输入');
-  process.exitCode = 2;
+export function readManualCases(text, section = '') {
+  if (typeof section !== 'string') throw new TypeError('章节标题须为字符串');
+  const cases = [];
+  check(text, { section, cases });
+  return cases;
 }
-for (const file of files) {
-  try {
-    if (check(readFileSync(file === '-' ? 0 : file, 'utf8'), file)) process.exitCode ??= 1;
-  } catch (error) {
-    console.error(`${file} 无法读取或检查（${error.code ?? error.name}）`);
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const files = process.argv.slice(2);
+  if (!files.length) {
+    console.error('用法：node scripts/check-manual-cases.mjs <文件.md> [...]，用 - 读取标准输入');
     process.exitCode = 2;
+  }
+  for (const file of files) {
+    try {
+      if (check(readFileSync(file === '-' ? 0 : file, 'utf8'), { file })) process.exitCode ??= 1;
+    } catch (error) {
+      console.error(`${file} 无法读取或检查（${error.code ?? error.name}）`);
+      process.exitCode = 2;
+    }
   }
 }

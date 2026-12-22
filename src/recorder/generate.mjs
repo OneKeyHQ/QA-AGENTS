@@ -795,5 +795,5 @@ console.log('  Complete pipeline:');
 console.log('    1. node src/recorder/listen.mjs    # Record your clicks');
 console.log('    2. node src/recorder/review.mjs    # Review steps + screenshots');
 console.log('    3. node src/recorder/generate.mjs  # Generate semantic-aware compiled route');
-console.log('    4. Agent reviews generated.json → updates test_cases.json + ui-map/ui-semantic-map');
+console.log('    4. node scripts/lookup-rules.mjs --practice --module <module>  # Review expected results and recovery before accepting generated.json');
 console.log('');

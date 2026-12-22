@@ -8,9 +8,11 @@ user-invocable: true
 
 # QATest
 
+**AI 直接执行手工用例**。提到“开始执行用例”时，优先识别直接测试或离线演练，转 onekey-ui-regression 直接模式并结束此分支，不走下方连接或面板启动。明确要求面板仍按面板流程。见 `docs/qa/rules/testing-practices.md` 与 `docs/qa/rules/code-review-and-ui-regression.md` B1。
+
 ## 先确认任务范围
 
-- 离线验证和脚本维护到此停止，不启动服务或连接设备。
+- 离线验证和脚本维护到此停止，不启动服务或连接设备。转账专项按 `docs/qa/automation/多链转账生成式回归.md` 分流。
 - 仅打开面板时直接进入面板步骤，打开后停止。接口核验按 `onekey-api-tester` 处理。两者均跳过钱包、CDP 和 Appium。
 - 仅在获准实际执行 UI 用例时，按 `.claude/CLAUDE.md` 的「测试平台选择规则」确认本批目标，按 [QA Director 环境准备](../onekey-qa-director/SKILL.md#phase-1-环境准备) 核对前置。移动端走 Appium，跳过桌面 CDP。
 

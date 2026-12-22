@@ -14,6 +14,33 @@ user-invocable: true
 
 本文命令从当前 QA-AGENTS 仓库根目录执行。
 
+**AI 直接执行手工用例**。用户要求 AI 按手工稿直接测试或演练时，分流到 onekey-ui-regression 直接模式，先查授权范围、当前模块规则与历史风险，交 Designer 补缺、Review 查漏，跳过通用启动和面板流程。离线停在计划核对。见 `docs/qa/rules/testing-practices.md` 与 `docs/qa/rules/code-review-and-ui-regression.md` B1。
+
+新增、修改与复核用例或脚本先查 `node scripts/lookup-rules.mjs --practice --module <模块>`，按 `docs/qa/rules/testing-practices.md` 选择检查与恢复路径。
+
+## 转账专项分流
+
+先按 `docs/qa/automation/多链转账生成式回归.md` 分流。设计、脚本维护与离线验证不启动钱包、CDP 或面板。受控入口始终离线，原转账编号不得交普通执行器代跑。
+
+仅明确授权、已确认安装包和本批账户时，Desktop EVM 与 Tron 基础输入使用独立 `test:transfer:preview` 入口。此入口和 Cosmos 专用预览都跳过常规启动、重启、解锁、密码、授权、提交、签名与重试，到预览即取消。遇异常弹窗、身份不符或无法恢复即停。
+
+## Desktop Cosmos 转账试点
+
+按 `docs/qa/automation/Cosmos-生成式转账测试.md` **先分流，后准备环境**。优先服从「仅离线」「不连接钱包」「只到预览」等限制。普通转账回归不附加试点。
+
+- 仅设计用例交给 Test Designer。询问用法、核对覆盖或维护技能不启动执行。
+- 明确要求离线验证脚本时交给 Runner 走 `pnpm test:cosmos:offline`。受控生成或重放受控反例单独用 `pnpm test:cosmos:controlled`。两者均跳过下方 CDP、Dashboard、钱包前置和自动重启，失败也不切到实机。
+- 明确要求 Desktop 预览且已确认安装包与本批测试账户时，交 Runner 按 ID 走独立预览。可选下列章节，或选 `COSMOS-PBT-001` Akash 金额属性、`COSMOS-MBT-001` Akash 状态模型（两组可合选）。默认全选排除全部七项，不得与普通用例混跑。
+- 仅使用已解锁的 Desktop，到预览即取消。遇密码框或残留授权弹窗停止，不走通用解锁、重试或提交，不签名、不广播。
+
+评审稿分五章。按当前网络和预置条件选择 `COSMOS-PREVIEW-001` 多网络转账参数、`COSMOS-PREVIEW-002` Akash 金额与操作顺序、`COSMOS-PREVIEW-003` Osmosis 代币与网络费、`COSMOS-PREVIEW-004` 备注与金额拦截及恢复或 `COSMOS-PREVIEW-005` Akash 耗时与重复进入。
+
+26 行、61 个预期分项是评审稿范围。L57–58 需外部预置同账户 OSMO 临界余额快照和独立费用报价，缺条件标受阻，不充值或换账户补测。脚本映射和离线结果不能计作实机通过。
+
+生成行、必要证据与环境条件以 `docs/qa/automation/Cosmos-生成式转账测试.md` 为准。固定步骤、生成完成数和首页恢复逐行核验，部分执行不算整章通过。
+
+试点按专用流程返回本轮证据，交 QA Manager 与 Reporter 分层分析，不进入下方通用流程。
+
 ## 先路由任务，再准备环境
 
 快捷口令：`审查 <模块>` → `onekey-code-case-review`；`回归 <模块>` → `onekey-ui-regression`。Perps 默认参数及授权边界按两个技能的“简单口令”执行。用户仅询问用法或要求修改口令时不连接 App。

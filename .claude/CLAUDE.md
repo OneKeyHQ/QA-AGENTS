@@ -33,6 +33,26 @@ Codex 加载 `.agents/skills/onekey-test-designer/SKILL.md` 或 `.agents/skills/
 | Wallet 网络与账户 | [生产上架主网](docs/qa/requirements/Wallet-多网络账户查询.md#生产基准与环境差异)为准，测试未上架跳过 | 按完整目录逐轮过滤，未上架直接跳过，从批量和聚合移除。已确认下线名单优先，Monero 和 Nostr 整链跳过 | 仅 Cardano 账户详情的 `balance`、`balanceParsed` 可额外返回数字 `0`。仅代币列表及批量详情的 `price` 接受 `"--"` 表示暂无报价，保留原值，照常检查其他字段 |
 | 钱包 DeFi 持仓 | 按所选环境独立支持目录核对 | 按 [DeFi §10](docs/qa/rules/defi-rules.md#10-wallet-defi-持仓接口)逐链查询并按账户、地址分批，排除 B² | 奖励单价缺省按估值规则判断。DeFi 在 Wallet 之后独立执行，按服务继承 Earn 和 Wallet 暂停状态 |
 
+## 转账专项分流
+
+先按 `docs/qa/automation/多链转账生成式回归.md` 分流。设计、脚本维护与离线验证不启动钱包、CDP 或面板。受控入口始终离线，原转账编号不得交普通执行器代跑。
+
+仅明确授权、已确认安装包和本批账户时，Desktop EVM 与 Tron 基础输入使用独立 `test:transfer:preview` 入口。此入口和 Cosmos 专用预览都跳过常规启动、重启、解锁、密码、授权、提交、签名与重试，到预览即取消。遇异常弹窗、身份不符或无法恢复即停。
+
+## Desktop Cosmos 转账属性测试与模型测试
+
+仅按用户明确要求启用。先读 `docs/qa/automation/Cosmos-生成式转账测试.md`，再由项目内 QA Director 分流。设计用例不启动执行。受控验证和重放不连接钱包、不启动 CDP 或 Dashboard。普通回归不附加试点。
+
+Dashboard「Cosmos 仅预览」与 CLI 按 ID 走独立预览。可选下列章节，或选 `COSMOS-PBT-001` Akash 金额属性、`COSMOS-MBT-001` Akash 状态模型（两组可合选）。默认全选排除全部七项，不得与普通用例混跑或用旧转账用例代跑。
+
+评审稿分五章。按当前网络和预置条件选择 `COSMOS-PREVIEW-001` 多网络转账参数、`COSMOS-PREVIEW-002` Akash 金额与操作顺序、`COSMOS-PREVIEW-003` Osmosis 代币与网络费、`COSMOS-PREVIEW-004` 备注与金额拦截及恢复或 `COSMOS-PREVIEW-005` Akash 耗时与重复进入。
+
+26 行、61 个预期分项是评审稿范围。L57–58 需外部预置同账户 OSMO 临界余额快照和独立费用报价，缺条件标受阻，不充值或换账户补测。脚本映射和离线结果不能计作实机通过。
+
+生成行、必要证据与环境条件以 `docs/qa/automation/Cosmos-生成式转账测试.md` 为准。固定步骤、生成完成数和首页恢复逐行核验，部分执行不算整章通过。
+
+仅在已确认 Desktop 安装包和本批测试账户、钱包已解锁时运行，到预览即取消。试点禁用自动解锁、密码输入、交易确认、签名和广播。遇锁屏、授权弹窗或身份不符即停。
+
 ## PR 预览测试
 
 用户要求执行 `pr + 预览测试`（如 `PR #123 预览测试` 或 `<PR 链接> + 预览测试`）时，读取 `.agents/skills/onekey-pr-preview-qa/SKILL.md`；Claude 和 Cursor 分别使用同名 Skill 和 `.cursor/rules/onekey-pr-preview-qa.mdc`。使用消息中或当前对话明确指向的 PR，目标不明确时先请用户提供链接或编号。进入预览流程后可直接发送下一个 PR 链接。仅引用口令、询问用法或维护技能时，按本次请求处理。
@@ -68,7 +88,7 @@ Codex 加载 `.agents/skills/onekey-test-designer/SKILL.md` 或 `.agents/skills/
 
 ### OneKey CDP 自动化
 
-仅适用于已授权的常规 Desktop 实机执行或录制。离线、面板预览、接口核验与移动端均跳过。首次连接先按下方规则确认平台与本批目标。
+仅适用于已授权的常规 Desktop 实机执行或录制。离线、面板预览、接口核验、转账专项与移动端均跳过。首次连接先按下方规则确认平台与本批目标。
 
 1. 执行前检查配置的 CDP 端点，核对指定安装包、页面和就绪状态，已有正确实例则复用。
 2. 目标未启动时按 `"$ONEKEY_BIN" --remote-debugging-port=9222` 启动并验证就绪。禁止用 `open`、其他路径或第二实例。端口无响应不能证明实例不存在。
@@ -120,6 +140,7 @@ Codex 加载 `.agents/skills/onekey-test-designer/SKILL.md` 或 `.agents/skills/
 
 ### 密码输入处理规则（强制）
 - Web 冒烟与独立分析按 `docs/skills/specs/chrome-mcp.md` 执行。遇到登录、解锁、授权、签名或工具确认时暂停，跳过本节的自动输入和重试。
+- **转账独立预览例外**。本节自动输入与重试规则不适用于 `test:transfer:preview`、上述五个 `COSMOS-PREVIEW-*` 章节、`COSMOS-PBT-001` 和 `COSMOS-MBT-001`。发现任何密码框即停止，保留受阻证据。
 - **只要遇到任何密码输入位置，都必须主动用钱包密码解锁/确认**：包括启动锁屏页、页面残留 lock layer、签名/授权/交易确认 modal、网络选择器、创建地址流程、以及任意执行中出现的 password prompt。
 - 钱包密码读取优先级：`shared/runtime-config.json` 的 `walletPassword` > 环境变量 `WALLET_PASSWORD` > 默认 `1234567890-=`
 - 不能只在脚本开头解锁一次；每次关键点击、打开 modal、进入新流程前后，只要检测到可见 `password-input` / `欢迎回来` / `忘记密码？`，必须先填密码并提交。
@@ -541,6 +562,8 @@ node scripts/build-locator-map.mjs --check
 
 ### Phase 0 — 写脚本/用例前必读 knowledge + rules（强制 ⚠️ 不能跳过）
 
+新增、修改与复核用例或脚本先查 `node scripts/lookup-rules.mjs --practice --module <模块>`，按 `docs/qa/rules/testing-practices.md` 选择检查与恢复路径。
+
 生成、补充、修改或 Review 用例与脚本时，先在仓库根目录用 CLI 检索经验和产品规则。包含仅对话交付及复查指定旧用例。
 
 **① 执行坑知识（`shared/knowledge.json`，按 scenario）**：
@@ -633,7 +656,7 @@ node scripts/lookup-rules.mjs --keyword "Keyless Wallet,无私钥"
 
 **简单口令**：用户明确发起 `审查 <模块>` 时加载 `onekey-code-case-review`；发起 `回归 <模块>` 时加载 `onekey-ui-regression`，如 `审查 perps` / `回归 perps`，忽略模块大小写。Perps 代码审查默认 Desktop / 最新 x；UI 回归支持 `冒烟 <模块>`、`按改动回归 <模块>`、`完整回归 <模块>`。Perps 未指定平台的完整回归采用 Web 共用功能全量 + Desktop TF 差异／关键冒烟，默认直接 AI 交互，脚本维护仅在用户要求时进入；具体分工以 `docs/qa/automation/Perps-执行分组与账户前置.md` 为准。其他模块不套用 Perps 平台默认值。显式范围优先；回归仍须遵守首次平台选择、本批账户与副作用授权，真实交易 / 远端设置 / 资金操作另确认。询问用法、引用示例或修改入口时不启动流程。
 
-**两项独立 QA 流程**：`$onekey-code-case-review` 对比最新分支与用例、交付缺陷和待确认建议，不启动实机；`$onekey-ui-regression` 基于最新已确认用例补脚本、执行实机并维护。A 不自动触发 B；B 发现业务变化同样先提案等确认。详细步骤、报告格式和覆盖率口径见 `docs/qa/rules/code-review-and-ui-regression.md`。Codex / Claude / Cursor 入口按项目 skill 镜像维护。
+**两项独立 QA 流程**：`$onekey-code-case-review` 对比最新分支与用例、交付缺陷和待确认建议，不启动实机；`$onekey-ui-regression` 按最新已确认用例直接测试或按需维护脚本。A 不自动触发 B；B 发现业务变化同样先提案等确认。详细步骤、报告格式和覆盖率口径见 `docs/qa/rules/code-review-and-ui-regression.md`。Codex / Claude / Cursor 入口按项目 skill 镜像维护。
 
 ### 常规录制流程
 0. （上面 Phase 0 已做）也读 `shared/ui-semantic-map.json` + `shared/generated/app-monorepo-testid-index.json` 找已知定位
@@ -652,7 +675,9 @@ node scripts/lookup-rules.mjs --keyword "Keyless Wallet,无私钥"
 
 ## Quick Commands（触发指令 — 必须自动执行，不要反问）
 
-离线验证与脚本维护不启动面板、钱包或设备。仅查看面板和接口核验按「接口每日巡检」分流。下列常规实机步骤仅适用于本批已授权的目标。
+**AI 直接执行手工用例**。手工稿直接回归、冒烟或离线演练走 `onekey-ui-regression` 的[直接回归 B1](docs/qa/rules/code-review-and-ui-regression.md#b1-固定最新用例与执行模式)。先按[共享规范](docs/qa/rules/testing-practices.md#ai-直接执行手工用例)逐行补缺，再按授权操作并核对证据。明确只跑原文时不扩展。离线演练只核对清单，跳过下方连接、启动和面板流程。
+
+离线验证与脚本维护不启动面板、钱包或设备。仅查看面板和接口核验按「接口每日巡检」分流。转账专项按上方专用入口。下列常规实机步骤仅适用于本批已授权的目标。
 
 ### 0. `开始测试` / `开始冒烟` / `smoke test` / `测试这个流程`
 
@@ -1107,7 +1132,7 @@ pending → in_progress → completed | failed | blocked
 - 独立模块核对本次运行输出。仅对实际写文件的入口核对 `shared/results/<TEST-ID>.json` 的 `testId`、时间与步骤归属。应有证据缺失、陈旧或无法归属时单列缺口，不用旧文件补齐。
 - 按 `src/tests/helpers/components.mjs` 和 `execution-policy.mjs` 读取 `passed / failed / skipped`。整例通过须有有效步骤、全部适用断言通过且恢复成功。`partial`、空步骤、跳过或未执行不得计作整例通过。
 - 按实际结果保留耗时、步骤、首错、脱敏证据和恢复读回。报告中的 PASS / FAIL / SKIP 是展示标签。历史趋势与本批结果分开。
-- AI 直接执行按 `docs/qa/rules/code-review-and-ui-regression.md` B1。API 沿用自己的结果定义。
+- AI 直接执行按 `docs/qa/rules/code-review-and-ui-regression.md` B1。API、转账专项和受控回归沿用各自的结果定义。
 
 ## CLI Runner & Dashboard API
 

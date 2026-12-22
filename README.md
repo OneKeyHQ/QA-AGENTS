@@ -70,8 +70,10 @@ CDP_URL=http://127.0.0.1:9222
 按模块查资料时，默认排除已登记为历史的用例和空文件。仅追溯变更时加 `--include-history`。手动用例交付前先检查业务表，再按 [QA 总纲 §4.1](docs/qa/qa-rules.md) 复查适用性和反例。表格检查不判断业务覆盖率。
 
 ```bash
+node scripts/lookup-rules.mjs --practice --module transfer  # 测试方法、状态路径与已覆盖的离线样例
 node scripts/lookup-rules.mjs --module transfer --topic Stellar --headings
 node scripts/check-manual-cases.mjs docs/qa/testcases/cases/prime/2026-10-30_Prime-功能试用额度.md
+pnpm test:practices  # 各模块代表样例与生成、评审入口检查
 node --test scripts/qa/*.test.mjs
 ```
 

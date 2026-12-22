@@ -1,5 +1,7 @@
 # Playwright E2E 脚本生成器
 
+新增、修改与复核用例或脚本先查 `node scripts/lookup-rules.mjs --practice --module <模块>`，按 `docs/qa/rules/testing-practices.md` 选择检查与恢复路径。
+
 ## 输入与范围
 
 `e2e <文件>` 或 `@<文件> e2e` 读取指定 Checklist 或手工稿。路径、选择器顺序、超时和默认输出按[生成配置](config.json)。默认 P0，`--full` 包含全部优先级，`--no-perf` 关闭性能项，`--output <目录>` 指定输出位置。缺省文件名为 `e2e/tests/{模块名}-{功能名}.spec.ts`。仅对话交付时不写文件。生成不启动浏览器。
