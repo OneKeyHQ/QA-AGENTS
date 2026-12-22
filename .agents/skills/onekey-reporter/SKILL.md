@@ -12,28 +12,11 @@ user-invocable: true
 
 ## 工作目录
 
-`/Users/chole/onekey-agent-test/`
+本文命令从当前 QA-AGENTS 仓库根目录执行。
 
 ## Phase 1: 收集结果
 
-读取所有测试结果文件：
-
-```bash
-ls /Users/chole/onekey-agent-test/shared/results/*.json
-```
-
-每个结果文件结构：
-
-```json
-{
-  "testId": "SEARCH-001",
-  "status": "pass",
-  "duration": 12345,
-  "timestamp": "2026-03-18T10:30:00Z",
-  "error": null,
-  "screenshot": null
-}
-```
+按 [Result File Format](../../../.claude/CLAUDE.md#result-file-format) 核对本批脚本结果。历史记录仅用于趋势分析，不能填补本批缺失结果。
 
 ## Phase 2: 生成汇总报告
 
@@ -67,7 +50,7 @@ ls /Users/chole/onekey-agent-test/shared/results/*.json
 ### SEARCH-002 — 中文搜索
 - **根因**: selector_stale
 - **错误**: Element [data-testid='old-search'] not found
-- **建议**: 更新 ui-map.json 中 search-input 选择器
+- **建议** 交 Knowledge Builder 核对搜索框的定位源和执行层映射
 - **截图**: shared/results/search/SEARCH-002-fail.png
 ```
 
@@ -94,7 +77,7 @@ ls /Users/chole/onekey-agent-test/shared/results/*.json
 报告写入 `shared/reports/` 目录：
 
 ```bash
-mkdir -p /Users/chole/onekey-agent-test/shared/reports
+mkdir -p shared/reports
 ```
 
 文件命名：`report-<YYYY-MM-DD>.md`（同一天多次运行覆盖）
@@ -111,10 +94,9 @@ mkdir -p /Users/chole/onekey-agent-test/shared/reports
 - 修改测试结果文件（只读）
 - 修改测试代码
 - 执行测试（那是 Runner 的职责）
-- 删除历史报告（保留用于趋势分析）
+- 未经用户明确要求删除历史报告
 
 ## 关键路径
 
-- Results: `shared/results/<TEST-ID>.json`
 - Reports output: `shared/reports/report-<date>.md`
 - Diagnosis (只读): `shared/diagnosis.json`

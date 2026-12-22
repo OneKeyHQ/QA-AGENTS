@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { copyFileSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -50,4 +51,27 @@ test('the desktop template propagates failures, skips and fatal restoration to t
   assert.equal(summary.fatalRestore, true);
   assert.equal(summary.notRun, 1);
   assert.equal(nextRan, false);
+});
+
+test('Desktop CLI lists without importing and executes only the selected visible subtree', t => {
+  const root = mkdtempSync(join(tmpdir(), 'qa cli-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, 'helpers'));
+  for (const file of ['run.mjs', 'helpers/execution-policy.mjs']) {
+    copyFileSync(new URL('../../src/tests/' + file, import.meta.url), join(root, file));
+  }
+  for (const dir of ['desktop/a/nested', 'desktop/ab', 'desktop/a/.old', 'mobile', 'api']) {
+    mkdirSync(join(root, dir), { recursive: true });
+    writeFileSync(join(root, dir, 'x.test.mjs'),
+      `console.log('loaded ${dir}'); export async function run() { return { status: 'passed' }; }`);
+  }
+  const cli = (...args) => spawnSync(process.execPath, [join(root, 'run.mjs'), ...args], { encoding: 'utf8' });
+  const list = cli();
+  assert.equal(list.status, 0, list.stderr);
+  assert.doesNotMatch(list.stdout, /loaded /);
+  const names = list.stdout.split('\n').map(line => line.trim()).filter(line => /^(desktop|mobile|api)\//.test(line));
+  assert.deepEqual(names, ['desktop/a/nested/x', 'desktop/ab/x']);
+  const selected = cli('desktop/a');
+  assert.equal(selected.status, 0, selected.stderr);
+  assert.deepEqual(selected.stdout.match(/^loaded .+/gm), ['loaded desktop/a/nested']);
 });

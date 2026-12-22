@@ -34,8 +34,6 @@ superpowers/
 # 测试执行产物（截图、结果 JSON）
 shared/results/
 shared/reports/
-# 可复制 HTML 仅供本地交付；Markdown 源文件和 Jira 映射继续提交
-/docs/qa/testcases/copyable/
 docs/skills/smoke-test/reports/
 screenshots/
 videos/
@@ -69,7 +67,6 @@ __pycache__/
 !src/tests/shared/perps/tests/fixtures/qr-share-small.png
 
 # 可复制版本、审查报告及同步证据为临时产物，不提交或上传
-/docs/qa/testcases/copyable/
 **/copyable/
 *可复制版*
 *copyable*.html
