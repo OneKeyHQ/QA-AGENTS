@@ -7,6 +7,30 @@ description: Use when the user requests “冒烟 / 按改动回归 / 完整回�
 
 入口：`$onekey-ui-regression`；Claude / Cursor 可用 `/onekey-ui-regression`。自然语言提供模块、平台、用例文件和本次范围，例如“Perps，Desktop TF，只读与输入校验”。用户只要求离线补脚本时完成离线阶段，不连接设备。
 
+**AI 直接执行手工用例**。直接测试或离线演练默认按 B1 自动扩展。先用 direct.mjs init 固定原项，由 AI 补缺并 check。离线在此停止，不连接设备或启动面板。实机按 B3 确认授权后才操作，现场追加 L3，最后用 finish 核对并复核证据。专项停止点和显式只跑原文优先。见 `docs/qa/rules/testing-practices.md` 与 `docs/qa/rules/code-review-and-ui-regression.md` B1。
+
+新增、修改与复核用例或脚本先查 `node scripts/lookup-rules.mjs --practice --module <模块>`，按 `docs/qa/rules/testing-practices.md` 选择检查与恢复路径。
+
+## 转账专项分流
+
+先按 `docs/qa/automation/多链转账生成式回归.md` 分流。设计、脚本维护与离线验证不启动钱包、CDP 或面板。受控入口始终离线，原转账编号不得交普通执行器代跑。
+
+仅明确授权、已确认安装包和本批账户时，Desktop EVM 与 Tron 基础输入使用独立 `test:transfer:preview` 入口。此入口和 Cosmos 专用预览都跳过常规启动、重启、解锁、密码、授权、提交、签名与重试，到预览即取消。遇异常弹窗、身份不符或无法恢复即停。
+
+## Desktop Cosmos 转账试点
+
+用户明确要求 Cosmos 评审稿章节、属性测试、模型测试或受控重放时，先按 `docs/qa/automation/Cosmos-生成式转账测试.md` 分流。只要求离线时不连接钱包，不启动 CDP 或 Dashboard。受控报告独立统计。普通「回归 转账」沿用原流程。
+
+明确要求 Desktop 预览且已确认安装包与本批测试账户后，Runner 按 ID 使用 `src/tests/desktop/transfer/cosmos/preview.mjs`。可选下列章节，或选 `COSMOS-PBT-001` Akash 金额属性、`COSMOS-MBT-001` Akash 状态模型（两组可合选）。七项均走独立预览，默认全选排除，不得与普通用例混跑。
+
+评审稿分五章。按当前网络和预置条件选择 `COSMOS-PREVIEW-001` 多网络转账参数、`COSMOS-PREVIEW-002` Akash 金额与操作顺序、`COSMOS-PREVIEW-003` Osmosis 代币与网络费、`COSMOS-PREVIEW-004` 备注与金额拦截及恢复或 `COSMOS-PREVIEW-005` Akash 耗时与重复进入。
+
+26 行、61 个预期分项是评审稿范围。L57–58 需外部预置同账户 OSMO 临界余额快照和独立费用报价，缺条件标受阻，不充值或换账户补测。脚本映射和离线结果不能计作实机通过。
+
+生成行、必要证据与环境条件以 `docs/qa/automation/Cosmos-生成式转账测试.md` 为准。固定步骤、生成完成数和首页恢复逐行核验，部分执行不算整章通过。
+
+只到预览后取消，核对退出和恢复。遇锁屏、密码框、授权提示、残留交易或身份不符即停。禁止自动解锁、强制点击、调用普通提交脚本、签名和广播。看不到待签金额或无法控制回调顺序时明确标注证据限制。
+
 ## 简单口令
 
 支持 **`冒烟 <模块>` / `按改动回归 <模块>` / `完整回归 <模块>`**，不需要写 `$`、`/` 或长名称；模块名不区分大小写。`回归 <模块>` 默认完整回归本批已确认范围。Perps 未指定平台时，按[执行分工](../../../docs/qa/automation/Perps-执行分组与账户前置.md)安排 Web 共用功能全量与 Desktop TF 差异／关键冒烟；真实订单、授权和资金操作另分批。显式指定平台时只测该平台的完整适用范围，不缩成差异项。其他模块不自动套用 Perps 的平台分工。只要求离线则不连接设备。

@@ -10,6 +10,7 @@ import {
   unlockWalletIfNeeded, ensurePrimarySoftwareWallet,
 } from '../../../helpers/index.mjs';
 import { createCosmosTransferTests } from '../../../shared/transfer/cosmos/transfer.mjs';
+import { preparePreviewCheck, selectVerifiedRecipient } from './preview-guard.mjs';
 
 const SCREENSHOT_DIR = resolve(RESULTS_DIR, 'cosmos-screenshots');
 mkdirSync(SCREENSHOT_DIR, { recursive: true });
@@ -27,6 +28,8 @@ export const displayName = 'Cosmos 转账';
 
 const { testCases, setup } = createCosmosTransferTests({
   prefix: 'COSMOS',
+  preparePreviewCheck,
+  selectVerifiedRecipient,
   namePrefix: '',
   password: WALLET_PASSWORD,
   goToWallet,

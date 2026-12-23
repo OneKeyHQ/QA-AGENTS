@@ -6,26 +6,28 @@
 //   node src/tests/run.mjs desktop/settings                  # run all tests in a feature folder
 
 import { resolve, relative } from "node:path";
-import { glob } from "node:fs";
-import { promisify } from "node:util";
+import { readdir } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 import { runUntilRestoreFailure } from "./helpers/execution-policy.mjs";
 
-const globAsync = promisify(glob);
-const TESTS_DIR = import.meta.dirname;
-const PROJECT_ROOT = resolve(TESTS_DIR, "../..");
+const TESTS_DIR = fileURLToPath(new URL(".", import.meta.url));
 
 async function discoverTests() {
-  // Platform-first structure: only discover runnable desktop CDP tests here.
-  // Android scripts (Midscene/ADB) are executed via their own entrypoints.
-  const pattern = resolve(TESTS_DIR, "desktop/**/*.test.mjs");
-  const files = await globAsync(pattern);
-  return files
-    .map((f) => {
-      const rel = relative(TESTS_DIR, f);
-      const name = rel.replace(/\.test\.mjs$/, "");
-      return { name, path: f };
-    })
-    .sort((a, b) => a.name.localeCompare(b.name));
+  // Node 20 lacks fs.glob. Keep hidden drafts and non-Desktop suites out of the queue.
+  const tests = [];
+  async function visit(dir) {
+    for (const entry of await readdir(dir, { withFileTypes: true })) {
+      if (entry.name.startsWith(".")) continue;
+      const path = resolve(dir, entry.name);
+      if (entry.isDirectory()) await visit(path);
+      else if (entry.isFile() && entry.name.endsWith(".test.mjs")) {
+        const name = relative(TESTS_DIR, path).replace(/\.test\.mjs$/, "");
+        tests.push({ name, path });
+      }
+    }
+  }
+  await visit(resolve(TESTS_DIR, "desktop"));
+  return tests.sort((a, b) => a.name.localeCompare(b.name));
 }
 
 async function runTest(test) {

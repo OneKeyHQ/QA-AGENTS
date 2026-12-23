@@ -108,3 +108,38 @@ export async function resolveTransferDirection({ getBalance, minBalance }) {
   }
   return { sender: secondary, receiver: primary, flipped: true };
 }
+
+/**
+ * 读取硬件钱包与机械臂联动配置。
+ * 优先级：环境变量 QA_HW_* > shared/runtime-config.json 的 `hardware` 字段 > 默认值。
+ * 注意：runtime-config.json 已 gitignored，不会入库。
+ */
+export function loadHardwareConfig() {
+  const cfg = readConfig();
+  const hw = cfg?.hardware && typeof cfg.hardware === 'object' ? cfg.hardware : {};
+
+  const parseNum = (envVal, cfgVal, fallback) => {
+    const raw = envVal !== undefined && envVal !== '' ? envVal : cfgVal;
+    const n = Number(raw);
+    return Number.isFinite(n) ? n : fallback;
+  };
+
+  const viewX = parseNum(process.env.QA_HW_VIEW_X, hw.viewPos?.x, 260);
+  const viewY = parseNum(process.env.QA_HW_VIEW_Y, hw.viewPos?.y, 0);
+
+  return {
+    mcpUrl: process.env.QA_HW_MCP_URL || hw.mcpUrl || 'http://localhost:3847/mcp',
+    deviceModel: process.env.QA_HW_DEVICE || hw.deviceModel || 'neo',
+    pin: String(process.env.QA_HW_PIN || hw.pin || '1111'),
+    walletName: process.env.QA_HW_WALLET_NAME || hw.walletName || '',
+    accountName: process.env.QA_HW_ACCOUNT_NAME || hw.accountName || '',
+    recipientRole: process.env.QA_HW_RECIPIENT_ROLE || hw.recipientRole || 'vault',
+    recipientAddress: process.env.QA_HW_RECIPIENT_ADDRESS || hw.recipientAddress || '',
+    network: process.env.QA_HW_NETWORK || hw.network || 'BNB Chain',
+    token: process.env.QA_HW_TOKEN || hw.token || 'BNB',
+    amount: String(process.env.QA_HW_AMOUNT || hw.amount || '0.000001'),
+    armServerIp: process.env.QA_HW_SERVER_IP || hw.armServerIp || '',
+    armComPort: process.env.QA_HW_COM_PORT || hw.armComPort || '',
+    viewPos: { x: viewX, y: viewY },
+  };
+}

@@ -1085,16 +1085,16 @@
       "id": "K-136",
       "category": "process",
       "platform": "firmware",
-      "pattern": "OneKey Pro 2 固件 UI 模拟器：~/workspace/codex-workspace/firmware-pro2-sim，可在 macOS 渲染/截图固件真实 LVGL 页面",
-      "details": "用 firmware-pro2 真实 UI 源码（LVGL 9）在 host 渲染 480×800 RGB565 页面，固件仓库零改动（CMake FIRMWARE_DIR 只读引用 ../firmware-pro2 + lvgl submodule）。三种模式：①交互 `./build/onekey-sim`（默认 demo 总菜单，`--page <id>` 打开 21 个注册表页面之一，传不存在的 id 会列出全部）②无头自检 `--frames N` ③批量截图 `SDL_VIDEODRIVER=dummy ./build/onekey-sim --snapshot out`（21 页 PNG 输出到 out/）。必须在工程根目录运行（lv_conf 的 LV_FS_STDIO_PATH \".\" 把 A: 盘映射到 CWD），错误 CWD 不 crash 但字体/图片缺失降级渲染。构建：gen_fonts.sh → gen_placeholder_images.py → cmake -B build -G Ninja → ninja -C build。详见该仓库 README.md。",
+      "pattern": "OneKey Pro 2 固件 UI 模拟器的构建、LVGL 页面渲染与截图",
+      "details": "本仓库 simulators/pro2-sim/ 的面板为 604×1024，尺寸以 src/main.c 的 SIM_HRES、SIM_VRES 为准。按 simulators/README.md 准备固件及资源，在模拟器目录运行。交互用 --page <id>，无头自检用 --frames N，批量截图用 --snapshot <目录>。按本次 build/generated/page_list.inc 和实际输出核对页面及缺参项。不要沿用旧独立工程的尺寸和页数。",
       "confidence": 0.95
     },
     {
       "id": "K-137",
       "category": "quirk",
       "platform": "firmware",
-      "pattern": "firmware-pro2 的 UI 资产不在仓库里：运行时从设备 EMMC 的 A: 盘加载，PC 模拟需自行生成字体 bin + 占位 PNG",
-      "details": "固件源码引用 `A:/assets/font/font_montserrat_*.bin`（10 个字号：14/16/20/22/24/26/28/30/32/48，ui_font_manager.c 的 map）和 `A:/assets|res/**.png` 图片，这些文件运行时由 EMMC 提供，仓库中不存在。模拟器方案：①字体用 `npx lv_font_conv@1.5.3`（pin 版本防供应链风险）从 Montserrat TTF 生成 `--format bin --bpp 4 --range 0x20-0x7E`，格式与固件 ui_binfont_loader.c 一致；②图片用 Python 脚本扫固件 .c/.h 源码正则 `A:(/(?:assets|res)/[\\w./-]+?\\.png(?:\\.png)?)` 提取引用路径，逐个生成灰色半透明占位 PNG（文件名 `_NN` 后缀推断尺寸，默认 32×32），已存在文件 SKIP 不覆盖——拿到真机资产直接覆盖即可。注意固件源码存在 `.png.png` 双后缀引用和 `/res/`（非 /assets/）路径两种偶发形态，正则要兼容。",
+      "pattern": "Pro 2 模拟器的字体、图片或翻译缺失时核对固件资源与运行目录",
+      "details": "当前 CMake 将固件 utils/resource/output/ 下的资源装配到 simulators/pro2-sim/resroot/resource/。核对当前工作目录、资源链接、字体语言覆盖与固件版本，按 simulators/README.md 重新准备变更的资源并配置构建。旧版 Montserrat 占位字体和灰色 PNG 仅用于历史版本，不能作为现行视觉验收依据。",
       "confidence": 0.95
     },
     {
@@ -1102,7 +1102,7 @@
       "category": "quirk",
       "platform": "firmware",
       "pattern": "LVGL 固件 lv_conf.h 移植到 PC 模拟器的 host 化适配 checklist（firmware-pro2 实测 11 处）",
-      "details": "把嵌入式 LVGL 工程的 lv_conf.h 改为 host（macOS/SDL）可用，firmware-pro2 实测需改 11 处：①LV_COLOR_DEPTH 保持 16/RGB565（与真机一致才能复现渲染）②LV_USE_OS 改 LV_OS_PTHREAD ③开 LV_USE_SDL（窗口+输入）④开 LV_USE_FS_STDIO 且 LV_FS_STDIO_PATH \".\"（A: 盘映射 CWD，替代 EMMC/FATFS）⑤LV_MEM_ADR 置 0（用 malloc 堆，不用固定 SRAM 地址）⑥LV_ATTRIBUTE_FAST_MEM 等段属性宏置空（host 无 ITCM/DTCM 段）⑦关 LV_USE_FS_FATFS ⑧SDL include 路径用 `<SDL.h>`（CMake SDL2::SDL2 target 已把 include/SDL2 加进搜索路径，写 `<SDL2/SDL.h>` 反而找不到）⑨LV_DRAW_SW_ASM/ACCELERATED 置 0（关 NEON/汇编加速）⑩关 LV_USE_DRAW_DMA2D（STM32 硬件外设，host 走软件渲染）⑪固件 display.h 依赖改为直接定义 DISPLAY_BPP 2。通用规律：硬件外设宏（DMA2D/GPU/段属性/固定内存地址）全部关掉或置空，文件系统换 STDIO，OS 换 PTHREAD，颜色深度保持与真机一致。",
+      "details": "把嵌入式 LVGL 工程的 lv_conf.h 改为 host（macOS/SDL）可用，firmware-pro2 实测需改 11 处：①LV_COLOR_DEPTH 保持 16/RGB565（与真机一致才能复现渲染）②LV_USE_OS 改 LV_OS_PTHREAD ③开 LV_USE_SDL（窗口+输入）④开 LV_USE_FS_STDIO 且 LV_FS_STDIO_PATH \"resroot\"（资源准备见 K-137）⑤LV_MEM_ADR 置 0（用 malloc 堆，不用固定 SRAM 地址）⑥LV_ATTRIBUTE_FAST_MEM 等段属性宏置空（host 无 ITCM/DTCM 段）⑦关 LV_USE_FS_FATFS ⑧SDL include 路径用 `<SDL.h>`（CMake SDL2::SDL2 target 已把 include/SDL2 加进搜索路径，写 `<SDL2/SDL.h>` 反而找不到）⑨LV_DRAW_SW_ASM/ACCELERATED 置 0（关 NEON/汇编加速）⑩关 LV_USE_DRAW_DMA2D（STM32 硬件外设，host 走软件渲染）⑪固件 display.h 依赖改为直接定义 DISPLAY_BPP 2。通用规律：硬件外设宏（DMA2D/GPU/段属性/固定内存地址）全部关掉或置空，文件系统换 STDIO，OS 换 PTHREAD，颜色深度保持与真机一致。",
       "confidence": 0.9
     },
     {

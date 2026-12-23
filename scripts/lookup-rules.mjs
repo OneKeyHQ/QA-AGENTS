@@ -2,6 +2,7 @@
 // Lookup QA rules / requirements / testcases by module / topic / keyword.
 //
 // Usage:
+//   node scripts/lookup-rules.mjs --practice --module swap
 //   node scripts/lookup-rules.mjs --module wallet
 //   node scripts/lookup-rules.mjs --module wallet --topic 多地址
 //   node scripts/lookup-rules.mjs --topic Keyless
@@ -36,18 +37,19 @@ try {
   const flag = { type: 'boolean' };
   const { values, tokens } = parseArgs({ tokens: true, options: {
     module: text, kind: text, topic: text, keyword: text, excerpt: text,
-    list: flag, headings: flag, 'include-history': flag,
+    list: flag, headings: flag, practice: flag, 'include-history': flag,
   } });
   if (tokens.length !== Object.keys(values).length ||
       (values.kind && !['rules', 'requirements', 'testcases'].includes(values.kind.toLowerCase())) ||
       [values.module, values.kind, values.topic, values.keyword].some(v => v?.split(',').some(t => !t.trim())) ||
       (values.excerpt !== undefined && !/^[1-9]\d*$/.test(values.excerpt)) ||
+      (values.practice && Object.keys(values).some(k => !['practice','module'].includes(k))) ||
       (values.list && Object.keys(values).some(k => !['list', 'include-history'].includes(k)))) {
     throw new Error();
   }
   opts = values;
 } catch {
-  console.error('Invalid options. Use --list, or --module <name> [--kind rules|requirements|testcases] [--topic X] [--keyword Y] [--headings] [--include-history].');
+  console.error('Invalid options. Use --practice [--module <name>], --list, or --module <name> [--kind rules|requirements|testcases] [--topic X] [--keyword Y] [--headings] [--include-history].');
   process.exit(2);
 }
 
@@ -77,6 +79,22 @@ function resolveModule(name) {
   if (!name) return null;
   const lower = String(name).toLowerCase();
   return Object.hasOwn(MODULE_ALIASES, lower) ? MODULE_ALIASES[lower] : null;
+}
+
+// The Markdown table is the only module checklist, including settings and API.
+if (opts.practice) {
+  const input = opts.module?.trim().toLowerCase();
+  const topics = new Map([['borrow','defi'], ['earn','defi'], ['address-book','utility'], ['onboarding','account']]);
+  const key = resolveModule(input)?.dir ?? topics.get(input) ?? input;
+  const guide = readFileSync(join(RULES_DIR, 'testing-practices.md'), 'utf8');
+  const lines = guide.split(/\r?\n/);
+  const row = /^\| ([a-z][a-z0-9_-]*) \|/;
+  if (key && !lines.some(line => row.exec(line)?.[1] === key)) {
+    console.error('Unknown module. Use --practice to list all practices.');
+    process.exit(2);
+  }
+  console.log(lines.filter(line => !key || !row.test(line) || row.exec(line)[1] === key).join('\n').trim());
+  process.exit(0);
 }
 
 // --- file walking ---
@@ -225,6 +243,7 @@ function printModuleList() {
   }
   console.log('\n用法：');
   console.log('  node scripts/lookup-rules.mjs --module <key> [--topic <关键词>] [--kind rules|requirements|testcases] [--include-history]');
+  console.log('  node scripts/lookup-rules.mjs --practice [--module <key>]  生成与复核要点，另支持 settings、api');
   console.log('  --include-history 同时显示规则和需求的变更记录，以及已被替代的用例。');
 }
 

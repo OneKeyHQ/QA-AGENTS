@@ -1,5 +1,4 @@
 // Network helpers — network switching
-// Extracted from src/runner/index.mjs
 
 import { sleep } from './constants.mjs';
 import {

@@ -2,8 +2,9 @@
 // CLI wrapper around test-executor + test-registry.
 // Provides synchronous "run → wait → JSON output" for orchestration.
 
+import { resolve } from 'node:path';
 import { getTestRegistry, type TestGroup } from '../dashboard/test-registry.js';
-import { startRun, onEvent, getState, validateCaseIds, type RunEvent } from '../dashboard/test-executor.js';
+import { startRun, onEvent, getState, validateCaseIds, selectsCosmosPreview, type RunEvent } from '../dashboard/test-executor.js';
 
 interface CaseResult {
   id: string;
@@ -12,6 +13,10 @@ interface CaseResult {
   durationMs?: number;
   error?: string | null;
   partial?: boolean;
+  context?: RunEvent['context'];
+  steps?: RunEvent['steps'];
+  rowResults?: RunEvent['rowResults'];
+  blocked?: boolean;
 }
 
 interface RunOutput {
@@ -37,6 +42,11 @@ function matches(group: TestGroup, input: string) {
 // API IDs include lowercase channel keys. Resolve names from the actual API
 // registry before importing any UI modules, some of which run on import.
 async function registryFor(inputs: string[]) {
+  if (selectsCosmosPreview(inputs)) {
+    const { config } = await import('dotenv');
+    config({ path: resolve(import.meta.dirname, '../../.env'), quiet: true });
+    return getTestRegistry('cosmos-preview');
+  }
   if (inputs.some(v => /^(desktop|web|extension|mobile)(\/|$)/i.test(v))) return getTestRegistry();
   const api = await getTestRegistry('api');
   const ids = new Set(api.flatMap(g => g.cases.map(c => c.id)));
@@ -137,6 +147,12 @@ function execute(caseIds: string[], registry: TestGroup[]): Promise<RunOutput> {
           entry.error = event.error ?? null;
         }
         if (event.partial) entry.partial = true;
+        if (selectsCosmosPreview([event.id]) && ['pass', 'fail', 'skip'].includes(event.event)) {
+          entry.context = event.context;
+          entry.steps = event.steps;
+          entry.rowResults = event.rowResults;
+          entry.blocked = event.blocked;
+        }
       }
 
       if (event.event === 'done' || event.event === 'stopped') {

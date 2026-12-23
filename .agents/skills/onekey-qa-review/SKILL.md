@@ -23,6 +23,10 @@ user-invocable: true
 
 ## Phase 1：确定审查范围
 
+**AI 直接执行手工用例**。直接模式的检查独立于提交审查。操作前逐行核对原项、边界、恢复、去重和权限，操作后对照清单逐项检查证据与恢复。漏测和未知判据单列，离线不出实机结论；此分支不触发提交扫描。见 `docs/qa/rules/testing-practices.md` 与 `docs/qa/rules/code-review-and-ui-regression.md` B1。
+
+新增、修改与复核用例或脚本先查 `node scripts/lookup-rules.mjs --practice --module <模块>`，按 `docs/qa/rules/testing-practices.md` 选择检查与恢复路径。
+
 ### 1.1 获取变更文件
 
 运行以下命令获取变更文件列表：

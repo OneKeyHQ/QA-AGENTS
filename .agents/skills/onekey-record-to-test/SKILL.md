@@ -12,6 +12,8 @@ user-invocable: true
 
 ## 1. 先核对输入
 
+新增、修改与复核用例或脚本先查 `node scripts/lookup-rules.mjs --practice --module <模块>`，按 `docs/qa/rules/testing-practices.md` 选择检查与恢复路径。
+
 - 读取 `.agents/skills/onekey-test-designer/SKILL.md` 的 Phase 0、自动化脚本及录制要求。按模块打开现行手动用例和规则。已有录制只用于还原操作，业务预期以已确认需求为准。
 - 用户要现场录制时说明本仓库无内置 Android 录制器。可使用提供的录制资料、操作清单或已有用例继续。资料缺失时先列出所缺操作和验证点，不声称已录制或执行。
 - 使用录制资料时，先按顺序列出脱敏的动作、参数、关键状态与断言，确认范围后生成。保留连续点击、取消、重试和恢复的次数与顺序。缺步骤或断言时报告差异，不覆盖已有用例。
