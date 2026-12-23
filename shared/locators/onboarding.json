@@ -1255,6 +1255,63 @@
         "onboarding"
       ]
     },
+    "onboarding.onboarding-create-or-import-wallet-option-phraseOrPrivateKey-btn": {
+      "primary": "[data-testid=\"onboarding-create-or-import-wallet-option-phraseOrPrivateKey-btn\"]",
+      "source_testid": "onboarding-create-or-import-wallet-option-{key}-btn",
+      "source": "app-monorepo",
+      "page": "onboardingv2",
+      "platform": [
+        "desktop"
+      ],
+      "feature": [
+        "mnemonic-check",
+        "onboarding"
+      ],
+      "last_verified": "2026-12-22",
+      "notes": "源码为 createOrImportWalletOptionBtn(key) 动态生成；本用例 key 为 phraseOrPrivateKey。"
+    },
+    "onboarding.onboarding-import-private-key-input": {
+      "primary": "[data-testid=\"onboarding-import-private-key-input\"]",
+      "source_testid": "onboarding-import-private-key-input",
+      "source": "app-monorepo",
+      "page": "onboardingv2",
+      "platform": [
+        "desktop"
+      ],
+      "feature": [
+        "mnemonic-check",
+        "onboarding"
+      ],
+      "last_verified": "2026-12-22"
+    },
+    "onboarding.onboarding-import-private-key-tab": {
+      "primary": "[data-testid=\"onboarding-import-private-key-tab\"]",
+      "source_testid": "onboarding-import-private-key-tab",
+      "source": "app-monorepo",
+      "page": "onboardingv2",
+      "platform": [
+        "desktop"
+      ],
+      "feature": [
+        "mnemonic-check",
+        "onboarding"
+      ],
+      "last_verified": "2026-12-22"
+    },
+    "onboarding.onboarding-select-item-BIP44": {
+      "primary": "[data-testid=\"select-item-BIP44\"]",
+      "source_testid": "select-item-{value}",
+      "source": "qa-agents",
+      "page": "onboardingv2",
+      "platform": [
+        "desktop"
+      ],
+      "feature": [
+        "mnemonic-check",
+        "onboarding"
+      ],
+      "notes": "通用 Select 生成的派生规则选项，本用例使用 value=BIP44。"
+    },
     "onboarding.onboarding-import-wallet-button": {
       "primary": "[data-testid=\"onboarding-import-wallet-button\"]",
       "source_testid": "onboarding-import-wallet-button",
@@ -1910,6 +1967,51 @@
       "feature": [
         "onboarding"
       ]
+    },
+    "onboarding.phrase-input-index": {
+      "primary": "[data-testid^=\"phrase-input-index\"]",
+      "source_testid": "phrase-input-index{index}",
+      "source": "qa-agents",
+      "page": "onboardingv2",
+      "platform": [
+        "desktop"
+      ],
+      "feature": [
+        "mnemonic-check",
+        "onboarding"
+      ],
+      "last_verified": "2026-12-22",
+      "notes": "助记词输入框按单词索引动态生成，由 mnemonic-check 桌面流程直接使用。"
+    },
+    "onboarding.import-address-publicKey": {
+      "primary": "[data-testid=\"import-address-publicKey\"]",
+      "source_testid": "import-address-publicKey",
+      "source": "qa-agents",
+      "page": "onboardingv2",
+      "platform": [
+        "desktop"
+      ],
+      "feature": [
+        "mnemonic-check",
+        "onboarding"
+      ],
+      "last_verified": "2026-12-22",
+      "notes": "观察钱包导入页的公钥导入入口，由 mnemonic-check 桌面流程直接使用。"
+    },
+    "onboarding.select-item-watch-wallet-option": {
+      "primary": "[data-testid=\"select-item-onboarding-create-or-import-wallet-option-watch-btn\"]",
+      "source_testid": "select-item-onboarding-create-or-import-wallet-option-watch-btn",
+      "source": "qa-agents",
+      "page": "onboardingv2",
+      "platform": [
+        "desktop"
+      ],
+      "feature": [
+        "mnemonic-check",
+        "onboarding"
+      ],
+      "last_verified": "2026-12-22",
+      "notes": "导入观察钱包选项，由 mnemonic-check 桌面流程直接使用。"
     }
   }
 }
