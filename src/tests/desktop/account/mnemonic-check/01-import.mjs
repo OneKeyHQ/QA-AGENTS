@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import {
-  clickVisible, connectPage, escapeToHome, isVisible, selectedCases, typeIntoVisible, walletPassword,
+  clearClipboard, clickVisible, connectPage, escapeToHome, isVisible, selectedCases,
+  typeIntoVisible, walletPassword,
 } from './common.mjs';
 
 function pbcopy(text) {
@@ -50,8 +51,12 @@ async function fillPhrase(page, sleep, phrase) {
   }
   await pbcopy(phrase);
   const first = page.locator('[data-testid="phrase-input-index0"]').locator('visible=true').first();
-  await first.click();
-  await page.keyboard.press('Meta+v');
+  try {
+    await first.click();
+    await page.keyboard.press('Meta+v');
+  } finally {
+    clearClipboard();
+  }
   await sleep(800);
   for (let i = 0; i < words.length; i += 1) {
     const el = page.locator(`[data-testid="phrase-input-index${i}"]`).first();
@@ -137,7 +142,7 @@ async function renameWallet(page, sleep, label) {
   await escapeToHome(page);
 }
 
-async function walletAlreadyThere(page, sleep, label) {
+async function walletNameVisible(page, sleep, label) {
   if (!(await isVisible(page, 'account-name')) && !(await isVisible(page, 'AccountSelectorTriggerBase'))) return false;
   const trigger = await isVisible(page, 'account-name') ? 'account-name' : 'AccountSelectorTriggerBase';
   await clickVisible(page, trigger);
@@ -158,9 +163,9 @@ export async function runImport(page, cases) {
   await unlockIfNeeded(page, sleep);
   const results = [];
   for (const item of cases) {
-    if (await walletAlreadyThere(page, sleep, item.name)) {
-      console.log('skip import', item.label);
-      results.push({ label: item.label, status: 'exists' });
+    if (await walletNameVisible(page, sleep, item.name)) {
+      console.log('skip import', item.label, 'name-exists');
+      results.push({ label: item.label, status: 'name-exists', identityVerified: false });
       continue;
     }
     console.log('start import', item.label);
@@ -195,7 +200,7 @@ export async function runImport(page, cases) {
     }
     await skipInvite(page, sleep);
     await renameWallet(page, sleep, item.name);
-    results.push({ label: item.label, status: 'imported' });
+    results.push({ label: item.label, status: 'imported', identityVerified: true });
     console.log('imported', item.label);
   }
   return results;

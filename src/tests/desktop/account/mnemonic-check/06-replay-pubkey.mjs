@@ -1,9 +1,9 @@
 // 导出所选钱包第 1 个账户的全部公钥，和用例表公钥1比对。公钥1 为 N/A 的行跳过。
 // 用法：node 06-replay-pubkey.mjs 12
-import { execSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import {
-  clickVisible, connectPage, escapeToHome, focusWallet, isVisible, modalOpen, selectedCases, submitAppPassword, waitUntil,
+  clickVisible, connectPage, copyWithSentinel, escapeToHome, evaluateCopiedValue,
+  focusWallet, isVisible, modalOpen, selectedCases, submitAppPassword, waitUntil,
 } from './common.mjs';
 import { loadRows, matchPathOption } from './rows.mjs';
 
@@ -11,10 +11,6 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const RESULT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../../../../../shared/results/mnemonic-check');
-
-function pasted() {
-  return execSync('pbpaste', { encoding: 'utf8' }).trim();
-}
 
 async function closeLayers(page) {
   for (let i = 0; i < 4; i += 1) {
@@ -101,34 +97,34 @@ async function exportRow(page, row) {
   await page.waitForTimeout(700);
   await selectExportNetwork(page, row);
   await chooseExportPath(page, row);
-  const before = pasted();
-  await clickVisible(page, 'account-key-copy-btn');
-  await page.waitForTimeout(400);
-  await waitUntil(page, async () => {
-    if (await isVisible(page, 'password-input')) return true;
-    return page.locator('input[placeholder="输入密码"], input[type="password"]').locator('visible=true').first().isVisible().catch(() => false);
-  });
-  if (!await submitAppPassword(page)) throw new Error(`${row.network} public key copy did not ask for the app password`);
-  let copied = pasted();
-  for (let i = 0; i < 8 && copied === before; i += 1) {
-    await page.waitForTimeout(250);
-    copied = pasted();
+  let copy;
+  try {
+    copy = await copyWithSentinel(page, async () => {
+      await clickVisible(page, 'account-key-copy-btn');
+      await page.waitForTimeout(400);
+      await waitUntil(page, async () => {
+        if (await isVisible(page, 'password-input')) return true;
+        return page.locator('input[placeholder="输入密码"], input[type="password"]').locator('visible=true').first().isVisible().catch(() => false);
+      });
+      if (!await submitAppPassword(page)) throw new Error(`${row.network} public key copy did not ask for the app password`);
+      return true;
+    }, 4000);
+  } finally {
+    await closeLayers(page).catch(() => {});
   }
-  const status = copied === row.pub ? 'match' : copied === before ? 'clipboard unchanged' : 'MISMATCH';
-  console.log(row.label, row.network, row.path, status, `length ${copied.length}`, `prefix ${copied.slice(0, 4)}`);
-  await closeLayers(page);
+  const { status } = evaluateCopiedValue(copy, row.pub);
+  console.log(row.label, row.network, row.path, status);
   return {
     network: row.network,
     path: row.path,
     status,
-    length: copied.length,
-    prefix: copied.slice(0, 4),
-    expectedLength: row.pub.length,
-    expectedPrefix: row.pub.slice(0, 4),
   };
 }
 
-export async function replayPublicKeys(page, wallets, onRow) {
+export async function replayPublicKeys(page, wallets, onRow, options = {}) {
+  if (options.identityVerified !== true) {
+    throw new Error('address and wallet identity must be verified before public key export');
+  }
   const results = [];
   mkdirSync(RESULT_DIR, { recursive: true });
   for (const wallet of wallets) {
@@ -141,9 +137,11 @@ export async function replayPublicKeys(page, wallets, onRow) {
   }
   const summary = {
     rows: results.length,
+    total: results.length,
     match: results.filter((item) => item.status === 'match').length,
     mismatch: results.filter((item) => item.status === 'MISMATCH').length,
-    unchanged: results.filter((item) => item.status === 'clipboard unchanged').length,
+    unchanged: results.filter((item) => item.status === 'clipboard-unchanged').length,
+    other: results.filter((item) => !['match', 'MISMATCH', 'clipboard-unchanged'].includes(item.status)).length,
   };
   writeFileSync(`${RESULT_DIR}/pubkey-${wallets.map((item) => item.label).join('-')}.json`, JSON.stringify({ summary, results }, null, 2));
   console.log('PUBKEY', JSON.stringify(summary));
@@ -154,7 +152,12 @@ if (process.argv[1]?.endsWith('06-replay-pubkey.mjs')) {
   const wallets = selectedCases();
   const { page } = await connectPage();
   try {
-    await replayPublicKeys(page, wallets);
+    const { replayAddresses } = await import('./04-replay-copy.mjs');
+    const addressSummary = await replayAddresses(page, wallets);
+    if (!addressSummary.total || addressSummary.match !== addressSummary.total) {
+      throw new Error(`address identity gate failed: match ${addressSummary.match}/${addressSummary.total}`);
+    }
+    await replayPublicKeys(page, wallets, undefined, { identityVerified: true });
   } catch (error) {
     console.log('FATAL', error.stack || error.message);
     process.exitCode = 1;

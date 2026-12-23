@@ -4,9 +4,9 @@
 // 15/18/21 位时，Astar、KUSAMA AssetHub、Polkadot AssetHub 从 12 或 24 位随机递补。
 // 同一网络有多条派生规则时，账户名称为「网络 派生规则」，例如 LTC Legacy；否则用网络名称。
 // 导入后按该名称重命名，搜索并点中，再核对地址；有公钥时先导出公钥，然后导出私钥。
-import { execSync } from 'node:child_process';
 import {
-  clickVisible, connectPage, escapeToHome, isVisible, submitAppPassword, typeIntoVisible,
+  clickVisible, connectPage, copyWithSentinel, escapeToHome, evaluateCopiedValue,
+  isVisible, submitAppPassword, typeIntoVisible,
 } from './common.mjs';
 import { CHAINS, loadRows, matchPathOption } from './rows.mjs';
 
@@ -83,10 +83,6 @@ export function buildImportPlan(
     .filter((row) => row.priv !== 'N/A' && POLKADOT_NETWORKS.includes(row.network))
     .map((row) => ({ ...row, sourceLabel: polkadotLabel }));
   return { mainLabel, polkadotLabel, rows: withAccountNames([...own, ...dot]) };
-}
-
-function pasted() {
-  return execSync('pbpaste', { encoding: 'utf8' }).trim();
 }
 
 function sameKey(copied, expected) {
@@ -364,13 +360,13 @@ async function copyAddress(page) {
   await page.waitForTimeout(400);
   await clickVisible(page, `account-item-edit-button-${name}`);
   await page.waitForTimeout(300);
-  await clickText(page, '复制地址');
-  await page.waitForTimeout(400);
-  return pasted();
+  return copyWithSentinel(page, async () => {
+    await clickText(page, '复制地址');
+    return true;
+  }, 4000);
 }
 
 async function exportPrivateKey(page) {
-  const before = pasted();
   const name = await accountName(page);
   await clickVisible(page, 'account-name');
   await page.waitForTimeout(400);
@@ -378,31 +374,34 @@ async function exportPrivateKey(page) {
   await page.waitForTimeout(300);
   await clickVisible(page, `popover-export-private-key-${name}`);
   await page.waitForTimeout(400);
-  await clickVisible(page, 'account-key-copy-btn');
-  const deadline = Date.now() + 8000;
-  while (Date.now() < deadline) {
-    if (await isVisible(page, 'password-input')) await submitAppPassword(page);
-    if (await isVisible(page, 'private-key-copy-check')) {
-      await clickVisible(page, 'private-key-copy-check');
-      await page.waitForTimeout(200);
-      if (await isVisible(page, 'password-input')) await submitAppPassword(page);
-      await clickVisible(page, 'private-key-copy-confirm');
-      break;
+  let copy;
+  try {
+    copy = await copyWithSentinel(page, async () => {
+      await clickVisible(page, 'account-key-copy-btn');
+      const deadline = Date.now() + 8000;
+      while (Date.now() < deadline) {
+        if (await isVisible(page, 'password-input')) await submitAppPassword(page);
+        if (await isVisible(page, 'private-key-copy-check')) {
+          await clickVisible(page, 'private-key-copy-check');
+          await page.waitForTimeout(200);
+          if (await isVisible(page, 'password-input')) await submitAppPassword(page);
+          await clickVisible(page, 'private-key-copy-confirm');
+          return true;
+        }
+        await page.waitForTimeout(250);
+      }
+      throw new Error('private key copy confirmation missing');
+    }, 4000);
+  } finally {
+    if (await isVisible(page, 'nav-header-close')) {
+      await clickVisible(page, 'nav-header-close').catch(() => {});
+      await page.waitForTimeout(400);
     }
-    await page.waitForTimeout(300);
   }
-  let copied = pasted();
-  for (let i = 0; i < 8 && copied === before; i += 1) {
-    await page.waitForTimeout(200);
-    copied = pasted();
-  }
-  await clickVisible(page, 'nav-header-close');
-  await page.waitForTimeout(400);
-  return copied;
+  return copy;
 }
 
 async function exportPublicKey(page) {
-  const before = pasted();
   const name = await accountName(page);
   await clickVisible(page, 'account-name');
   await page.waitForTimeout(400);
@@ -410,40 +409,37 @@ async function exportPublicKey(page) {
   await page.waitForTimeout(300);
   await clickVisible(page, `popover-export-public-key-${name}`);
   await page.waitForTimeout(400);
-  await clickVisible(page, 'account-key-copy-btn');
-  const deadline = Date.now() + 8000;
-  let unlocked = false;
-  while (Date.now() < deadline) {
-    if (await isVisible(page, 'password-input')) {
-      await submitAppPassword(page);
-      unlocked = true;
-      break;
+  let copy;
+  try {
+    copy = await copyWithSentinel(page, async ({ changedValue }) => {
+      await clickVisible(page, 'account-key-copy-btn');
+      const deadline = Date.now() + 4000;
+      while (Date.now() < deadline) {
+        if (await isVisible(page, 'password-input')) {
+          if (!await submitAppPassword(page)) throw new Error('public key password dialog missing');
+          return true;
+        }
+        if ((await changedValue())) return true;
+        await page.waitForTimeout(250);
+      }
+      return false;
+    }, 4000);
+  } finally {
+    if (await isVisible(page, 'nav-header-close')) {
+      await clickVisible(page, 'nav-header-close').catch(() => {});
+      await page.waitForTimeout(400);
     }
-    if (pasted() !== before) {
-      unlocked = true;
-      break;
-    }
-    await page.waitForTimeout(300);
   }
-  if (!unlocked) throw new Error('public key password missing');
-  let copied = pasted();
-  for (let i = 0; i < 8 && copied === before; i += 1) {
-    await page.waitForTimeout(200);
-    copied = pasted();
-  }
-  if (await isVisible(page, 'nav-header-close')) await clickVisible(page, 'nav-header-close');
-  await page.waitForTimeout(400);
-  return copied;
+  return copy;
 }
 
-function report(kind, copied, expected) {
-  const ok = kind === 'address' ? copied === expected : sameKey(copied, expected);
-  console.log(kind, ok ? 'match' : 'MISMATCH', 'len', copied.length, 'prefix', copied.slice(0, 4));
-  return ok;
+function report(kind, result) {
+  console.log(kind, result.status);
+  return result.ok;
 }
 
-function checkLine(label, copied, ok) {
-  return `${label} ${ok ? 'match' : 'MISMATCH'} len ${copied.length} prefix ${String(copied).slice(0, 4)}`;
+function checkLine(label, result) {
+  return `${label} ${result.status}`;
 }
 
 async function replaceInput(page, locator, value) {
@@ -734,19 +730,20 @@ async function importOne(page, row) {
   await waitForImportedAccount(page, ui);
   await renameImportedAccount(page, row.accountName);
   await searchImportedAccount(page, row.accountName, row.address1);
-  const address = await copyAddress(page);
-  const addressOk = report(`${row.network} ${row.path} address`, address, row.address1);
-  const lines = [checkLine('地址', address, addressOk)];
-  let pubOk = true;
+  const addressResult = evaluateCopiedValue(await copyAddress(page), row.address1);
+  const addressOk = report(`${row.network} ${row.path} address`, addressResult);
+  const lines = [checkLine('地址', addressResult)];
+  if (!addressOk) return { ok: false, detail: lines.join('；') };
   if (row.pub !== 'N/A') {
-    const pub = await exportPublicKey(page);
-    pubOk = report(`${row.network} ${row.path} public`, pub, row.pub);
-    lines.push(checkLine('公钥', pub, pubOk));
+    const pubResult = evaluateCopiedValue(await exportPublicKey(page), row.pub, sameKey);
+    const pubOk = report(`${row.network} ${row.path} public`, pubResult);
+    lines.push(checkLine('公钥', pubResult));
+    if (!pubOk) return { ok: false, detail: lines.join('；') };
   }
-  const priv = await exportPrivateKey(page);
-  const privOk = report(`${row.network} ${row.path} private`, priv, row.priv);
-  lines.push(checkLine('私钥', priv, privOk));
-  return { ok: addressOk && pubOk && privOk, detail: lines.join('；') };
+  const privResult = evaluateCopiedValue(await exportPrivateKey(page), row.priv, sameKey);
+  const privOk = report(`${row.network} ${row.path} private`, privResult);
+  lines.push(checkLine('私钥', privResult));
+  return { ok: privOk, detail: lines.join('；') };
 }
 
 export async function importPrivateRow(page, row) {

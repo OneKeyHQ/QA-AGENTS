@@ -1,9 +1,9 @@
 // 核对所选钱包的全部网络地址。无地址先点加号。对不上只记录，不改判定为脚本失败。
 // 用法：node 04-replay-copy.mjs 12
-import { execSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import {
-  ACCOUNTS, clickVisible, connectPage, escapeToHome, focusWallet, ignoreWordLengthToast, isVisible, selectedCases, waitUntil,
+  ACCOUNTS, clickVisible, connectPage, copyWithSentinel, escapeToHome, evaluateCopiedValue,
+  focusWallet, ignoreWordLengthToast, isVisible, selectedCases, waitUntil,
 } from './common.mjs';
 import { loadRows, matchPathOption } from './rows.mjs';
 
@@ -11,10 +11,6 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const RESULT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../../../../../shared/results/mnemonic-check');
-
-function pasted() {
-  return execSync('pbpaste', { encoding: 'utf8' }).trim();
-}
 
 async function selectHomeNetwork(page, spec) {
   const current = await page.locator('[data-testid="account-network-trigger-button-text"]').locator('visible=true').first().innerText().catch(() => '');
@@ -190,7 +186,7 @@ async function copyAccounts(page, row) {
       await page.waitForTimeout(500);
     }
     if (!await revealAccount(page, account)) {
-      copied.push({ account, status: 'missing-row', address: '', expected: expected[account] });
+      copied.push({ account, status: 'missing-row' });
       continue;
     }
     const rowText = await page.evaluate((wanted) => {
@@ -220,35 +216,32 @@ async function copyAccounts(page, row) {
         await page.waitForTimeout(400);
       }
       if (!ready) {
-        copied.push({ account, status: '无地址', address: '', expected: expected[account] });
+        copied.push({ account, status: '无地址' });
         continue;
       }
     }
-    const before = pasted();
-    try {
-      await openAccountMenu(page, account, 'full');
-    } catch (error) {
-      await escapeToHome(page);
-      await clickVisible(page, 'account-name');
-      await page.waitForTimeout(500);
-      if (!await revealAccount(page, account)) throw error;
-      await openAccountMenu(page, account, 'full');
-    }
-    await page.waitForTimeout(350);
-    let result = await clickCopyItem(page);
-    if (result !== 'clicked') {
-      await openAccountMenu(page, account, 'click');
+    const copy = await copyWithSentinel(page, async () => {
+      try {
+        await openAccountMenu(page, account, 'full');
+      } catch (error) {
+        await escapeToHome(page);
+        await clickVisible(page, 'account-name');
+        await page.waitForTimeout(500);
+        if (!await revealAccount(page, account)) throw error;
+        await openAccountMenu(page, account, 'full');
+      }
       await page.waitForTimeout(350);
-      result = await clickCopyItem(page);
-    }
-    let address = pasted();
-    for (let i = 0; i < 6 && result === 'clicked' && address === before; i += 1) {
-      await page.waitForTimeout(200);
-      address = pasted();
-    }
-    const status = result !== 'clicked' ? result : address === expected[account] ? 'match' : 'MISMATCH';
-    console.log(row.label, row.network, row.path, account, status, status === 'match' ? '' : address);
-    copied.push({ account, status, address, expected: expected[account] });
+      let result = await clickCopyItem(page);
+      if (result !== 'clicked') {
+        await openAccountMenu(page, account, 'click');
+        await page.waitForTimeout(350);
+        result = await clickCopyItem(page);
+      }
+      return result === 'clicked';
+    });
+    const { status } = evaluateCopiedValue(copy, expected[account]);
+    console.log(row.label, row.network, row.path, account, status);
+    copied.push({ account, status });
     if (await page.locator('[data-testid="TMPopover-ScrollView"]').locator('visible=true').count()) {
       await page.keyboard.press('Escape');
       await page.waitForTimeout(200);
@@ -285,6 +278,7 @@ export async function replayAddresses(page, wallets, onRow) {
   const copies = results.flatMap((item) => item.copies);
   const summary = {
     rows: results.length,
+    total: copies.length,
     match: copies.filter((item) => item.status === 'match').length,
     mismatch: copies.filter((item) => item.status === 'MISMATCH').length,
     empty: copies.filter((item) => item.status === '无地址').length,

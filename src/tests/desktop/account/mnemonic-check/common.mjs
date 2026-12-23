@@ -1,20 +1,96 @@
+import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pkg from 'playwright-core';
+import { loadSamples } from './rows.mjs';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../../../');
 
 const { chromium } = pkg;
 
 // label 是助记词位数，也是侧栏上必须精确点击的钱包名称。
-export const CASES = [
-  { label: '12', name: '12', phrase: 'air census life sheriff attack include paper provide fantasy left opera sauce' },
-  { label: '15', name: '15', phrase: 'grunt joke assist bird abstract exhibit hidden harbor couch order arrange sugar success entry snack' },
-  { label: '18', name: '18', phrase: 'slab canyon coffee wine gold bronze rigid peace output security boy quick vital cat become stove tape super' },
-  { label: '21', name: '21', phrase: 'season setup pupil siege cruise dog pottery word favorite today extend april casino piano announce robot nerve toward century reason vintage' },
-  { label: '24', name: '24', phrase: 'gorilla absent bone address stay minimum artist train piano coil gadget truck almost voice runway drip pony pizza uncover expose country enlist avocado hotel' },
-];
+export const CASES = loadSamples().map((sample) => ({
+  id: sample.id,
+  label: String(sample.wordCount),
+  name: String(sample.wordCount),
+  phrase: sample.mnemonic,
+}));
+
+const SYSTEM_CLIPBOARD = {
+  read() {
+    return execFileSync('pbpaste', { encoding: 'utf8' }).trim();
+  },
+  write(value) {
+    execFileSync('pbcopy', [], { input: value });
+  },
+  clear() {
+    execFileSync('pbcopy', [], { input: '' });
+  },
+};
+
+export function clearClipboard() {
+  SYSTEM_CLIPBOARD.clear();
+}
+
+// 复制前写入随机哨兵，只有本次操作改变剪贴板才返回内容；内容只留在内存供比较。
+export async function copyWithSentinel(page, action, options = {}) {
+  const config = typeof options === 'number' ? { timeout: options } : options;
+  const timeout = config.timeout ?? 2500;
+  const clipboard = config.clipboard ?? SYSTEM_CLIPBOARD;
+  const wait = config.wait ?? ((ms) => page.waitForTimeout(ms));
+  const sentinel = `onekey-qa-${randomUUID()}`;
+  try {
+    clipboard.write(sentinel);
+  } catch {
+    return { ok: false, status: 'clipboard-unavailable', value: '' };
+  }
+  try {
+    let clipboardError = null;
+    const changedValue = () => {
+      try {
+        const value = clipboard.read();
+        return value && value !== sentinel ? value : '';
+      } catch (error) {
+        clipboardError = error;
+        return '';
+      }
+    };
+    const actionResult = await action({ changedValue });
+    if (actionResult === false) {
+      return { ok: false, status: 'copy-action-failed', value: '' };
+    }
+    const deadline = Date.now() + timeout;
+    while (true) {
+      const value = changedValue();
+      if (clipboardError) {
+        return { ok: false, status: 'clipboard-unavailable', value: '' };
+      }
+      if (value) {
+        return { ok: true, status: 'copied', value };
+      }
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) break;
+      await wait(Math.min(200, remaining));
+    }
+    return { ok: false, status: 'clipboard-unchanged', value: '' };
+  } finally {
+    try {
+      clipboard.clear();
+    } catch {
+      // Best effort cleanup; never keep a copied key in the system clipboard.
+    }
+  }
+}
+
+export function evaluateCopiedValue(copy, expected, comparator = (left, right) => left === right) {
+  if (copy?.ok !== true || typeof copy.value !== 'string' || !copy.value) {
+    return { ok: false, status: copy?.status || 'copy-action-failed' };
+  }
+  const match = comparator(copy.value, expected);
+  return { ok: match, status: match ? 'match' : 'MISMATCH' };
+}
 
 export const ACCOUNTS = ['Account #1', 'Account #20', 'Account #50'];
 

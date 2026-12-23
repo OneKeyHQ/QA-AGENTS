@@ -3,9 +3,8 @@
 // 范围是 BCH、DOGE、Neurai，以及 BTC、LTC 的每条派生规则。
 // 导入页直接命名：多派生规则为「网络 派生规则」，例如 BTC Legacy；只有一条时用网络名称。
 // 确认后按名称搜索。结果只保留一条且位于首位，在该行打开菜单，复制地址，再导出公钥。不滚动，不在导入后再重命名。
-import { execSync } from 'node:child_process';
 import {
-  clickVisible, connectPage, escapeToHome, isVisible,
+  clickVisible, connectPage, copyWithSentinel, escapeToHome, evaluateCopiedValue, isVisible,
 } from './common.mjs';
 import { CHAINS, loadRows, matchPathOption } from './rows.mjs';
 
@@ -41,10 +40,6 @@ export function buildPubPlan(label = LABELS[Math.floor(Math.random() * LABELS.le
     .map((row) => ({ ...row, sourceLabel: label }));
   if (!rows.length) throw new Error(`no public key rows for ${label}`);
   return { label, rows: withAccountNames(rows) };
-}
-
-function pasted() {
-  return execSync('pbpaste', { encoding: 'utf8' }).trim();
 }
 
 async function mouseClickTestId(page, testid) {
@@ -280,45 +275,46 @@ async function openNamedMenu(page, name, address) {
 }
 
 async function copyAddress(page, address) {
-  const before = pasted();
   const name = await accountName(page);
   await openNamedMenu(page, name, address);
-  await clickMenuText(page, '复制地址');
-  let copied = pasted();
-  for (let i = 0; i < 8 && copied === before; i += 1) {
-    await page.waitForTimeout(200);
-    copied = pasted();
+  let copy;
+  try {
+    copy = await copyWithSentinel(page, async () => {
+      await clickMenuText(page, '复制地址');
+      return true;
+    }, 4000);
+  } finally {
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(300);
   }
-  await page.keyboard.press('Escape');
-  await page.waitForTimeout(300);
-  return copied;
+  return copy;
 }
 
 async function exportPublicKey(page, address) {
-  const before = pasted();
   const name = await accountName(page);
   await openNamedMenu(page, name, address);
   await clickVisible(page, `popover-export-public-key-${name}`);
   await page.waitForTimeout(400);
-  await clickVisible(page, 'account-key-copy-btn');
-  let copied = pasted();
-  for (let i = 0; i < 10 && copied === before; i += 1) {
-    await page.waitForTimeout(200);
-    copied = pasted();
+  let copy;
+  try {
+    copy = await copyWithSentinel(page, async () => {
+      await clickVisible(page, 'account-key-copy-btn');
+      return true;
+    }, 4000);
+  } finally {
+    if (await isVisible(page, 'nav-header-close')) await clickVisible(page, 'nav-header-close').catch(() => {});
+    await page.waitForTimeout(300);
   }
-  if (await isVisible(page, 'nav-header-close')) await clickVisible(page, 'nav-header-close');
-  await page.waitForTimeout(300);
-  return copied;
+  return copy;
 }
 
-function report(kind, copied, expected) {
-  const ok = copied === expected;
-  console.log(kind, ok ? 'match' : 'MISMATCH', 'len', copied.length, 'prefix', copied.slice(0, 4));
-  return ok;
+function report(kind, result) {
+  console.log(kind, result.status);
+  return result.ok;
 }
 
-function checkLine(label, copied, ok) {
-  return `${label} ${ok ? 'match' : 'MISMATCH'} len ${copied.length} prefix ${String(copied).slice(0, 4)}`;
+function checkLine(label, result) {
+  return `${label} ${result.status}`;
 }
 
 async function confirmWatch(page) {
@@ -350,13 +346,14 @@ async function importOne(page, row) {
   await replaceInput(page, nameInput, row.accountName);
   await confirmWatch(page);
   await waitForNamedAccount(page, row.accountName, ui);
-  const address = await copyAddress(page, row.address1);
-  const addressOk = report('address', address, row.address1);
-  const pub = await exportPublicKey(page, row.address1);
-  const pubOk = report('public', pub, row.pub);
+  const addressResult = evaluateCopiedValue(await copyAddress(page, row.address1), row.address1);
+  const addressOk = report('address', addressResult);
+  if (!addressOk) return { ok: false, detail: checkLine('地址', addressResult) };
+  const pubResult = evaluateCopiedValue(await exportPublicKey(page, row.address1), row.pub);
+  const pubOk = report('public', pubResult);
   return {
     ok: addressOk && pubOk,
-    detail: [checkLine('地址', address, addressOk), checkLine('公钥', pub, pubOk)].join('；'),
+    detail: [checkLine('地址', addressResult), checkLine('公钥', pubResult)].join('；'),
   };
 }
 
