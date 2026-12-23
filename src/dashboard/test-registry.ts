@@ -37,6 +37,7 @@ export interface TestGroup {
 // New tests: add a slug here — keep keys lowercase kebab.
 const ZH_LABELS: Record<string, string> = {
   // Top-level modules (categories)
+  hardware: '硬件钱包',
   market: '市场',
   perps: '合约',
   referral: '返佣',
