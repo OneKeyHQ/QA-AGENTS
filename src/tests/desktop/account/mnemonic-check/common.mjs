@@ -93,6 +93,11 @@ export function evaluateCopiedValue(copy, expected, comparator = (left, right) =
 }
 
 export const ACCOUNTS = ['Account #1', 'Account #20', 'Account #50'];
+const DIRECT_POLKADOT_KEY_EXPORT_LABELS = new Set(['12', '24']);
+
+export function shouldSwitchToEthBeforeKeyExport(wallet) {
+  return !DIRECT_POLKADOT_KEY_EXPORT_LABELS.has(String(wallet?.label));
+}
 
 export const NETWORKS = [
   { key: 'EVM', query: 'Ethereum', chain: 'evm--1', row: 'select-item-account-derivation-network-evm--1' },
@@ -156,6 +161,53 @@ export function selectedCases(argv = process.argv.slice(2)) {
   const wanted = argv.filter((item) => /^\d+$/.test(item));
   if (!wanted.length) return CASES;
   return CASES.filter((item) => wanted.includes(item.label));
+}
+
+export async function selectHomeNetwork(page, spec) {
+  const current = await page.locator('[data-testid="account-network-trigger-button-text"]')
+    .locator('visible=true')
+    .first()
+    .innerText()
+    .catch(() => '');
+  if (spec.query.some((query) => current.replace(/\s+/g, ' ').trim() === query)) return current;
+  await escapeToHome(page);
+  const single = page.locator('[data-testid="account-network-trigger-button"]').locator('visible=true').first();
+  if (await single.isVisible().catch(() => false)) await single.click({ force: true });
+  else await clickVisible(page, 'all-networks-manager-trigger');
+  await page.waitForTimeout(400);
+  await clickVisible(page, 'chain-selector-unified-single-network-tab');
+  await page.waitForTimeout(250);
+  const input = page.locator('[data-testid="nav-header-search-chain-selector-search-bar"]').locator('visible=true').first();
+  for (const query of spec.query) {
+    await input.click();
+    await input.evaluate((el) => el.select());
+    await page.keyboard.press('Backspace');
+    await input.pressSequentially(query, { delay: 25 });
+    for (let i = 0; i < 8; i += 1) {
+      const clicked = await page.evaluate((chain) => {
+        const hit = [...document.querySelectorAll(`[data-testid="${chain}"]`)]
+          .find((el) => el.getBoundingClientRect().width > 20 && el.getBoundingClientRect().height > 10);
+        if (!hit) return false;
+        hit.scrollIntoView({ block: 'center' });
+        const fire = (type) => hit.dispatchEvent(new PointerEvent(type, {
+          bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', isPrimary: true,
+        }));
+        fire('pointerdown');
+        hit.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+        fire('pointerup');
+        hit.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true }));
+        hit.click();
+        return true;
+      }, spec.chain);
+      if (clicked) {
+        await page.waitForTimeout(600);
+        console.log('network', spec.network);
+        return spec.network;
+      }
+      await page.waitForTimeout(250);
+    }
+  }
+  throw new Error(`network ${spec.network} not in the list`);
 }
 
 export async function connectPage() {
@@ -233,10 +285,11 @@ export async function escapeToHome(page) {
 }
 
 export async function walletTitle(page, label) {
-  return page.evaluate((name) => [...document.querySelectorAll('div, span')].some((el) => {
-    const text = (el.innerText || '').trim();
+  return page.evaluate((name) => [...document.querySelectorAll('[data-testid="account-manager-wallet-rename-button"]')].some((el) => {
     const r = el.getBoundingClientRect();
-    return text === name && r.x > 430 && r.y < 180 && r.width > 8 && r.width < 160 && r.height > 0 && r.height < 48;
+    return r.width > 0
+      && r.height > 0
+      && (el.innerText || el.textContent || '').trim() === name;
   }), label);
 }
 
