@@ -1,7 +1,7 @@
-// 每次执行都在脚本内重新随机抽一位助记词，不沿用上一次的位数。
+// 每次执行 005 时一次性确定主助记词；非 12/24 位时再一次性确定一个 12/24 位递补样本。
 // 导入该位数下私钥1 不是 N/A 的全部网络和派生规则。
 // ETH ledger live 与 bip44 的地址1 相同，不导入 ETH ledger live。
-// 15/18/21 位时，Astar、KUSAMA AssetHub、Polkadot AssetHub 从 12 或 24 位随机递补。
+// 递补范围按向量数据动态取主样本没有、递补样本具备的网络，不逐网络重新随机。
 // 同一网络有多条派生规则时，账户名称为「网络 派生规则」，例如 LTC Legacy；否则用网络名称。
 // 导入后按该名称重命名，搜索并点中，再核对地址；有公钥时先导出公钥，然后导出私钥。
 import {
@@ -9,9 +9,9 @@ import {
   isVisible, submitAppPassword, typeIntoVisible,
 } from './common.mjs';
 import { CHAINS, loadRows, matchPathOption } from './rows.mjs';
+import { FALLBACK_LABELS, MNEMONIC_LABELS } from './verification-plan.mjs';
 
-const LABELS = ['12', '15', '18', '21', '24'];
-const POLKADOT_NETWORKS = ['Astar', 'KUSAMA AssetHub', 'Polkadot AssetHub'];
+const LABELS = MNEMONIC_LABELS;
 const GROUP_LABEL = {
   ETH: 'EVM 兼容网络',
   Akash: 'Cosmos 兼容网络',
@@ -69,20 +69,35 @@ function withAccountNames(rows) {
 
 export function buildImportPlan(
   mainLabel = LABELS[Math.floor(Math.random() * LABELS.length)],
-  polkadotLabel,
+  fallbackLabel,
 ) {
   if (!LABELS.includes(mainLabel)) throw new Error(`unknown mnemonic length ${mainLabel}`);
-  if (polkadotLabel && !LABELS.includes(polkadotLabel)) throw new Error(`unknown mnemonic length ${polkadotLabel}`);
-  polkadotLabel = polkadotLabel || (mainLabel === '12' || mainLabel === '24'
-    ? mainLabel
-    : LABELS.filter((item) => item === '12' || item === '24')[Math.floor(Math.random() * 2)]);
-  const own = loadRows(mainLabel)
-    .filter((row) => row.priv !== 'N/A' && !POLKADOT_NETWORKS.includes(row.network) && !skipEthLedgerLive(row))
+  const needsFallback = !FALLBACK_LABELS.includes(mainLabel);
+  if (needsFallback && fallbackLabel && !FALLBACK_LABELS.includes(fallbackLabel)) {
+    throw new Error(`unknown fallback mnemonic length ${fallbackLabel}`);
+  }
+  const selectedFallback = needsFallback
+    ? fallbackLabel || FALLBACK_LABELS[Math.floor(Math.random() * FALLBACK_LABELS.length)]
+    : null;
+  const mainRows = loadRows(mainLabel);
+  const mainNetworkIds = new Set(mainRows.map((row) => row.networkId));
+  const supplementRows = selectedFallback
+    ? loadRows(selectedFallback).filter((row) => !mainNetworkIds.has(row.networkId))
+    : [];
+  if (selectedFallback && !supplementRows.length) {
+    throw new Error(`fallback wallet ${selectedFallback} has no supplemental rows`);
+  }
+  const own = mainRows
+    .filter((row) => row.priv !== 'N/A' && !skipEthLedgerLive(row))
     .map((row) => ({ ...row, sourceLabel: mainLabel }));
-  const dot = loadRows(polkadotLabel)
-    .filter((row) => row.priv !== 'N/A' && POLKADOT_NETWORKS.includes(row.network))
-    .map((row) => ({ ...row, sourceLabel: polkadotLabel }));
-  return { mainLabel, polkadotLabel, rows: withAccountNames([...own, ...dot]) };
+  const supplement = supplementRows
+    .filter((row) => row.priv !== 'N/A' && !skipEthLedgerLive(row))
+    .map((row) => ({ ...row, sourceLabel: selectedFallback }));
+  return {
+    mainLabel,
+    fallbackLabel: selectedFallback,
+    rows: withAccountNames([...own, ...supplement]),
+  };
 }
 
 function sameKey(copied, expected) {
@@ -766,7 +781,7 @@ export async function importPrivateRow(page, row) {
 
 function printPlan(plan) {
   console.log(`main ${plan.mainLabel}`);
-  console.log(`polkadot ${plan.polkadotLabel}`);
+  console.log(`fallback ${plan.fallbackLabel || 'none'}`);
   console.log(`rows ${plan.rows.length}`);
   for (const row of plan.rows) console.log(`${row.sourceLabel} | ${row.network} | ${row.path} | ${row.accountName}`);
 }
@@ -795,6 +810,6 @@ for (const row of rows) {
   const result = await importPrivateRow(page, row);
   if (result.status === 'failed') failed += 1;
 }
-console.log(`done main=${plan.mainLabel} polkadot=${plan.polkadotLabel} rows=${rows.length} failed=${failed}`);
+console.log(`done main=${plan.mainLabel} fallback=${plan.fallbackLabel || 'none'} rows=${rows.length} failed=${failed}`);
 process.exit(failed ? 1 : 0);
 }

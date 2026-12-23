@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -47,6 +48,207 @@ test('shared QA vectors remain complete and approved for public use', () => {
     for (const field of ['privateKey1', 'publicKey1']) {
       assert.ok(row[field] === null || typeof row[field] === 'string', `${row.networkId} ${field}`);
     }
+  }
+});
+
+test('verification plan fixes one fallback sample for the whole round', async () => {
+  const {
+    buildVerificationWallets, createVerificationPlan, verificationPlanSummary,
+  } = await import(pathToFileURL(join(MODULE_DIR, 'verification-plan.mjs')));
+  const plan = createVerificationPlan({
+    scope: 'random',
+    mainLabel: '15',
+    fallbackLabel: '24',
+  });
+  assert.deepEqual(plan, {
+    version: 1,
+    scope: 'random',
+    mainLabels: ['15'],
+    fallbackLabel: '24',
+  });
+  assert.equal(verificationPlanSummary(plan), '主样本 15 位，递补 24 位');
+
+  const bundle = buildVerificationWallets(plan);
+  assert.deepEqual(bundle.mainWallets.map((wallet) => wallet.label), ['15']);
+  assert.deepEqual(bundle.fallbackWallets.map((wallet) => wallet.label), ['24']);
+  assert.deepEqual(
+    bundle.fallbackWallets[0].rows.map((row) => row.network).sort(),
+    ['Astar', 'KUSAMA AssetHub', 'Polkadot AssetHub'].sort(),
+  );
+  assert.equal(
+    bundle.mainWallets[0].rows.some((row) => (
+      ['Astar', 'KUSAMA AssetHub', 'Polkadot AssetHub'].includes(row.network)
+    )),
+    false,
+  );
+
+  assert.deepEqual(
+    createVerificationPlan({ scope: 'standard' }).mainLabels,
+    ['12', '24'],
+  );
+  assert.deepEqual(
+    createVerificationPlan({ scope: 'all' }).mainLabels,
+    ['12', '15', '18', '21', '24'],
+  );
+  assert.equal(createVerificationPlan({
+    scope: 'random',
+    mainLabel: '12',
+    fallbackLabel: '24',
+  }).fallbackLabel, null);
+  assert.throws(
+    () => createVerificationPlan({
+      scope: 'random',
+      mainLabel: '15',
+      fallbackLabel: '18',
+    }),
+    /fallback mnemonic length/,
+  );
+});
+
+test('verification plan is persisted without mnemonic material', async () => {
+  const {
+    loadOrCreateVerificationPlan,
+  } = await import(pathToFileURL(join(MODULE_DIR, 'verification-plan.mjs')));
+  const directory = mkdtempSync(join(tmpdir(), 'mnemonic-plan-'));
+  const file = join(directory, 'plan.json');
+  try {
+    const rolls = [0.3, 0.9];
+    const first = loadOrCreateVerificationPlan({
+      refresh: true,
+      env: {},
+      file,
+      random: () => rolls.shift(),
+    });
+    assert.deepEqual(first.mainLabels, ['15']);
+    assert.equal(first.fallbackLabel, '24');
+
+    const reused = loadOrCreateVerificationPlan({
+      env: {},
+      file,
+      random: () => {
+        throw new Error('saved plan must not reroll');
+      },
+    });
+    assert.deepEqual(reused, first);
+    const saved = readFileSync(file, 'utf8');
+    assert.equal(saved.includes('mnemonic'), false);
+    assert.equal(saved.includes('phrase'), false);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('address verification gate is tied to the current plan and expected addresses', async () => {
+  const [{ buildVerificationWallets, createVerificationPlan }, gateModule] = await Promise.all([
+    import(pathToFileURL(join(MODULE_DIR, 'verification-plan.mjs'))),
+    import(pathToFileURL(join(MODULE_DIR, 'address-verification-gate.mjs'))),
+  ]);
+  const directory = mkdtempSync(join(tmpdir(), 'mnemonic-address-gate-'));
+  const file = join(directory, 'gate.json');
+  const plan = createVerificationPlan({
+    scope: 'random',
+    mainLabel: '15',
+    fallbackLabel: '12',
+  });
+  const bundle = buildVerificationWallets(plan);
+  const summaries = bundle.wallets.map((wallet) => ({
+    label: wallet.label,
+    summary: {
+      rows: wallet.rows.length,
+      total: wallet.rows.length * 3,
+      match: wallet.rows.length * 3,
+    },
+  }));
+  try {
+    gateModule.writeAddressVerificationGate({
+      plan,
+      bundle,
+      summaries,
+      file,
+      verifiedAt: '2026-12-22T00:00:00.000Z',
+    });
+    const expectedCopies = bundle.wallets
+      .reduce((total, wallet) => total + wallet.rows.length * 3, 0);
+    assert.equal(
+      gateModule.requireAddressVerificationGate({ plan, bundle, file }),
+      `复用本轮 ${expectedCopies}/${expectedCopies} 条地址核对`,
+    );
+    const saved = readFileSync(file, 'utf8');
+    for (const wallet of bundle.wallets) {
+      assert.equal(saved.includes(wallet.phrase), false);
+    }
+
+    const otherPlan = createVerificationPlan({
+      scope: 'random',
+      mainLabel: '24',
+      fallbackLabel: null,
+    });
+    const otherBundle = buildVerificationWallets(otherPlan);
+    assert.throws(
+      () => gateModule.requireAddressVerificationGate({
+        plan: otherPlan,
+        bundle: otherBundle,
+        file,
+      }),
+      /本轮地址核对未通过或已过期/,
+    );
+
+    gateModule.clearAddressVerificationGate({ file });
+    assert.throws(
+      () => gateModule.requireAddressVerificationGate({ plan, bundle, file }),
+      /本轮地址核对未通过或已过期/,
+    );
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('private-key import plan uses one 12/24 fallback for supplemental networks', async () => {
+  const { buildImportPlan } = await import(
+    pathToFileURL(join(MODULE_DIR, '07-replay-priv-import.mjs'))
+  );
+  const expectedNetworks = ['Astar', 'KUSAMA AssetHub', 'Polkadot AssetHub'].sort();
+  for (const mainLabel of ['15', '18', '21']) {
+    for (const fallbackLabel of ['12', '24']) {
+      const plan = buildImportPlan(mainLabel, fallbackLabel);
+      assert.equal(plan.fallbackLabel, fallbackLabel);
+      const supplemental = plan.rows.filter((row) => row.sourceLabel === fallbackLabel);
+      assert.deepEqual(
+        [...new Set(supplemental.map((row) => row.network))].sort(),
+        expectedNetworks,
+      );
+      assert.equal(supplemental.length, 3);
+    }
+  }
+  const direct = buildImportPlan('12');
+  assert.equal(direct.fallbackLabel, null);
+  assert.equal(
+    direct.rows.some((row) => row.sourceLabel === '12' && row.network === 'Astar'),
+    true,
+  );
+});
+
+test('only Polkadot-family networks use ETH fallback for batch account initialization', async () => {
+  const { isPolkadotFamilyNetwork } = await import(
+    pathToFileURL(join(MODULE_DIR, '02-default-addresses.mjs'))
+  );
+  for (const network of ['Astar', 'Kusama AssetHub', 'KUSAMA AssetHub', 'Polkadot AssetHub']) {
+    assert.equal(isPolkadotFamilyNetwork(network), true, network);
+  }
+  for (const network of ['Ethereum', 'Bitcoin', 'Akash', '']) {
+    assert.equal(isPolkadotFamilyNetwork(network), false, network);
+  }
+});
+
+test('non-12/24 mnemonic wallets switch to ETH before key export', async () => {
+  const { shouldSwitchToEthBeforeKeyExport } = await import(
+    pathToFileURL(join(MODULE_DIR, 'common.mjs'))
+  );
+  for (const label of ['15', '18', '21']) {
+    assert.equal(shouldSwitchToEthBeforeKeyExport({ label }), true, label);
+  }
+  for (const label of ['12', '24']) {
+    assert.equal(shouldSwitchToEthBeforeKeyExport({ label }), false, label);
   }
 });
 
@@ -117,63 +319,81 @@ test('clipboard matching requires this copy action to change the sentinel', asyn
   assert.deepEqual(unavailable, { ok: false, status: 'clipboard-unavailable', value: '' });
 });
 
-test('identity and prerequisite failures prevent key export calls', async () => {
+test('wallet identity only accepts the selected wallet header', async () => {
+  const [{ JSDOM }, { walletTitle }] = await Promise.all([
+    import('jsdom'),
+    import(pathToFileURL(join(MODULE_DIR, 'common.mjs'))),
+  ]);
+  const dom = new JSDOM(`
+    <div data-testid="wallet-hd-1">15</div>
+    <div data-testid="account-manager-wallet-rename-button">12</div>
+  `);
+  const previousDocument = globalThis.document;
+  const previousWindow = globalThis.window;
+  globalThis.document = dom.window.document;
+  globalThis.window = dom.window;
+  dom.window.HTMLElement.prototype.getBoundingClientRect = () => ({
+    width: 100, height: 20, x: 0, y: 0, top: 0, right: 100, bottom: 20, left: 0,
+  });
+  try {
+    const page = { evaluate: async (fn, arg) => fn(arg) };
+    assert.equal(await walletTitle(page, '15'), false);
+    assert.equal(await walletTitle(page, '12'), true);
+  } finally {
+    globalThis.document = previousDocument;
+    globalThis.window = previousWindow;
+    dom.window.close();
+  }
+});
+
+test('address gate blocks key exports and each key case runs only its own check', async () => {
   const { runIdentityGatedKeyChecks } = await import(
     pathToFileURL(join(MODULE_DIR, 'mnemonic-verify.test.mjs'))
   );
 
-  const addressFailureCalls = [];
-  const addressFailure = await runIdentityGatedKeyChecks({
-    checkAddresses: async () => {
-      addressFailureCalls.push('address');
+  const gateFailureCalls = [];
+  const gateFailure = await runIdentityGatedKeyChecks({
+    checkAddressGate: async () => {
+      gateFailureCalls.push('address-gate');
       return false;
     },
     checkPrivateKeys: async () => {
-      addressFailureCalls.push('private');
+      gateFailureCalls.push('private');
       return true;
     },
     checkPublicKeys: async () => {
-      addressFailureCalls.push('public');
+      gateFailureCalls.push('public');
       return true;
     },
   });
-  assert.equal(addressFailure, false);
-  assert.deepEqual(addressFailureCalls, ['address']);
+  assert.equal(gateFailure, false);
+  assert.deepEqual(gateFailureCalls, ['address-gate']);
 
-  const privateFailureCalls = [];
-  const privateFailure = await runIdentityGatedKeyChecks({
-    checkAddresses: async () => {
-      privateFailureCalls.push('address');
-      return true;
-    },
-    checkPrivateKeys: async () => {
-      privateFailureCalls.push('private');
-      return false;
-    },
-    checkPublicKeys: async () => {
-      privateFailureCalls.push('public');
-      return true;
-    },
-  });
-  assert.equal(privateFailure, false);
-  assert.deepEqual(privateFailureCalls, ['address', 'private']);
-
-  const allPassedCalls = [];
+  const privateOnlyCalls = [];
   assert.equal(await runIdentityGatedKeyChecks({
-    checkAddresses: async () => {
-      allPassedCalls.push('address');
+    checkAddressGate: async () => {
+      privateOnlyCalls.push('address-gate');
       return true;
     },
     checkPrivateKeys: async () => {
-      allPassedCalls.push('private');
-      return true;
-    },
-    checkPublicKeys: async () => {
-      allPassedCalls.push('public');
+      privateOnlyCalls.push('private');
       return true;
     },
   }), true);
-  assert.deepEqual(allPassedCalls, ['address', 'private', 'public']);
+  assert.deepEqual(privateOnlyCalls, ['address-gate', 'private']);
+
+  const publicOnlyCalls = [];
+  assert.equal(await runIdentityGatedKeyChecks({
+    checkAddressGate: async () => {
+      publicOnlyCalls.push('address-gate');
+      return true;
+    },
+    checkPublicKeys: async () => {
+      publicOnlyCalls.push('public');
+      return true;
+    },
+  }), true);
+  assert.deepEqual(publicOnlyCalls, ['address-gate', 'public']);
 });
 
 test('key replay helpers reject unverified identity before touching the page', async () => {

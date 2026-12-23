@@ -3,9 +3,10 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import {
   clickVisible, connectPage, copyWithSentinel, escapeToHome, evaluateCopiedValue,
-  focusWallet, isVisible, modalOpen, selectedCases, submitAppPassword, waitUntil,
+  focusWallet, isVisible, modalOpen, selectHomeNetwork, selectedCases,
+  shouldSwitchToEthBeforeKeyExport, submitAppPassword, waitUntil,
 } from './common.mjs';
-import { loadRows, matchPathOption } from './rows.mjs';
+import { CHAINS, loadRows, matchPathOption } from './rows.mjs';
 
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -129,7 +130,11 @@ export async function replayPublicKeys(page, wallets, onRow, options = {}) {
   mkdirSync(RESULT_DIR, { recursive: true });
   for (const wallet of wallets) {
     await focusWallet(page, wallet.name);
-    for (const row of loadRows(wallet.label).filter((item) => item.pub !== 'N/A')) {
+    if (shouldSwitchToEthBeforeKeyExport(wallet)) {
+      await selectHomeNetwork(page, CHAINS.ETH);
+    }
+    const rows = wallet.rows || loadRows(wallet.label);
+    for (const row of rows.filter((item) => item.pub !== 'N/A')) {
       const item = { label: wallet.label, ...await exportRow(page, row) };
       results.push(item);
       if (onRow) await onRow(item);

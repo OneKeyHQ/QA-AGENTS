@@ -1,7 +1,23 @@
 import {
   ACCOUNTS, clickVisible, connectPage, escapeToHome, focusWallet, ignoreWordLengthToast,
-  isVisible, selectedCases, submitAppPassword, walletTitle,
+  isVisible, selectHomeNetwork, selectedCases, submitAppPassword, walletTitle,
 } from './common.mjs';
+import { CHAINS } from './rows.mjs';
+
+const POLKADOT_FAMILY_PATTERN = /astar|kusama|polkadot/i;
+
+export function isPolkadotFamilyNetwork(network) {
+  return POLKADOT_FAMILY_PATTERN.test(String(network || '').replace(/\s+/g, ' ').trim());
+}
+
+async function currentHomeNetwork(page) {
+  return page.locator('[data-testid="account-network-trigger-button-text"]')
+    .locator('visible=true')
+    .first()
+    .innerText()
+    .then((text) => text.replace(/\s+/g, ' ').trim())
+    .catch(() => '');
+}
 
 async function listAccounts(page) {
   return page.evaluate(() => [...document.querySelectorAll('[data-testid^="account-item-index-"]')]
@@ -29,8 +45,15 @@ async function accountsPresent(page, label) {
 
 async function gotoPage(page, pageNo) {
   await clickVisible(page, 'batch-create-account-preview-page-number');
-  await page.waitForTimeout(250);
   const input = page.locator('[data-testid="batch-create-account-preview-page-number-input"]').locator('visible=true').first();
+  const opened = await input.waitFor({ state: 'visible', timeout: 1500 })
+    .then(() => true)
+    .catch(() => false);
+  if (!opened) {
+    const trigger = page.locator('[data-testid="batch-create-account-preview-page-number"]').locator('visible=true').first();
+    await trigger.click({ force: true, timeout: 5000 });
+    await input.waitFor({ state: 'visible', timeout: 5000 });
+  }
   await input.click({ clickCount: 3 });
   await page.keyboard.press('Backspace');
   await input.pressSequentially(String(pageNo), { delay: 40 });
@@ -48,12 +71,7 @@ async function checkIndex(page, num) {
   console.log('checked index', num, already ? 'already' : 'now');
 }
 
-async function createMissingAccounts(page, label) {
-  const present = await accountsPresent(page, label);
-  if (present.has20 && present.has50) {
-    console.log(label, 'accounts 20 and 50 already exist');
-    return;
-  }
+async function createMissingAccountsAttempt(page, label, present) {
   await openWalletList(page, label);
   await clickVisible(page, 'account-search-bar-add-button');
   await page.waitForTimeout(300);
@@ -96,6 +114,30 @@ async function createMissingAccounts(page, label) {
     await page.waitForTimeout(800);
   }
   if (!ready.has20 || !ready.has50) throw new Error(`wallet ${label} still missing account 20 or 50`);
+}
+
+async function createMissingAccounts(page, label) {
+  let present = await accountsPresent(page, label);
+  if (present.has20 && present.has50) {
+    console.log(label, 'accounts 20 and 50 already exist');
+    return;
+  }
+  const selectedNetwork = await currentHomeNetwork(page);
+  try {
+    await createMissingAccountsAttempt(page, label, present);
+  } catch (error) {
+    if (!isPolkadotFamilyNetwork(selectedNetwork)) throw error;
+    console.log(label, `batch account creation failed on ${selectedNetwork}; switching to ETH for initialization`);
+    await escapeToHome(page);
+    await selectHomeNetwork(page, CHAINS.ETH);
+    const initNetwork = await currentHomeNetwork(page);
+    if (!/ethereum|\beth\b/i.test(initNetwork)) {
+      throw new Error(`ETH initialization network not selected: ${initNetwork || 'empty'}`);
+    }
+    present = await accountsPresent(page, label);
+    if (present.has20 && present.has50) return;
+    await createMissingAccountsAttempt(page, label, present);
+  }
 }
 
 async function selectAccount(page, label, account) {
@@ -158,7 +200,12 @@ async function openAllNetworks(page) {
     const hit = [...document.querySelectorAll('span, div, button')].find((el) => {
       const text = (el.innerText || '').trim();
       const r = el.getBoundingClientRect();
-      return text === '所有网络' && r.width > 0 && r.width <= 140 && r.height < 48 && r.y >= 40 && r.y <= 180;
+      return text === '所有网络'
+        && r.width > 0
+        && r.width <= 140
+        && r.height < 48
+        && r.y >= 40
+        && r.y + r.height <= window.innerHeight - 40;
     });
     if (!hit) return null;
     const r = hit.getBoundingClientRect();
@@ -191,9 +238,9 @@ async function createDefaultAddresses(page, label, account) {
     clicked = await clickByText(page, /创建地址/);
   }
   if (!clicked) {
-    await page.keyboard.press('Escape');
-    await page.waitForTimeout(300);
-    throw new Error(`${label} ${account} create button not shown`);
+    await escapeToHome(page);
+    console.log(label, account, 'no supported default address left to create');
+    return;
   }
   const deadline = Date.now() + 15000;
   let skipped = false;

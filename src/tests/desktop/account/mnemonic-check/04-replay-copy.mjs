@@ -3,7 +3,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import {
   ACCOUNTS, clickVisible, connectPage, copyWithSentinel, escapeToHome, evaluateCopiedValue,
-  focusWallet, ignoreWordLengthToast, isVisible, selectedCases, waitUntil,
+  focusWallet, ignoreWordLengthToast, isVisible, selectHomeNetwork, selectedCases, waitUntil,
 } from './common.mjs';
 import { loadRows, matchPathOption } from './rows.mjs';
 
@@ -11,49 +11,6 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const RESULT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../../../../../shared/results/mnemonic-check');
-
-async function selectHomeNetwork(page, spec) {
-  const current = await page.locator('[data-testid="account-network-trigger-button-text"]').locator('visible=true').first().innerText().catch(() => '');
-  if (spec.chain.query.some((query) => current.replace(/\s+/g, ' ').trim() === query)) return;
-  await escapeToHome(page);
-  const single = page.locator('[data-testid="account-network-trigger-button"]').locator('visible=true').first();
-  if (await single.isVisible().catch(() => false)) await single.click({ force: true });
-  else await clickVisible(page, 'all-networks-manager-trigger');
-  await page.waitForTimeout(400);
-  await clickVisible(page, 'chain-selector-unified-single-network-tab');
-  await page.waitForTimeout(250);
-  const input = page.locator('[data-testid="nav-header-search-chain-selector-search-bar"]').locator('visible=true').first();
-  for (const query of spec.chain.query) {
-    await input.click();
-    await input.evaluate((el) => el.select());
-    await page.keyboard.press('Backspace');
-    await input.pressSequentially(query, { delay: 25 });
-    for (let i = 0; i < 8; i += 1) {
-      const clicked = await page.evaluate((chain) => {
-        const hit = [...document.querySelectorAll(`[data-testid="${chain}"]`)]
-          .find((el) => el.getBoundingClientRect().width > 20 && el.getBoundingClientRect().height > 10);
-        if (!hit) return false;
-        hit.scrollIntoView({ block: 'center' });
-        const fire = (type) => hit.dispatchEvent(new PointerEvent(type, {
-          bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', isPrimary: true,
-        }));
-        fire('pointerdown');
-        hit.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
-        fire('pointerup');
-        hit.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true }));
-        hit.click();
-        return true;
-      }, spec.chain.chain);
-      if (clicked) {
-        await page.waitForTimeout(600);
-        console.log('network', spec.network);
-        return;
-      }
-      await page.waitForTimeout(250);
-    }
-  }
-  throw new Error(`network ${spec.network} not in the list`);
-}
 
 async function openDerivation(page) {
   if (await page.getByText('账户派生路径', { exact: true }).locator('visible=true').count()) return;
@@ -255,13 +212,13 @@ export async function replayAddresses(page, wallets, onRow) {
   const results = [];
   mkdirSync(RESULT_DIR, { recursive: true });
   for (const wallet of wallets) {
-    const rows = loadRows(wallet.label);
+    const rows = wallet.rows || loadRows(wallet.label);
     await focusWallet(page, wallet.name);
     let network = '';
     let path = '';
     for (const row of rows) {
       if (row.network !== network) {
-        await selectHomeNetwork(page, row);
+        await selectHomeNetwork(page, row.chain);
         network = row.network;
         path = '';
       }
