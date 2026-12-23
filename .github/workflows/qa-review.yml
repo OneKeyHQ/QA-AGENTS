@@ -1,0 +1,41 @@
+name: QA Review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  qa-review:
+    name: QA Review / 用例与规则
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: 检查 PR 实际变更
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/check-qa-review.mjs "$BASE_SHA" "$HEAD_SHA"
+      - name: 运行离线检查器回归
+        run: node --test scripts/qa/manual-cases.test.mjs scripts/qa/qa-review-pr.test.mjs
+      - name: 列出业务复核项
+        if: always()
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<'CHECKS'
+          ### QA Review
+          自动检查覆盖变更文件的结构与规则引用。请按 `.agents/skills/onekey-qa-review/SKILL.md` 复核适用的业务分支。
+          - 逐项核对规则来源、边界和恢复，确认反例能被识别。
+          - 展开参数组，核对每组预期、设备字段及禁止发生的副作用。
+          - 核对删除、改名的替代关系，单列待确认和未执行项。
+          CHECKS
