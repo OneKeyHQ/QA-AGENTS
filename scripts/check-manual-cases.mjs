@@ -5,6 +5,9 @@ import { pathToFileURL } from 'node:url';
 
 const header = ['优先级', '场景', '操作步骤', '预期结果'];
 const mappingHeader = ['自动化 ID', '优先级', '场景', '自动化断言'];
+// Alternate labels help identify malformed case tables. They are not valid headers.
+const businessLabels = [/^(?:优先级|等级)$/, /^(?:场景|测试场景|测试项|用例名称)$/,
+  /^(?:操作步骤|测试步骤|步骤|操作)$/, /^(?:预期结果|预期|期望|期望结果)$/];
 const priority = /^(?:❗️❗️P0❗️❗️|P1|P2)$/u;
 const separator = /^:?-+:?$/;
 
@@ -79,13 +82,16 @@ function check(text, { file, section, cases }) {
     if (table?.ignore) continue;
     const values = cells(line);
     if (!table) {
-      const isBusiness = header.filter(h => values.includes(h)).length >= 2;
+      const roles = businessLabels.map(label => values.some(v => label.test(v)));
+      const [hasPriority, , hasSteps, hasExpected] = roles;
+      const isBusiness = header.filter(h => values.includes(h)).length >= 2 ||
+        (hasPriority && (hasSteps || hasExpected)) || roles.filter(Boolean).length >= 3;
       const mapping = declaredMapping && values.length === mappingHeader.length &&
         mappingHeader.every((h, i) => h === values[i]);
       if (!isBusiness || (cases && mapping)) {
         if (priority.test(values[0])) issue(n, '用例行前缺少四列表头');
         // A separate data table can itself contain priority labels such as P1.
-        if (cases && lines[index + 1]?.includes('|') && cells(lines[index + 1]).every(v => separator.test(v))) {
+        if (lines[index + 1]?.includes('|') && cells(lines[index + 1]).every(v => separator.test(v))) {
           table = { ignore: true };
         }
         continue;
@@ -138,6 +144,10 @@ function check(text, { file, section, cases }) {
   return errors;
 }
 
+export function checkManualDocument(text, file) {
+  return check(text, { file });
+}
+
 export function readManualCases(text, section = '') {
   if (typeof section !== 'string') throw new TypeError('章节标题须为字符串');
   const cases = [];
@@ -153,7 +163,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   }
   for (const file of files) {
     try {
-      if (check(readFileSync(file === '-' ? 0 : file, 'utf8'), { file })) process.exitCode ??= 1;
+      if (checkManualDocument(readFileSync(file === '-' ? 0 : file, 'utf8'), file)) process.exitCode ??= 1;
     } catch (error) {
       console.error(`${file} 无法读取或检查（${error.code ?? error.name}）`);
       process.exitCode = 2;
