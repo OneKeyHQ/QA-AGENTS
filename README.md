@@ -6,16 +6,16 @@ OneKey 钱包的 QA 工程仓库，包含两大核心能力：
 
 | 能力 | 说明 | 入口 |
 |------|------|------|
-| **测试用例生成** | 从 PRD 需求文档生成结构化测试用例 | `docs/qa/requirements/` → `docs/qa/testcases/` |
+| **测试用例生成** | 从 PRD 需求文档生成结构化测试用例 | [生成入口](docs/qa/SKILL.md) |
 | **对话 / Slack 反馈提 Bug** | 分批收集文字、截图、录屏和日志，整理草稿或按明确指令提交 Jira Bug | `.agents/skills/slack-feedback-to-jira/` |
 | **QA 规则库** | 各模块测试规则（Perps、Swap、DeFi、Wallet 等） | `docs/qa/rules/` |
 | **API 用例生成** | Apifox 可导入的 API 测试用例 | `docs/skills/apifox-testcase-generator/` |
 | **UI 自动化测试** | Desktop / Extension / Web 走 CDP，Android / iOS 走 Appium，均可从 Dashboard 执行 | `src/tests/` + http://localhost:5050 |
-| **冒烟测试 & WS 数据验证** | 快速回归 + WebSocket 数据校验 | `docs/skills/smoke-test/` |
+| **冒烟测试 & WS 数据验证** | 快速回归 + WebSocket 数据校验 | `docs/skills/specs/smoke-test.md` |
 | **E2E Playwright 脚本生成** | Checklist → Playwright spec | `docs/skills/playwright-generator/` |
-| **公共定位语义层** | 默认从 `app-monorepo` 的 `origin/x` / `x` 同步 testID，供测试生成/知识维护默认引用 | `shared/ui-semantic-map.json` + `shared/generated/` |
-| **Agent 协作** | 12 个专职 Agent 覆盖设计、录制、执行、诊断、修复、审查、报告 | `.claude/skills/` |
-| **Pro2 固件 UI 模拟器** | firmware-pro2 dev 分支的 LVGL 页面模拟器（SDL2），支持逐页截图回归 | `simulators/pro2-sim/`，构建入口 `simulators/pro2-sim-bootstrap.sh` |
+| **公共定位语义层** | 默认从 `app-monorepo` 的 `origin/x` / `x` 同步 testID，供测试生成/知识维护默认引用 | `shared/locators/` → `shared/ui-semantic-map.json` |
+| **Agent 协作** | 专职 Agent 覆盖设计、录制、执行、诊断、修复、审查、报告 | `.agents/skills/`、`.claude/skills/` |
+| **Pro2 固件 UI 模拟器** | firmware-pro2 main 分支的 LVGL 页面模拟器（SDL2），支持逐页截图回归 | `simulators/pro2-sim/`，构建入口 `simulators/pro2-sim-bootstrap.sh` |
 
 ## 快速开始
 
@@ -40,18 +40,20 @@ ONEKEY_BIN=/Applications/OneKey-3.localized/OneKey.app/Contents/MacOS/OneKey
 # CDP URL（可选，默认 http://127.0.0.1:9222）
 CDP_URL=http://127.0.0.1:9222
 
-# Android 测试需要 AI 视觉模型配置（OpenAI / Anthropic 等）
+# 移动端使用 Appium，按目标设备设置 MOBILE_TARGET_PLATFORM 为 android 或 ios
 ```
 
 ### 测试平台
 
-每次会话首次连接 OneKey 时会询问测试平台（4 选 1）：
+每次会话首次连接 OneKey 时，先确认本批测试平台。
+
 1. **桌面端 TF 包**（TestFlight）
 2. **桌面端 MAS 包**（Mac App Store）
 3. **浏览器插件端**（需 Extension ID + Chrome Profile）
-4. **Web 端**（需 Chrome Profile）
+4. **Web 端**
+5. **移动端**（Android 或 iOS，确认目标设备）
 
-Chrome Profile 会自动扫描并列出可选项。
+仅插件端和常规 Web 回归扫描 Chrome Profile。[Web 冒烟与独立分析](docs/skills/specs/chrome-mcp.md)复用已授权的现有会话。
 
 ### 1. 生成或维护测试用例
 
@@ -68,8 +70,10 @@ Chrome Profile 会自动扫描并列出可选项。
 按模块查资料时，默认排除已登记为历史的用例和空文件。仅追溯变更时加 `--include-history`。手动用例交付前先检查业务表，再按 [QA 总纲 §4.1](docs/qa/qa-rules.md) 复查适用性和反例。表格检查不判断业务覆盖率。
 
 ```bash
+node scripts/lookup-rules.mjs --practice --module transfer  # 测试方法、状态路径与已覆盖的离线样例
 node scripts/lookup-rules.mjs --module transfer --topic Stellar --headings
 node scripts/check-manual-cases.mjs docs/qa/testcases/cases/prime/2026-10-30_Prime-功能试用额度.md
+pnpm test:practices  # 各模块代表样例与生成、评审入口检查
 node --test scripts/qa/*.test.mjs
 ```
 
@@ -90,14 +94,13 @@ node --test scripts/qa/*.test.mjs
 ### 2. 运行自动化测试
 
 ```bash
-# 最简单（推荐）：一键启动 OneKey CDP + Dashboard，并引导在面板勾选执行
+# 打开面板并按授权选择平台与用例。只预览时不连接钱包或设备
 /qatest 开始执行
 
-# CLI Runner（多平台分层后的路径）
-node src/tests/run.mjs                                  # 列出所有可用测试
-node src/tests/run.mjs desktop                          # 跑整个 desktop 平台
+# CLI Runner。列出后只执行已授权范围
+node src/tests/run.mjs                                  # 离线列出 Desktop 测试
 node src/tests/run.mjs desktop/market                   # 跑 desktop/market 全部用例
-node src/tests/run.mjs desktop/market/search.test.mjs   # 跑单文件
+node src/tests/run.mjs desktop/market/search            # 路径不带 .test.mjs
 node src/tests/desktop/market/search.test.mjs MARKET-SEARCH-002  # 跑单用例
 ```
 
@@ -190,18 +193,12 @@ node src/recorder/generate.mjs shared/results/recording \
 │   │   ├── rules/                  # QA 规则库（按业务和专项索引）
 │   │   ├── qa-rules.md             # 规则总览
 │   │   └── 用例生成链路介绍.md       # 用例生成流程说明
-│   ├── skills/                     # 辅助技能
-│   │   ├── apifox-testcase-generator/  #   API 用例生成
-│   │   ├── checklist-generator/    #   Checklist 生成
-│   │   ├── smoke-test/             #   冒烟测试 + WS 数据验证
-│   │   ├── playwright-generator/   #   E2E Playwright 脚本生成
-│   │   ├── android-recorder/       #   旧版 Android 录制说明
-│   │   └── app-checklist-issue/    #   APP 回归 checklist
-│   └── plans/                      # 实施计划
+│   └── skills/SKILL.md             # Checklist、冒烟、WS、Apifox、E2E 等专项入口
 ├── src/
 │   ├── tests/                      # 自动化测试脚本（按平台分层）
-│   │   ├── run.mjs                 #   CLI Runner 入口（统一）
+│   │   ├── run.mjs                 #   Desktop 路径执行入口
 │   │   ├── desktop/                #   桌面端（TF/MAS 包）
+│   │   │   ├── defi/               #     DeFi
 │   │   │   ├── market/             #     Market 行情
 │   │   │   ├── perps/              #     Perps 合约
 │   │   │   ├── swap/               #     Swap 兑换
@@ -227,7 +224,7 @@ node src/recorder/generate.mjs shared/results/recording \
 │   ├── test_cases.json             # 测试用例定义（Test Designer 写入）
 │   ├── preconditions.json          # 前置条件数据库
 │   ├── ui-map.json                 # 执行期选择器映射（三层：primary/fallback/emergency）
-│   ├── ui-semantic-map.json        # 公共语义定位层（生成/维护优先引用）
+│   ├── ui-semantic-map.json        # 从 locators/ 构建，禁止手改
 │   ├── knowledge.json              # 经验沉淀（K-NNN 编号）
 │   ├── mem_cells.json              # 记忆单元（原始事件）
 │   ├── mem_scenes.json             # 聚类场景
@@ -244,9 +241,10 @@ node src/recorder/generate.mjs shared/results/recording \
 │   ├── build-locator-map.mjs       # 构建定位器映射
 │   ├── sync-app-monorepo-selectors.mjs  # 同步 app-monorepo testID
 │   └── start-chrome-debug.sh       # 带 CDP 启动 Chrome
+├── .agents/skills/                 # Codex 技能入口
 ├── .claude/
 │   ├── CLAUDE.md                   # Claude Code 项目规则（**唯一真源**）
-│   └── skills/                     # 12 个 Agent 技能定义
+│   └── skills/                     # Claude 技能入口
 ├── AGENTS.md                       # → symlink → .claude/CLAUDE.md（Codex/Zed/通用 agent 入口）
 └── .cursorrules                    # → symlink → .claude/CLAUDE.md（Cursor AI 入口）
 ```
@@ -258,7 +256,7 @@ node src/recorder/generate.mjs shared/results/recording \
 | Agent | 触发指令 | 职责 |
 |-------|---------|------|
 | **QA Director** | `/onekey-qa-director`、`跑测试`、`/onekey-test` | 总调度 — 启动执行、前置检查、汇总结果、失败路由 |
-| **QATest** | `/qatest`、`开始执行` | 一键准备执行环境（CDP + Dashboard） |
+| **QATest** | `/qatest`、`开始执行` | 按平台引导面板执行，移动端使用 Appium |
 | **Test Designer** | `/onekey-test-designer`、`写用例` | 用例设计 — PRD 分析 → BDD intent-only |
 | **Recorder** | `/onekey-recorder`、`录制` | CDP 捕获用户操作（桌面/Web/Extension） |
 | **Record From File** | `/onekey-record-from-file`、`发文件开始录制` | 用例文件 → 场景重编排 → 引导录制 → 生成脚本 |
@@ -276,7 +274,7 @@ node src/recorder/generate.mjs shared/results/recording \
 新功能用例：PRD → Test Designer 设计 → Record From File 录制 → 生成 .test.mjs
             → Knowledge Builder 更新 ui-map + knowledge → /qa-review 审查 → 提交
 日常回归：  /qatest → 勾选用例 → Dashboard 执行 → Reporter 报告
-失败修复：  QA Manager 诊断 → 根因路由 → Knowledge Builder 修选择器 → 重跑验证
+失败处理    保留首错 → QA Manager 诊断 → 按根因分派 → 在授权范围内验证修复
 ```
 
 ## QA 规则库
@@ -366,8 +364,9 @@ npm run clean           # 清理产物（dist + 录制截图 + Android session +
 | 工具 | 说明 | 路径 |
 |------|------|------|
 | 助记词 OCR | SLIP39 助记词图片识别 | `html-test/Mnemonic OCR.html` |
-| Chrome 调试启动 | 带 CDP 端口启动 Chrome | `scripts/start-chrome-debug.sh` |
+| Web 冒烟 | 仅检查本批授权的现有会话 | [连接与操作](docs/skills/specs/chrome-mcp.md) |
+| 独立 Chrome 调试 | 可能关闭正在运行的 Chrome 并复制配置，禁止用于冒烟或离线验证 | `scripts/start-chrome-debug.sh` |
 | Apifox 用例生成 | API 测试用例 → Postman Collection | `docs/skills/apifox-testcase-generator/` |
 | Playwright E2E 生成 | Checklist → `e2e/tests/*.spec.ts` | `docs/skills/playwright-generator/` |
-| 冒烟测试 | 快速 P0 / 完整模式 | `docs/skills/smoke-test/` |
+| 冒烟测试 | 快速 P0 / 完整模式 | `docs/skills/specs/smoke-test.md` |
 | 项目清理 | 释放录制/编译产物 | `npm run clean` |

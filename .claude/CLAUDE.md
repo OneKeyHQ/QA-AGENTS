@@ -2,7 +2,7 @@
 
 ## Project Overview
 Three-layer multi-agent UI automation testing system for OneKey wallet.
-Connected via CDP (`http://127.0.0.1:9222`) using Playwright `connectOverCDP`.
+Desktop, Web and Extension use Playwright CDP. Android and iOS use Appium.
 
 **规则写入与索引**。先查[业务索引](docs/qa/qa-rules.md#模块规则文件索引)，按 **业务模块 → 功能 → 适用条件 → 处理规则 → 例外情况** 组织。同类规则在原功能下合并，同批更正集中确认，其他入口只引用。临时故障和修复进度只记录在报告中。具体归属和写入权限遵循[反馈归并流程](docs/qa/rules/qa-workflow-rules.md#用户纠正自动沉淀机制强制)。
 
@@ -33,6 +33,26 @@ Codex 加载 `.agents/skills/onekey-test-designer/SKILL.md` 或 `.agents/skills/
 | Wallet 网络与账户 | [生产上架主网](docs/qa/requirements/Wallet-多网络账户查询.md#生产基准与环境差异)为准，测试未上架跳过 | 按完整目录逐轮过滤，未上架直接跳过，从批量和聚合移除。已确认下线名单优先，Monero 和 Nostr 整链跳过 | 仅 Cardano 账户详情的 `balance`、`balanceParsed` 可额外返回数字 `0`。仅代币列表及批量详情的 `price` 接受 `"--"` 表示暂无报价，保留原值，照常检查其他字段 |
 | 钱包 DeFi 持仓 | 按所选环境独立支持目录核对 | 按 [DeFi §10](docs/qa/rules/defi-rules.md#10-wallet-defi-持仓接口)逐链查询并按账户、地址分批，排除 B² | 奖励单价缺省按估值规则判断。DeFi 在 Wallet 之后独立执行，按服务继承 Earn 和 Wallet 暂停状态 |
 
+## 转账专项分流
+
+先按 `docs/qa/automation/多链转账生成式回归.md` 分流。设计、脚本维护与离线验证不启动钱包、CDP 或面板。受控入口始终离线，原转账编号不得交普通执行器代跑。
+
+仅明确授权、已确认安装包和本批账户时，Desktop EVM 与 Tron 基础输入使用独立 `test:transfer:preview` 入口。此入口和 Cosmos 专用预览都跳过常规启动、重启、解锁、密码、授权、提交、签名与重试，到预览即取消。遇异常弹窗、身份不符或无法恢复即停。
+
+## Desktop Cosmos 转账属性测试与模型测试
+
+仅按用户明确要求启用。先读 `docs/qa/automation/Cosmos-生成式转账测试.md`，再由项目内 QA Director 分流。设计用例不启动执行。受控验证和重放不连接钱包、不启动 CDP 或 Dashboard。普通回归不附加试点。
+
+Dashboard「Cosmos 仅预览」与 CLI 按 ID 走独立预览。可选下列章节，或选 `COSMOS-PBT-001` Akash 金额属性、`COSMOS-MBT-001` Akash 状态模型（两组可合选）。默认全选排除全部七项，不得与普通用例混跑或用旧转账用例代跑。
+
+评审稿分五章。按当前网络和预置条件选择 `COSMOS-PREVIEW-001` 多网络转账参数、`COSMOS-PREVIEW-002` Akash 金额与操作顺序、`COSMOS-PREVIEW-003` Osmosis 代币与网络费、`COSMOS-PREVIEW-004` 备注与金额拦截及恢复或 `COSMOS-PREVIEW-005` Akash 耗时与重复进入。
+
+26 行、61 个预期分项是评审稿范围。L57–58 需外部预置同账户 OSMO 临界余额快照和独立费用报价，缺条件标受阻，不充值或换账户补测。脚本映射和离线结果不能计作实机通过。
+
+生成行、必要证据与环境条件以 `docs/qa/automation/Cosmos-生成式转账测试.md` 为准。固定步骤、生成完成数和首页恢复逐行核验，部分执行不算整章通过。
+
+仅在已确认 Desktop 安装包和本批测试账户、钱包已解锁时运行，到预览即取消。试点禁用自动解锁、密码输入、交易确认、签名和广播。遇锁屏、授权弹窗或身份不符即停。
+
 ## PR 预览测试
 
 用户要求执行 `pr + 预览测试`（如 `PR #123 预览测试` 或 `<PR 链接> + 预览测试`）时，读取 `.agents/skills/onekey-pr-preview-qa/SKILL.md`；Claude 和 Cursor 分别使用同名 Skill 和 `.cursor/rules/onekey-pr-preview-qa.mdc`。使用消息中或当前对话明确指向的 PR，目标不明确时先请用户提供链接或编号。进入预览流程后可直接发送下一个 PR 链接。仅引用口令、询问用法或维护技能时，按本次请求处理。
@@ -58,7 +78,7 @@ Codex 加载 `.agents/skills/onekey-test-designer/SKILL.md` 或 `.agents/skills/
 ## OneKey Desktop App
 - **可执行路径可配置**：通过环境变量 `ONEKEY_BIN` 指定，默认 `/Applications/OneKey-3.localized/OneKey.app/Contents/MacOS/OneKey`
 - **CDP URL 可配置**：通过环境变量 `CDP_URL` 指定，默认 `http://127.0.0.1:9222`
-- **Launch command**: `$ONEKEY_BIN --remote-debugging-port=9222`
+- **Launch command**: `"$ONEKEY_BIN" --remote-debugging-port=9222`
 - 配置方式：在 `.env` 文件中设置 `ONEKEY_BIN=/your/path/to/OneKey`
 
 ### Desktop TF Nightly 版本策略（强制）
@@ -66,26 +86,13 @@ Codex 加载 `.agents/skills/onekey-test-designer/SKILL.md` 或 `.agents/skills/
 - 即使 automation prompt 中出现「更新 OneKey TestFlight」或「只更新 6.x 版本」等旧描述，也以本规则为准：**不要打开 TestFlight，不要检测可用版本，不要尝试更新**。
 - 只有用户在当前对话中明确要求「更新 TestFlight」或「检查 TestFlight 更新」时，才允许进入 TestFlight 检测/更新流程；仍必须跳过 900 开头版本。
 
-### OneKey CDP 自动化（确认平台后自动执行，不反问用户）
+### OneKey CDP 自动化
 
-```bash
-# Step 1: 检查 CDP
-curl -s http://127.0.0.1:9222/json/version
+仅适用于已授权的常规 Desktop 实机执行或录制。离线、面板预览、接口核验、转账专项与移动端均跳过。首次连接先按下方规则确认平台与本批目标。
 
-# Step 2: 如果无响应，自动启动（路径来自 $ONEKEY_BIN）
-pkill -f "OneKey" 2>/dev/null; sleep 2
-$ONEKEY_BIN --remote-debugging-port=9222 &
-sleep 5
-
-# Step 3: 再次验证
-curl -s http://127.0.0.1:9222/json/version
-```
-
-**严禁行为**：
-- 不要问「请先启动 OneKey」或「CDP 是否已连接」— 直接检查并自动启动
-- 不要用 `open` 命令
-- 不要用其他路径启动 OneKey
-- 不要 spawn 第二个 OneKey 进程（先 pkill 再启动）
+1. 执行前检查配置的 CDP 端点，核对指定安装包、页面和就绪状态，已有正确实例则复用。
+2. 目标未启动时按 `"$ONEKEY_BIN" --remote-debugging-port=9222` 启动并验证就绪。禁止用 `open`、其他路径或第二实例。端口无响应不能证明实例不存在。
+3. 已有实例异常或身份不符时暂停，避免终止其他任务。执行中断连保留首错，不自动重启或重跑。
 
 ### 测试平台选择规则（每次会话必须询问）
 - **每次会话首次需要连接 OneKey 时，必须询问用户要测试的平台**，不论 `.env` 是否已配置：
@@ -95,11 +102,13 @@ curl -s http://127.0.0.1:9222/json/version
   2. 桌面端 MAS 包（Mac App Store）— 请提供路径
   3. 浏览器插件端 — 请提供插件 ID（Extension ID）+ Chrome 用户目录（User Data Dir）
   4. Web 端 — 请提供要使用的 Chrome 用户目录（User Data Dir）
+  5. 移动端 — 确认 Android 或 iOS 和目标设备
   ```
 - **桌面端（选项 1/2）**：用户选择后，将对应路径的 `Contents/MacOS/OneKey` 写入 `.env` 的 `ONEKEY_BIN=`，通过 CDP 连接
 - **插件端（选项 3）**：需要两个信息 — ①Extension ID ②Chrome Profile。自动扫描 `~/Library/Application Support/Google/Chrome/` 下的 Profile 目录，列出可选 profile 让用户选择（显示 profile 名称），然后再询问 Extension ID。Launch command: `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome --remote-debugging-port=9222 --user-data-dir=<Chrome根目录> --profile-directory=<Profile N>`
-- **Web 端（选项 4）**：自动扫描并列出可用 Chrome Profile 让用户选择，无需手动输入路径。Launch command: `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome --remote-debugging-port=9222 --user-data-dir=<Chrome根目录> --profile-directory=<Profile N>`
-- **Chrome Profile 自动扫描与选择逻辑**：
+- **Web 端（选项 4）** 冒烟与独立分析按 `docs/skills/specs/chrome-mcp.md` 复用授权会话，跳过 Profile 扫描与启动。常规 Web 实机回归自动扫描并列出可用 Chrome Profile 让用户选择，无需手动输入路径。Launch command: `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome --remote-debugging-port=9222 --user-data-dir=<Chrome根目录> --profile-directory=<Profile N>`
+- **移动端（选项 5）** 按 §10 和 Mobile Test Module Contract 核对设备及 `MOBILE_TARGET_PLATFORM`。面板选择「移动端」和对应系统。走 Appium，不扫描 Chrome Profile，不启动 CDP。
+- **Chrome Profile 自动扫描与选择逻辑（仅选项 3/4）**：
   1. 扫描 `~/Library/Application Support/Google/Chrome/` 下的所有 Profile 目录（Default、Profile N）
   2. 读取每个 Profile 的 `Preferences` 文件获取显示名称
   3. **只有 1 个 profile → 直接使用，不询问**
@@ -125,14 +134,13 @@ curl -s http://127.0.0.1:9222/json/version
 
 ## CDP & 连接规则（严格执行）
 - **NEVER** use MCP Playwright (`browser_navigate`, `browser_snapshot`, etc.) to connect to OneKey. It's a separate browser instance, not the OneKey app.
-- **ALWAYS** connect via CDP using `playwright-core`'s `chromium.connectOverCDP('http://127.0.0.1:9222')` in Node.js.
-- **ALWAYS** auto-launch OneKey with `--remote-debugging-port=9222` before any test/recording session. Don't ask the user if CDP is ready.
-- Wait ~5s after launch for the app to initialize before connecting.
+- 常规 Desktop、Web 和插件端使用 `playwright-core` 的 `chromium.connectOverCDP` 连接已确认的目标。仅 Desktop 适用上方 OneKey 启动规则。Web 冒烟按 `docs/skills/specs/chrome-mcp.md` 复用已授权的会话。
 - **NEVER** call `page.setViewportSize()` — 不要改变视图/窗口大小，使用用户当前的窗口尺寸。
-- **CDP 无响应时必须重启指定的 OneKey app**：如果 `curl http://127.0.0.1:9222/json/version` 无响应，必须 `pkill -f "OneKey"` 后用上面的唯一路径重新启动，**严禁**连接其他浏览器或 app 实例，**严禁** spawn 第二个 OneKey 进程。
 - **NEVER** use `open` command to open URLs — 不要用 `open` 打开浏览器页面，用户会自己刷新已有的标签页。
 
 ### 密码输入处理规则（强制）
+- Web 冒烟与独立分析按 `docs/skills/specs/chrome-mcp.md` 执行。遇到登录、解锁、授权、签名或工具确认时暂停，跳过本节的自动输入和重试。
+- **转账独立预览例外**。本节自动输入与重试规则不适用于 `test:transfer:preview`、上述五个 `COSMOS-PREVIEW-*` 章节、`COSMOS-PBT-001` 和 `COSMOS-MBT-001`。发现任何密码框即停止，保留受阻证据。
 - **只要遇到任何密码输入位置，都必须主动用钱包密码解锁/确认**：包括启动锁屏页、页面残留 lock layer、签名/授权/交易确认 modal、网络选择器、创建地址流程、以及任意执行中出现的 password prompt。
 - 钱包密码读取优先级：`shared/runtime-config.json` 的 `walletPassword` > 环境变量 `WALLET_PASSWORD` > 默认 `1234567890-=`
 - 不能只在脚本开头解锁一次；每次关键点击、打开 modal、进入新流程前后，只要检测到可见 `password-input` / `欢迎回来` / `忘记密码？`，必须先填密码并提交。
@@ -149,7 +157,7 @@ curl -s http://127.0.0.1:9222/json/version
 3. `/onekey-qa-manager` — 诊断 only（不改代码、不写知识）
 
 ### Execution Layer
-- `/onekey-runner` — 纯函数 `run_case(test_id, platform)`
+- `/onekey-runner` — 常规脚本按编号运行 `pnpm run-case <ID>`，专项按各自入口执行
 - `/onekey-recorder` — 探索工具（非生产）
 - `/onekey-reporter` — 报告 + 趋势仪表盘
 
@@ -157,16 +165,17 @@ curl -s http://127.0.0.1:9222/json/version
 | File | Writer | Description |
 |------|--------|-------------|
 | `shared/test_cases.json` | Test Designer | Intent-only test cases |
-| `shared/preconditions.json` | — | 公共前置条件数据库 |
+| `shared/preconditions.json` | Knowledge Builder | 公共前置条件数据库 |
 | `shared/knowledge.json` | Knowledge Builder | Curated patterns |
 | `shared/ui-map.json` | Knowledge Builder | Current execution selector mappings |
-| `shared/ui-semantic-map.json` | Knowledge Builder | Additive semantic locator registry for generation/maintenance |
+| `shared/locators/<module>.json` | Knowledge Builder | 语义定位器源文件 |
+| `shared/ui-semantic-map.json` | `build:locators` | 构建产物，禁止手改 |
 | `shared/generated/app-monorepo-testid-index.json` | Knowledge Builder | Synced app-monorepo testID index |
 | `shared/mem_cells.json` | Knowledge Builder | Raw memory events |
 | `shared/mem_scenes.json` | Knowledge Builder | Clustered scenes |
 | `shared/profile.json` | Knowledge Builder | Agent capability profile |
 | `shared/diagnosis.json` | QA Manager | Failure diagnosis |
-| `shared/results/<id>.json` | Runner | Execution results |
+| [本批执行证据](#result-file-format) | Runner | Execution results |
 | `shared/reports/*.md` | Reporter | Quality reports |
 | `shared/reports/review-*.md` | QA Reviewer | Pre-commit review reports |
 | `shared/runtime-config.json` | Dashboard UI | 每个 tester 的钱包账户配置（账户1/账户2，仅 walletName + accountName，**不含地址**——地址按链由脚本运行时自动读取）。**只用于转账（Transfer）类用例**；Swap / DeFi 等其他模块未来会有各自的配置入口。**gitignored**，每人本地配一次。脚本通过 `helpers/runtime-config.mjs` 读取，`Settings ⚙️` 弹窗中编辑。 |
@@ -188,7 +197,6 @@ curl -s http://127.0.0.1:9222/json/version
 - `src/dashboard/server.ts` — 测试执行面板（http://localhost:5050）
 - `src/dashboard/test-executor.ts` — Dashboard executor
 - Recording output: `shared/results/recording/steps.json` + `shared/results/recording/*.png`
-- **DEPRECATED**: `src/runner/index.mjs` — 已废弃，严禁引用，用 `src/tests/run.mjs`
 
 ### Memory Pipeline（三阶段记忆管线）
 
@@ -425,17 +433,17 @@ curl -s http://localhost:5050/api/mobile-target   # 查看当前 target
 
 ## Locator 维护流程（严格执行 ⚠️）
 
-testid 三层结构：
+定位数据来源与写入权限
 
 | 层级 | 文件 | 是否手编辑 |
 |------|------|----------|
 | 外部源头 | `OneKeyHQ/app-monorepo` 仓库的 `views/<Module>/testIDs.ts` 等 | ❌（外部）|
-| 同步索引 | `shared/generated/app-monorepo-testid-index.json` | ❌（generated，1478 个原始 testid）|
-| **真源** ⭐ | `shared/locators/<module>.json`（17 个模块文件）| ✅ 编辑这里 |
+| 同步索引 | `shared/generated/app-monorepo-testid-index.json` | ❌（generated）|
+| **真源** ⭐ | `shared/locators/<module>.json`| ✅ 编辑这里 |
 | **构建产物** | `shared/ui-semantic-map.json` | ❌ **严禁直接改** |
 | 运行时映射 | `shared/ui-map.json` | ✅ 运行时自动更新 |
 
-模块拆分（已有 17 个）：`address-book / browser / defi / discover / discovery / global / hardware / market / network-selector / onboarding / perps / prime / referral / security / settings / swap / wallet`
+按 `shared/locators/` 下的模块文件查找，新增或合并后运行 `pnpm build:locators:check`。
 
 每个 element 必填字段：
 ```json
@@ -503,7 +511,7 @@ node scripts/build-locator-map.mjs --check
   每个业务模块目录自包含 POM 三层：`modules/<module>/{test/, data/, pages/}`（详见 **Mobile Test Module Contract**）。`pages/` 只做交互，`test/` 做步骤编排与断言，`data/` 放用例 ID 与参数。iOS/Android 特有用例放 `modules/ios|android/<module>/test/`，可复用通用模块的 `pages/`。基础设施留在 `src/tests/mobile/` 根目录（`helpers/`、`mobile-page.mjs`、`_appium.mjs`、`run-mobile.mjs`）。
 
   默认走 `MOBILE-*`——除非真的存在平台差异（非共享 testID、非共享业务流），否则不要拆。`MOBILE_TARGET_PLATFORM`（Dashboard 移动端 target 或 env）决定当前会话跑 Android 还是 iOS。
-- Result files: `shared/results/<id>.json`
+- [本批结果与证据](#result-file-format)
 - Selector strategy (current execution path): ui-map primary → fallbacks → JS evaluate emergency
 - Selector reference order for new test generation / maintenance: `shared/ui-semantic-map.json` → `shared/generated/app-monorepo-testid-index.json` → `shared/ui-map.json` → runtime exploration
 - **ui-map.json 三层选择器格式**：
@@ -553,6 +561,8 @@ node scripts/build-locator-map.mjs --check
 ## Default Workflow（写新用例时必须遵循，不要再问）
 
 ### Phase 0 — 写脚本/用例前必读 knowledge + rules（强制 ⚠️ 不能跳过）
+
+新增、修改与复核用例或脚本先查 `node scripts/lookup-rules.mjs --practice --module <模块>`，按 `docs/qa/rules/testing-practices.md` 选择检查与恢复路径。
 
 生成、补充、修改或 Review 用例与脚本时，先在仓库根目录用 CLI 检索经验和产品规则。包含仅对话交付及复查指定旧用例。
 
@@ -646,7 +656,7 @@ node scripts/lookup-rules.mjs --keyword "Keyless Wallet,无私钥"
 
 **简单口令**：用户明确发起 `审查 <模块>` 时加载 `onekey-code-case-review`；发起 `回归 <模块>` 时加载 `onekey-ui-regression`，如 `审查 perps` / `回归 perps`，忽略模块大小写。Perps 代码审查默认 Desktop / 最新 x；UI 回归支持 `冒烟 <模块>`、`按改动回归 <模块>`、`完整回归 <模块>`。Perps 未指定平台的完整回归采用 Web 共用功能全量 + Desktop TF 差异／关键冒烟，默认直接 AI 交互，脚本维护仅在用户要求时进入；具体分工以 `docs/qa/automation/Perps-执行分组与账户前置.md` 为准。其他模块不套用 Perps 平台默认值。显式范围优先；回归仍须遵守首次平台选择、本批账户与副作用授权，真实交易 / 远端设置 / 资金操作另确认。询问用法、引用示例或修改入口时不启动流程。
 
-**两项独立 QA 流程**：`$onekey-code-case-review` 对比最新分支与用例、交付缺陷和待确认建议，不启动实机；`$onekey-ui-regression` 基于最新已确认用例补脚本、执行实机并维护。A 不自动触发 B；B 发现业务变化同样先提案等确认。详细步骤、报告格式和覆盖率口径见 `docs/qa/rules/code-review-and-ui-regression.md`。Codex / Claude / Cursor 入口按项目 skill 镜像维护。
+**两项独立 QA 流程**：`$onekey-code-case-review` 对比最新分支与用例、交付缺陷和待确认建议，不启动实机；`$onekey-ui-regression` 按最新已确认用例直接测试或按需维护脚本。A 不自动触发 B；B 发现业务变化同样先提案等确认。详细步骤、报告格式和覆盖率口径见 `docs/qa/rules/code-review-and-ui-regression.md`。Codex / Claude / Cursor 入口按项目 skill 镜像维护。
 
 ### 常规录制流程
 0. （上面 Phase 0 已做）也读 `shared/ui-semantic-map.json` + `shared/generated/app-monorepo-testid-index.json` 找已知定位
@@ -665,7 +675,9 @@ node scripts/lookup-rules.mjs --keyword "Keyless Wallet,无私钥"
 
 ## Quick Commands（触发指令 — 必须自动执行，不要反问）
 
-以下指令被识别到时，**必须立即按步骤自动执行**，不要询问用户「是否要启动 CDP」、「是否要打开录制器」或「是否要启动 Dashboard」。
+**AI 直接执行手工用例**。手工稿直接回归、冒烟或离线演练走 `onekey-ui-regression` 的[直接回归 B1](docs/qa/rules/code-review-and-ui-regression.md#b1-固定最新用例与执行模式)。先按[共享规范](docs/qa/rules/testing-practices.md#ai-直接执行手工用例)逐行补缺，再按授权操作并核对证据。明确只跑原文时不扩展。离线演练只核对清单，跳过下方连接、启动和面板流程。
+
+离线验证与脚本维护不启动面板、钱包或设备。仅查看面板和接口核验按「接口每日巡检」分流。转账专项按上方专用入口。下列常规实机步骤仅适用于本批已授权的目标。
 
 ### 0. `开始测试` / `开始冒烟` / `smoke test` / `测试这个流程`
 
@@ -674,7 +686,7 @@ node scripts/lookup-rules.mjs --keyword "Keyless Wallet,无私钥"
 适用场景：高频回归、跨模块验证、新需求快速验收。用户输入可以是 `@<用例文件>`、一句话、一段话、临时步骤、截图补充说明；**不要求**先整理成仓库用例或自动化脚本。
 
 1. **询问测试平台**（见上方"测试平台选择规则"，每次会话首次需要连接 OneKey 时必须询问）
-2. **根据选择的平台确保 CDP 就绪**（见上方 CDP 自动化）
+2. 按所选平台核对就绪状态。移动端走 §10 Appium，其余常规 UI 走 CDP。
 3. 按用户提供的描述直接在对应 OneKey 实例执行测试；如信息不足以继续，只补问当前阻塞所需的最小信息
 4. 结果输出固定为：**通过项 / 失败项 / 阻塞项**
 5. **截图证据**：每个失败项和阻塞项必须附截图；关键通过项按需要补截图，便于回归留痕
@@ -682,19 +694,7 @@ node scripts/lookup-rules.mjs --keyword "Keyless Wallet,无私钥"
 
 ### 1. `qatest` / `开始执行` / `开始执行用例` / `打开执行面板`
 
-**角色**：QATest — 一键准备执行环境并引导执行。
-
-1. **询问测试平台**（见上方"测试平台选择规则"，每次会话首次必须询问）
-2. **根据选择的平台确保 CDP 就绪**（见上方 CDP 自动化）
-3. **启动 Dashboard 执行面板（端口 5050）**：
-   ```bash
-   curl -s http://localhost:5050/api/status
-   # 如果没运行，启动：
-   npm run dashboard &
-   ```
-4. 输出引导：`http://localhost:5050` 勾选用例执行
-5. 如果用户指定了用例 ID（如 `qatest SEARCH-001 SEARCH-002`），提示优先勾选
-6. 结果查看：`shared/results/<TEST-ID>.json`
+先按上方规则分流，再由 `onekey-qatest` 引导打开面板和勾选本批用例。只看面板跳过实机准备。执行后按 [Result File Format](#result-file-format) 核对本批 ID。
 
 ### 2. `@<用例文件> 开始录制` / `录制` / `record` / `开始录制`
 
@@ -790,14 +790,14 @@ CDP 自动化 + 录制器启动（监控 UI `http://localhost:3210`）
 
 **角色**：QA Director — 测试总调度。
 
-1. 确保 OneKey CDP 就绪
-2. 确保 Dashboard 运行（端口 5050），没运行则启动
-3. 前置条件检查（如脚本有 `runPreconditions()`）
+1. 按平台准备本批目标。移动端使用 Appium，其余常规 UI 使用 CDP。
+2. 仅面板执行需要按 `onekey-qatest` 检查 Dashboard。
+3. 按模块契约检查前置条件，移动端使用 `driver` 和 POM。
 4. 执行（三种方式按优先级）：
    - Dashboard API：`curl -X POST http://localhost:5050/api/run -H 'Content-Type: application/json' -d '{"cases": ["ID1"]}'`
-   - CLI Runner：`node src/tests/run.mjs <module>`
+   - CLI Runner：`node src/tests/run.mjs desktop/<module>`
    - 单文件：`node src/tests/<platform>/<module>/<name>.test.mjs`（移动端见 Mobile Test Module Contract）
-5. 汇总结果（PASS/FAIL/SKIP + 通过率 + 总耗时）
+5. 按 [Result File Format](#result-file-format) 汇总本批结果、通过率和耗时
 6. 失败自动诊断（见 QA Manager 规则）
 
 ### 6. `设计用例` / `写用例` / `修改用例` / `补充用例` / `新增测试` / `@<需求文档> 生成用例`
@@ -815,7 +815,7 @@ CDP 自动化 + 录制器启动（监控 UI `http://localhost:3210`）
 
 **角色**：QA Manager — 只诊断不改代码。
 
-1. 读取 `shared/results/*.json` 中的失败用例
+1. 按 [Result File Format](#result-file-format) 读取本批失败用例
 2. 根因分类（5 类，见 QA Director 失败路由逻辑）
 3. 输出诊断到 `shared/diagnosis.json`
 4. 可选：通过 CDP 实时探测 DOM 对比预期 vs 实际
@@ -835,7 +835,7 @@ CDP 自动化 + 录制器启动（监控 UI `http://localhost:3210`）
 
 **角色**：Reporter — 测试报告生成 + 趋势分析。
 
-1. 读取 `shared/results/*.json` 所有结果
+1. 按 [Result File Format](#result-file-format) 核对本批每个计划项
 2. 生成汇总到 `shared/reports/report-<YYYY-MM-DD>.md`（概要 + 详细表 + 失败分析 + 截图路径）
 3. 趋势分析：对比多次运行，关注通过率下降 / 耗时增加 / 新增跳过
 4. **只读结果，不改测试代码**
@@ -1043,8 +1043,7 @@ CDP 自动化 + 录制器启动（监控 UI `http://localhost:3210`）
 6. **Dashboard 热更新**
    - **接口用例**。`src/tests/api/` 下的已登记用例变更按[本地每日巡检](docs/qa/rules/qa-workflow-rules.md#本地每日巡检)在面板空闲时自动同步，无需为此重启服务。变更面板服务代码时仍需重启该服务。
    - **UI 脚本**。Dashboard (`src/dashboard/server.ts`) 使用 ESM `import()` 动态加载测试模块，Node.js 会缓存模块。
-   - **修改 UI 测试脚本后必须重启 Dashboard**（`pkill -f "tsx src/dashboard"` 然后重新启动），否则执行的还是旧代码。
-   - **每次启动 Dashboard 前必须先杀旧进程**：无论 5050 端口是否有响应，都先执行 `pkill -f "tsx src/dashboard"`，等待 1~2 秒后再启动新实例。旧进程可能残留上次的执行状态（running/卡住），导致新执行无法正常启动。
+   - 修改已加载的 UI 脚本后，在下次获准面板执行前核对服务归属与运行状态，待队列空闲再重启本仓库服务。离线验证不启动或重启。不得按进程名批量终止或中断正在执行的任务。
 
 ### 公共组件自动提取规则（严格执行）
 > 来源：组件库建设和 Perps 图表录制过程中的经验总结。
@@ -1127,45 +1126,32 @@ pending → in_progress → completed | failed | blocked
 
 ## Result File Format
 
-`shared/results/<TEST-ID>.json`:
-```json
-{
-  "testId": "ADDR-ADD-001",
-  "status": "passed",
-  "duration": 12345,
-  "steps": [{ "name": "...", "status": "passed", "detail": "..." }],
-  "errors": [],
-  "timestamp": "2026-04-14T05:30:00Z"
-}
-```
+按本批选定的 ID、平台和执行时段核对常规 UI 结果。按入口取证，汇总只用于对账，不重复计数。
+
+- 面板以本批 `/api/run-state` 的 `queue` 和执行事件为准。`pnpm run-case` / `pnpm run-suite` 核对本次输出，JSON 模式看 `id`、`status`、`partial` 和可用明细。按例调用 `fn` 不保证落盘。
+- 独立模块核对本次运行输出。仅对实际写文件的入口核对 `shared/results/<TEST-ID>.json` 的 `testId`、时间与步骤归属。应有证据缺失、陈旧或无法归属时单列缺口，不用旧文件补齐。
+- 按 `src/tests/helpers/components.mjs` 和 `execution-policy.mjs` 读取 `passed / failed / skipped`。整例通过须有有效步骤、全部适用断言通过且恢复成功。`partial`、空步骤、跳过或未执行不得计作整例通过。
+- 按实际结果保留耗时、步骤、首错、脱敏证据和恢复读回。报告中的 PASS / FAIL / SKIP 是展示标签。历史趋势与本批结果分开。
+- AI 直接执行按 `docs/qa/rules/code-review-and-ui-regression.md` B1。API、转账专项和受控回归沿用各自的结果定义。
 
 ## CLI Runner & Dashboard API
 
 ```bash
 # CLI Runner
-node src/tests/run.mjs                    # 列出所有可用测试
-node src/tests/run.mjs perps              # 运行整个模块
-node src/tests/run.mjs settings/language  # 运行子路径
+node src/tests/run.mjs                    # 离线列出 Desktop 模块
+node src/tests/run.mjs desktop/perps     # 获准后运行指定模块
+node src/tests/run.mjs desktop/settings/language-switch  # 运行子路径
 node src/tests/desktop/utility/address-book-add.test.mjs           # 单文件
 node src/tests/desktop/utility/address-book-add.test.mjs ADDR-ADD-003  # 单用例
 node src/tests/mobile/modules/onboarding/test/create-wallet.test.mjs   # Mobile POM 单文件
 
-# Dashboard API
-curl -s http://localhost:5050/api/status
-curl -X POST http://localhost:5050/api/run \
-  -H 'Content-Type: application/json' \
-  -d '{"cases": ["ADDR-ADD-001", "ADDR-VALID-001"]}'
+# Dashboard 运行状态（仅在已选择面板执行时）
+curl -s http://localhost:5050/api/run-state
 ```
 
 ## QA Director 失败路由逻辑
 
-| 根因分类 | 特征 | 路由到 | 处理方式 |
-|---------|------|--------|---------|
-| `selector_stale` | Element not found, selector timeout | Knowledge Builder | 更新 `ui-map.json` |
-| `data_missing` | 余额为 0, Token 未添加 | Knowledge Builder | 更新 `preconditions.json` |
-| `assertion_logic` | Expected X got Y, 正则不匹配 | 用户 | 提供修改建议（不自己改） |
-| `environment` | ECONNREFUSED, Browser closed | 自动 | 重启 OneKey |
-| `timing` | 间歇性失败, 加载中点击 | 用户 | 建议加 wait/轮询 |
+按 `onekey-qa-manager` Phase 2 分类，交 `onekey-qa-director` Phase 5 分流。保留首错及现场证据，实机不自动重启或重试。
 
 ## Reporter 格式规则
 
@@ -1208,78 +1194,11 @@ curl -X POST http://localhost:5050/api/run \
 
 ### Web 自动化强制规则（Chrome DevTools MCP 9222）
 
-**所有 Web 端自动化测试必须遵守：**
+Web 冒烟只连接授权的现有 Chrome DevTools MCP 9222 会话，禁用 `user-playwright-*` 及新开浏览器窗口的工具。连接、取证和停止条件见 `docs/skills/specs/chrome-mcp.md`。实机授权与复位遵守 `docs/qa/rules/code-review-and-ui-regression.md` B3、B4。
 
-| 项目 | 规则 |
-|------|------|
-| **唯一允许** | Chrome DevTools MCP（端口 9222） |
-| **禁止使用** | `user-playwright-*` 系列工具 |
-| **禁止使用** | 任何会创建新浏览器窗口的工具 |
+### 专项指令
 
-启动调试模式：
-```bash
-curl -s http://127.0.0.1:9222/json/version  # 检查连接
-# 如未连接：
-pkill -x "Google Chrome" 2>/dev/null; sleep 2
-/Applications/Google\ Chrome.app/Contents/MacOS/Google\ Chrome \
-    --remote-debugging-port=9222 \
-    --user-data-dir="$HOME/Library/Application Support/Google/Chrome-Debug" &
-```
-
-MCP 工具：`list_pages` | `navigate_page` | `take_snapshot` | `click` | `fill` | `evaluate_script` | `take_screenshot`
-
-### 冒烟测试
-
-| 触发指令 | 说明 |
-|---------|------|
-| `smoke <URL>` | 快速模式，仅 P0 |
-| `smoke-full <URL>` | 完整模式，全部场景 |
-| `@<用例> smoke <URL>` | 基于用例执行 |
-| `@<checklist> smoke <URL>` | 基于 checklist 执行 |
-
-双模式：**快速**（P0，日常验收）| **完整**（全部场景，发版前）
-
-快速模式：批量操作后获取一次快照 + 中间状态用 `evaluate_script` 检查 + 只执行 `[P0]` 场景
-完整模式：每次操作前后检查状态 + 执行所有场景
-
-通用规则：
-- **人工干预**：`⚠️ [需要人工操作] <内容>，完成后回复"继续"`
-- **进度**：`1/6` 格式
-- **性能**：Core Web Vitals
-- **报告**：`docs/skills/smoke-test/reports/YYYY-MM-DD_<模块>-冒烟测试.md`
-
-### WS 数据验证
-
-| 触发指令 | 说明 |
-|---------|------|
-| `ws <URL>` | 交互式验证 |
-| `@<checklist> ws <URL>` | 基于 checklist |
-
-执行要求：
-1. 使用 Chrome DevTools MCP（端口 9222）
-2. 注入脚本：`docs/skills/scripts/inject/perps-data-validator.js`
-3. 交互式：提示操作 → 等待「继续」→ 验证
-
-验证场景：
-| 场景 | 内容 |
-|------|------|
-| Token 列表 | 价格、涨跌、费率、成交量 |
-| 订单簿 | 排序、累计计算 |
-| K线图 | 标记价、预言机价、OHLC |
-| BBO | buy1/sell1 = 订单簿第一档 |
-
-报告：`docs/skills/smoke-test/reports/YYYY-MM-DD_<模块>-数据验证测试报告.md`
-
-### Apifox API 测试用例生成器
-- **Skill**：`docs/skills/apifox-testcase-generator/SKILL.md`
-- **指令**：`/api-list` | `/api-read` | `/api-testcase` | `/api-refresh`
-- **输出**：`docs/skills/apifox-testcase-generator/output/`
-
-### Playwright E2E 脚本生成器
-- **Skill**：`docs/skills/playwright-generator/SKILL.md`
-- **指令**：`e2e <文件>` | `@<checklist> e2e` | `@<文件> e2e --full`
-- **输出**：`e2e/tests/{模块名}-{功能名}.spec.ts`
-- **运行**：`cd e2e && npx playwright test`
+`checklist`、`smoke`、`smoke-full`、`perf`、`ws`、`analyze`、`/api-testcase` 与 `e2e` 按 `docs/skills/SKILL.md` 路由。只加载对应规范，生成或离线检查不触发实机操作。
 
 ### 规则自维护
 按文首「规则写入与索引」处理，生成用例时执行[总纲 §8](docs/qa/qa-rules.md#规则维护自动化流程必须执行)。仅对话交付、只读审查和未确认的推导不写入。

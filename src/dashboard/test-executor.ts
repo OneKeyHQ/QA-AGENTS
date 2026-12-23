@@ -1,5 +1,5 @@
 // src/dashboard/test-executor.ts
-import { join } from 'node:path';
+import { isAbsolute, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { ApiPlan, ApiRun } from './api-plan.js';
 
@@ -13,6 +13,34 @@ interface ExecutionContext {
   version?: string;
   build?: string;
   userAgent?: string;
+  generation?: Record<string, PreviewGeneration>;
+}
+
+interface PreviewTrace {
+  path: string[];
+  executed: number;
+  state: string;
+  current?: string;
+}
+
+interface PreviewGeneration {
+  version: string;
+  randomSeed: number;
+  rowSeed: number;
+  planned: number;
+  completed: number;
+  commands: number;
+  previews: number;
+  fixedPreviews: number;
+  multiFee?: boolean;
+  nearMax?: boolean;
+  decimals?: number;
+  minimum?: string;
+  step?: string;
+  threshold?: string;
+  memoCommands?: number;
+  counterexamplePath?: string;
+  samples: (PreviewTrace & { memo?: PreviewTrace })[];
 }
 
 type EventType = 'queue' | 'start' | 'pass' | 'fail' | 'skip' | 'stopped' | 'done' | 'step' | 'log' | 'reset';
@@ -40,6 +68,8 @@ export interface RunEvent {
   summary?: { passed: number; failed: number; skipped: number; total: number };
   context?: ExecutionContext;
   partial?: boolean;
+  blocked?: boolean;
+  rowResults?: QueueItem['rowResults'];
 }
 
 type EventCallback = (event: RunEvent) => void;
@@ -158,6 +188,9 @@ function recordResult(item: QueueItem, result?: ExecutionResult): 'failed' | 'sk
 let queue: QueueItem[] = [];
 let running = false;
 let stopRequested = false;
+// Stopping a legacy queue settles the race, not necessarily the Desktop
+// action. Keep this count independent of queue resets and later batches.
+let pendingDesktopActions = 0;
 let currentIndex = 0;
 let apiRun: ApiRun | undefined;
 const evidence = new Map<string,unknown[]>();
@@ -204,9 +237,332 @@ export function getState() {
   };
 }
 
+const cosmosPreviewFile = 'desktop/transfer/cosmos/preview.mjs';
+// Independent of the module's reported totals. Each approved chapter must
+// account for all its manual rows before it can count as a full pass.
+const previewChapters = new Map([
+  ['COSMOS-PREVIEW-001', [27,28,29,30,31,32,33,34,35,36,37]],
+  ['COSMOS-PREVIEW-002', [45,46,47,48]],
+  ['COSMOS-PREVIEW-003', [56,57,58]],
+  ['COSMOS-PREVIEW-004', [66,67,68,69,70,71]],
+  ['COSMOS-PREVIEW-005', [77,78]],
+]);
+
+function auditPreviewRows(item: QueueItem, lines: number[]) {
+  const rows = item.rowResults;
+  if (item.status !== 'passed' && !rows?.some(row => row.status === 'passed')) return;
+  const errors = new Set<string>();
+  const invalidRow = '预览章节缺少有效的逐行检查结果';
+  if (rows?.length !== lines.length) errors.add(invalidRow);
+  // A partial chapter may still publish individual passes to the CLI and Dashboard.
+  item.rowResults = rows?.map((row,index) => {
+    if (item.status !== 'passed' && row.status !== 'passed') return row;
+    const line = lines[index], key = 'L' + line;
+    const valid = line !== undefined && row.status === 'passed' && row.complete === true && !row.missing &&
+      Array.isArray(row.ids) && row.ids.length === 1 && row.ids[0] === key &&
+      typeof row.detail === 'string' && Boolean(row.detail.trim()) && !/^\s*SKIP:/i.test(row.detail);
+    if (valid && completeGeneration(line, item.context?.generation?.[key])) return row;
+    const missing = valid ? key + ' 缺少有效的生成式检查结果' : invalidRow;
+    errors.add(missing);
+    return {...row, status:'failed', complete:false, missing};
+  });
+  if (errors.size) {
+    item.status = 'failed';
+    item.error = [item.error, ...errors].filter(Boolean).join(' · ');
+  }
+}
+
+// Fixed observations and generated paths are separate completion requirements.
+// Multi-network rows also have a fixed fee change if the network supports it.
+const fixedPreviewCounts = new Map([
+  [27,1],[28,1],[29,1],[30,2],[31,1],[32,1],[33,1],[35,1],[37,1],
+  [45,4],[46,3],[47,3],[48,2],[56,2],[57,2],[58,2],[66,1],[67,1],[68,1],[69,1],[70,1],[71,1],
+]);
+const previewCommand = /^(?:open(?:\(R[+-]\d+\))?|Max|(?:type|paste)\(\d+(?:\.\d+)?\)|reject\(B\+\d+\)|preview|fee|back|cancel)$/;
+
+// The receipt proof stores only synthetic labels. Independently count their
+// UTF-8 bytes, without expanding repeated padding or accepting arbitrary text.
+function memoAction(op: string) {
+  if (op === 'clear' || op === 'shorten') return op;
+  const write = /^write\((51[123])B,(a(?:×[1-9]\d{0,2})?)?([é中🚀汉🙂ßb]{3,13})(a(?:×[1-9]\d{0,2})?)?\)$/u.exec(op);
+  if (!write) return '';
+  const [,size,left,chars,right] = write;
+  const count = (padding?: string) => !padding ? 0 : padding === 'a' ? 1 : Number(padding.slice(2));
+  if (!['é','中','🚀'].every(c => chars.includes(c)) || (size === '513' && !right)) return '';
+  return count(left) + Buffer.byteLength(chars) + count(right) === Number(size) ? size : '';
+}
+
+function completeMemo(line: number, memo?: PreviewTrace) {
+  if (!memo || !Array.isArray(memo.path) || memo.executed !== memo.path.length ||
+      memo.state !== 'valid' || memo.current !== undefined || memo.path.length > 6 ||
+      !memo.path.every(op => typeof op === 'string')) return false;
+  const actions = memo.path.map(memoAction);
+  if (line === 32) return ['511 clear 512','512 clear 511'].includes(actions.join(' '));
+  if (line === 71) return ['511 512 513 shorten','512 511 513 shorten'].includes(actions.join(' '));
+  if (line !== 67) return actions.length === 1 && actions[0] === (line === 28 ? '512' : '511');
+  if (actions[0] === '512') actions.shift();
+  return ['513 shorten 513 clear 512','513 clear 512 513 shorten'].includes(actions.join(' '));
+}
+
+const amountCommand = /^(type|paste)\(((?:0|[1-9]\d{0,35})(?:\.\d{0,35}[1-9])?)\)$/;
+function units(value: string, decimals: number) {
+  const [whole,fraction=''] = value.split('.');
+  return BigInt(whole + fraction.padEnd(decimals,'0'));
+}
+
+function microInput(op: string) {
+  const entry = amountCommand.exec(op);
+  if (!entry || (entry[2].split('.')[1]?.length ?? 0) > 6) return;
+  return { mode:entry[1], value:units(entry[2],6) };
+}
+
+// Three separately cancelled forms must alternate native and IBC assets.
+// Check the memo and amount progress independently of the rendered quote.
+function completeOsmosis(path: string[]) {
+  if (path.length !== 12) return false;
+  let previous: {token:string; suffix:number; mode:string; value:bigint} | undefined;
+  for (let i = 0; i < path.length; i += 4) {
+    const open = /^open\((OSMO|ATOM),(onekey)?([1-9]\d{5})\)$/.exec(path[i]);
+    const input = microInput(path[i+1]);
+    if (!open || !input || input.value < 1n || input.value > 1000n ||
+        path[i+2] !== 'preview' || path[i+3] !== 'cancel') return false;
+    const token = open[1], suffix = Number(open[3]);
+    if ((token === 'OSMO') !== Boolean(open[2])) return false;
+    if (previous && (token === previous.token || input.mode === previous.mode ||
+        suffix !== previous.suffix+1 || input.value !== previous.value+1n)) return false;
+    previous = {token,suffix,...input};
+  }
+  return true;
+}
+
+// The threshold is the first whole micro-USDC amount reaching 0.01 fiat.
+// Exactly five distinct amounts, including one strictly inside the small range.
+function completeNoble(path: string[], record: PreviewGeneration) {
+  if (record.decimals !== 6 || typeof record.threshold !== 'string' ||
+      !/^[1-9]\d{0,40}$/.test(record.threshold) || path.length !== 16 || path[0] !== 'open') return false;
+  const threshold = BigInt(record.threshold);
+  if (threshold < 4n) return false;
+  const required = new Set([1n,threshold-1n,threshold,threshold+1n]);
+  let previous: string | undefined, interior = false;
+  for (let i = 1; i < path.length; i += 3) {
+    const input = microInput(path[i]);
+    if (!input || input.mode === previous || path[i+1] !== 'preview' ||
+        path[i+2] !== (i+3 === path.length ? 'cancel' : 'back')) return false;
+    previous = input.mode;
+    if (!required.delete(input.value)) {
+      if (interior || input.value < 2n || input.value > threshold-2n) return false;
+      interior = true;
+    }
+  }
+  return required.size === 0 && interior;
+}
+
+// Only the fee rows may report explicit fiat round trips or relative edits.
+// Consume whole commands so a malformed label cannot hide extra operations.
+function completeFeePath(line: number, path: string[], record: PreviewGeneration) {
+  let i = 0;
+  function take(command: string, min = 1, max = min) {
+    const start = i;
+    while (path[i] === command) i++;
+    return i-start >= min && i-start <= max;
+  }
+  if (!take('open')) return false;
+  if (line === 27) {
+    function principal(minFees: number, maxFees: number) {
+      const entry = amountCommand.exec(path[i++]);
+      if (!entry || entry[1] !== 'type' || (entry[2].split('.')[1]?.length ?? 0) > 6 ||
+          !take('fiat',1,2) || !take('preview') || !take('fee',minFees,maxFees)) return;
+      const value = units(entry[2],6);
+      if (value >= 3n && value <= 10000n) return value;
+    }
+    const a = principal(2,4);
+    if (a === undefined || !take('back')) return false;
+    const b = principal(1,2);
+    if (b === undefined || (a > b ? a-b : b-a) !== 1n) return false;
+  } else {
+    if (!take('Max') || !take('preview') || (record.multiFee && !take('fee',2,4))) return false;
+    if (record.nearMax && (!take('back') || !/^(?:type|paste)\(Max-(?:[1-9]|1[0-6])\)$/.test(path[i++]) ||
+        !take('preview'))) return false;
+    for (let round = 0; round < 2; round++) {
+      if (!take('back') || !take('Max') || !take('preview')) return false;
+      if (path[i] !== 'back') break;
+    }
+  }
+  return take('cancel') && i === path.length;
+}
+
+function completeFet(path: string[], precision?: number) {
+  // Back to A after a different input method and adjacent B. An optional
+  // second preview of B checks the same value via both input modes.
+  const a = amountCommand.exec(path[1]), b = amountCommand.exec(path[4]);
+  if (!a || !b || a[1] === b[1]) return false;
+  if (precision === undefined || !Number.isInteger(precision) || precision < 4 || precision > 36 ||
+      [a,b].some(m => (m[2].split('.')[1]?.length ?? 0) > precision)) return false;
+  const x = units(a[2],precision), y = units(b[2],precision);
+  if (x < 3n || y < 3n || (x > y ? x-y : y-x) !== 1n) return false;
+  const other = path.length === 13 ? ['back',a[1]+'('+b[2]+')','preview'] : [];
+  return path.join(' ') === ['open',a[0],'preview','back',b[0],'preview',...other,'back',a[0],'preview','cancel'].join(' ');
+}
+
+function completeTia(path: string[], {decimals,minimum,step}: PreviewGeneration) {
+  if (typeof decimals !== 'number' || !Number.isInteger(decimals) || decimals < 4 || decimals > 36 ||
+      typeof minimum !== 'string' || typeof step !== 'string' ||
+      !/^[1-9]\d{0,35}$/.test(minimum) || !/^[1-9]\d{0,35}$/.test(step) ||
+      path.length !== 19 || path[0] !== 'open') return false;
+  const min = BigInt(minimum), unit = BigInt(step), anchor = units('0.0002',decimals);
+  const values = [];
+  let previous: string | undefined;
+  for (let i=1; i<path.length; i+=3) {
+    const input = amountCommand.exec(path[i]);
+    if (!input || input[1] === previous || (input[2].split('.')[1]?.length ?? 0) > decimals ||
+        path[i+1] !== 'preview' || path[i+2] !== (i===16 ? 'cancel' : 'back')) return false;
+    values.push(units(input[2],decimals));
+    previous = input[1];
+  }
+  const [first,extra,a,b,repeated,other] = values;
+  return first === min && extra >= min && extra <= anchor && (extra-min)%unit === 0n &&
+    a === anchor && repeated === anchor && anchor-min >= unit && (anchor-min)%unit === 0n &&
+    (b > anchor ? b-anchor : anchor-b) === unit && b+other === 2n*anchor;
+}
+
+function completeRecovery(line: number, path: string[]) {
+  const reject = /^reject\((minus|zero|B\+(?:[2-9]|1[0-6]))\)$/;
+  const first = path.findIndex(op => amountCommand.test(op));
+  const amount = amountCommand.exec(path[first]);
+  if (!amount || path[0] !== 'open' || path[first+1] !== 'preview') return false;
+  const text = amount[2];
+  if ((text.split('.')[1]?.length ?? 0) > 6 || units(text,6) < 3n) return false;
+  const errors = path.slice(1,first).map(op => reject.exec(op)?.[1]);
+  const excess = errors.find(kind => kind?.startsWith('B+'));
+  const target = line === 68 ? 'minus' : excess;
+  const other = line === 68 ? excess : 'minus';
+  if (!target || errors.some(kind => !kind)) return false;
+  if (errors[0] === other) errors.shift();
+  if (errors[0] !== 'zero' || errors[1] !== target ||
+      !(errors.length === 2 || (errors.length === 4 && errors[2] === 'zero' && errors[3] === other))) return false;
+  const tail = path.slice(first+2,-1);
+  if (!tail.length) return true;
+  const next = amountCommand.exec(tail[3]);
+  return tail.length === 5 && tail[0] === 'back' && tail[1] === 'reject('+target+')' &&
+    tail[2] === 'reject(zero)' && next?.[1] === 'type' && (next[2].split('.')[1]?.length ?? 0) <= 6 &&
+    units(next[2],6) === units(text,6)+1n && tail[4] === 'preview';
+}
+
+function completeSnapshotPair(line: number, path: string[]) {
+  const amount = line === 57 ? 'Max' : 'type(0.001)';
+  if (path.length !== 8 || ![0,4].every(i => path[i+1] === amount &&
+      path[i+2] === 'preview' && path[i+3] === 'cancel')) return false;
+  const a = path[0], b = path[4];
+  if (line === 58) return /^open\(R-(?:[2-9]|1[0-6])\)$/.test(a) && /^open\(R\+[0-8]\)$/.test(b);
+  const near = /^open\(R\+[01]\)$/, above = /^open\(R\+(?:[2-9]|1[0-6])\)$/;
+  return (near.test(a) && above.test(b)) || (above.test(a) && near.test(b));
+}
+
+// Validate the command order separately from the exact amounts. A balanced
+// preview/cancel count alone says nothing about edits, fee changes or recovery.
+function completeAmountPath(line: number, path: string[]) {
+  if (path.length > 21) return false; // L48 has at most three forms with one edit each.
+  const amounts: string[] = [];
+  const actions = path.map(op => {
+    const entry = amountCommand.exec(op);
+    if (!entry) return /^reject\(B\+(?:[2-9]|1[0-6])\)$/.test(op) ? 'excess' : op;
+    amounts.push(entry[2]);
+    return entry[1];
+  }).join(' ');
+  if (line === 46) return /^open Max preview(?: fee){3,6} cancel$/.test(actions);
+
+  // L56 uses the configured IBC precision. Of two adjacent whole units at
+  // least one retains the last decimal place in canonical display text.
+  const places = amounts.map(text => text.split('.')[1]?.length ?? 0);
+  const precision = line === 56 ? Math.max(0,...places) : 6;
+  if (places.some(n => n > precision)) return false;
+  const values = amounts.map(text => units(text,precision));
+  if (values.some(n => n < 3n || n > 10000n)) return false;
+  const [a,b] = values;
+  if (line === 45 || line === 56) {
+    const pair = /^open (type|paste) preview (?:back|cancel open) (type|paste) preview cancel$/.exec(actions);
+    if (!pair) return false;
+    if (line === 45) return pair[1] !== pair[2] && a === b && a < 10000n;
+    return pair[1] === 'type' && pair[2] === 'type' && (a > b ? a-b : b-a) === 1n;
+  }
+  if (line === 47) return /^open Max preview(?: fee){1,3} back (?:type|paste) preview back type preview cancel$/.test(actions) &&
+    (a > b ? a-b : b-a) === 1n;
+  if (line === 48) {
+    const forms = actions.match(/open type preview(?: back type preview)? cancel/g) ?? [];
+    return forms.length >= 2 && forms.length <= 3 && forms.join(' ') === actions &&
+      values.every((value,i) => value === a + BigInt(i%2));
+  }
+  return line === 70 && /^open excess type preview(?: back excess type preview)? cancel$/.test(actions) &&
+    a < 10000n && (values.length === 1 || b === a+1n);
+}
+
+function completeGeneration(line: number, record?: PreviewGeneration) {
+  const fixed = fixedPreviewCounts.get(line);
+  if (fixed === undefined) return true;
+  const multi = line <= 37;
+  const feePath = line === 27 || line === 29 || line === 31;
+  const withMemo = [28,32,66,67,71].includes(line);
+  const recovery = line === 68 || line === 69;
+  if (multi && typeof record?.multiFee !== 'boolean') return false;
+  if (line === 27 && !record?.multiFee) return false;
+  if (line === 29 && typeof record?.nearMax !== 'boolean') return false;
+  if (line === 31 && record?.nearMax !== true) return false;
+  if (!record || typeof record.version !== 'string' || !/^\d+\.\d+\.\d+$/.test(record.version) ||
+      !Number.isInteger(record.randomSeed) || record.randomSeed !== (record.randomSeed | 0) ||
+      record.rowSeed !== (record.randomSeed ^ Math.imul(line, 0x9e3779b1)) ||
+      !Number.isInteger(record.planned) || record.planned < 1 || record.planned > 4 ||
+      record.completed !== record.planned || record.fixedPreviews !== fixed + Number(multi && record.multiFee) ||
+      record.counterexamplePath !== undefined || !Array.isArray(record.samples) ||
+      record.samples.length !== record.planned) return false;
+  let commands = 0, previews = 0, memoCommands = 0;
+  for (const sample of record.samples) {
+    const path = sample?.path;
+    if (!Array.isArray(path) || !path.length || sample.executed !== path.length ||
+        sample.state !== 'home' || sample.current !== undefined || !path.includes('preview') ||
+        typeof path[0] !== 'string' || !path[0].startsWith('open') || path.at(-1) !== 'cancel') return false;
+    for (const op of path) {
+      if (typeof op !== 'string' || (!recovery && !feePath && line !== 33 && !previewCommand.test(op))) return false;
+      commands++;
+      if (op === 'preview' || op === 'fee') previews++;
+    }
+    if (withMemo) {
+      const amount = line === 32 ? '0.01' : '0.000001';
+      if (path.join(' ') !== 'open type('+amount+') preview cancel' || !completeMemo(line,sample.memo)) return false;
+      memoCommands += sample.memo!.executed;
+    } else if (sample.memo !== undefined) return false;
+    if (feePath && !completeFeePath(line,path,record)) return false;
+    if (line === 30 && !completeFet(path,record.decimals)) return false;
+    if (line === 33 && !completeOsmosis(path)) return false;
+    if (line === 35 && !completeTia(path,record)) return false;
+    if (line === 37 && !completeNoble(path,record)) return false;
+    if ([45,46,47,48,56,70].includes(line) && !completeAmountPath(line,path)) return false;
+    if ((line === 57 || line === 58) && !completeSnapshotPair(line,path)) return false;
+    if (recovery && !completeRecovery(line,path)) return false;
+  }
+  return commands === record.commands && previews === record.previews &&
+    (withMemo ? memoCommands === record.memoCommands : record.memoCommands === undefined);
+}
+
+// Route mixed and mistyped pilot lists to the isolated registry as well, so
+// invalid requests fail before discovering ordinary wallet scripts.
+export function selectsCosmosPreview(ids: string[]) {
+  return ids.some(id => /(?:^|,)\s*COSMOS-(PBT|MBT|PREVIEW)/i.test(id));
+}
+
 // Events and CLI results are keyed by ID. Validate the entire selection before
 // dispatch so one run cannot overwrite another or silently shrink the scope.
 export function validateCaseIds(caseIds: string[], registry: TestGroup[]) {
+  const preview = selectsCosmosPreview(caseIds);
+  if (preview && !caseIds.every(id => /^COSMOS-(PBT|MBT)-001$/.test(id) || previewChapters.has(id))) {
+    throw new Error('Cosmos 预览只允许选择指定的预览章节或 PBT / MBT 用例');
+  }
+  for (const group of registry) {
+    const previewGroup = group.file === cosmosPreviewFile;
+    if (!preview && !previewGroup) continue;
+    if (group.cases.some(c => caseIds.includes(c.id)) && (!preview || !previewGroup || group.platform !== 'desktop')) {
+      throw new Error('Cosmos 预览用例来源不符');
+    }
+  }
   const known = new Set(registry.flatMap(group => group.cases.map(c => c.id)));
   const seen = new Set<string>();
   for (const id of caseIds) {
@@ -246,6 +602,9 @@ function requireSwapTestEnvironment() {
 export async function startRun(caseIds: string[], registry: TestGroup[]) {
   if (running) throw new Error('Already running');
   validateCaseIds(caseIds, registry);
+  if (pendingDesktopActions && selectsCosmosPreview(caseIds)) {
+    throw new Error('先前的 Desktop 操作尚未结束，请等待结束后重新选择 Cosmos 预览');
+  }
   const selected = new Set(caseIds);
   if (registry.some(g => g.file.startsWith('api/swap/') && g.cases.some(c => selected.has(c.id)))) {
     requireSwapTestEnvironment();
@@ -286,6 +645,7 @@ export function stopRun() {
 }
 
 export function resumeRun() {
+  if (queue.some(item => item.file === cosmosPreviewFile)) throw new Error('请在 Cosmos 预览入口重新选择');
   if (apiRun) throw new Error('接口队列需要重新预览确认');
   if (running) return;
   if (currentIndex >= queue.length) return;
@@ -308,6 +668,7 @@ export function resetRun() {
 }
 
 export function restartRun() {
+  if (queue.some(item => item.file === cosmosPreviewFile)) throw new Error('请在 Cosmos 预览入口重新选择');
   if (apiRun) throw new Error('接口队列需要重新预览确认');
   if (running) return;
   for (const item of queue) {
@@ -484,10 +845,22 @@ async function executeQueue() {
   const hasDesktop = queue.some(q => !isMobileFile(q.file) && !isApiFile(q.file));
   const hasMobile = queue.some(q => isMobileFile(q.file));
   const hasApi = queue.some(q => isApiFile(q.file));
+  const preview = queue.some(q => q.file === cosmosPreviewFile);
+  function skipPreviewRemainder(reason: string) {
+    for (const item of queue.slice(currentIndex)) {
+      if (item.status !== 'pending') continue;
+      item.status = 'skipped';
+      item.blocked = true;
+      item.error = reason;
+      emit({ event:'skip', id:item.id, blocked:true, error:reason, timestamp:new Date().toISOString() });
+    }
+  }
 
-  if (hasDesktop) {
+  if (preview && !isAbsolute(process.env.ONEKEY_BIN || '')) {
+    skipPreviewRemainder('请用 ONEKEY_BIN 指定本批已确认的 Desktop 安装包绝对路径，未执行 Cosmos 预览');
+  } else if (hasDesktop) {
     platformSessions = await import(`${pathToFileURL(join(TESTS_DIR, 'helpers', 'platform-session.mjs')).href}?t=${Date.now()}`);
-    const helpers = await import(`${pathToFileURL(join(TESTS_DIR, 'helpers', 'index.mjs')).href}?t=${Date.now()}`);
+    const helpers = preview ? null : await import(`${pathToFileURL(join(TESTS_DIR, 'helpers', 'index.mjs')).href}?t=${Date.now()}`);
     const sessions = new Map<string, { platform: string; strictTarget: boolean }>();
     for (const item of queue.filter(q => !isMobileFile(q.file) && !isApiFile(q.file))) {
       const platform = platformSessions.platformFromFile(item.file);
@@ -495,22 +868,33 @@ async function executeQueue() {
     }
     for (const [key, { platform, strictTarget }] of sessions) {
       try {
-        const cdp = strictTarget
+        const cdp = strictTarget || preview
           ? await platformSessions.connectPlatform(platform, { strictTarget: true })
           : await platformSessions.connectPlatform(platform);
         await ensureNoEvalSafeEvaluate(cdp.page);
-        if (strictTarget) {
+        if (preview) {
+          // An unknown prompt may be a transfer confirmation. Never auto-unlock
+          // or dismiss the modal; the preview module checks its own preconditions.
+          await platformSessions.assertStrictTargetPage(cdp.page, platform);
+        } else if (strictTarget) {
           strictSearchPlatform ??= await import(pathToFileURL(join(TESTS_DIR, 'shared', 'utility', 'universal-search-platform.mjs')).href);
           await platformSessions.assertStrictTargetPage(cdp.page, platform);
           await strictSearchPlatform.unlockSearchWalletIfNeeded(cdp.page);
         } else {
-          await helpers.unlockWalletIfNeeded(cdp.page);
+          await helpers!.unlockWalletIfNeeded(cdp.page);
         }
         browserPages.set(key, cdp.page);
       } catch (e: any) {
         for (const item of queue) {
           if (!isMobileFile(item.file) && !isApiFile(item.file) && item.status === 'pending'
             && browserSessionKey(platformSessions.platformFromFile(item.file), item.file) === key) {
+            if (preview) {
+              item.status = 'skipped';
+              item.blocked = true;
+              item.error = '无法确认桌面测试钱包，未执行 Cosmos 预览';
+              emit({ event:'skip', id:item.id, blocked:true, error:item.error, timestamp:new Date().toISOString() });
+              continue;
+            }
             item.status = 'failed';
             item.error = `${platform} CDP connection failed: ${e.message}`;
             emit({ event: 'fail', id: item.id, error: item.error, timestamp: new Date().toISOString() });
@@ -538,6 +922,7 @@ async function executeQueue() {
   }
 
   if (!browserPages.size && !mobileDriver && !hasApi) {
+    if (preview) currentIndex = queue.length;
     running = false;
     emit({ event: 'done', ...getSummary(), timestamp: new Date().toISOString() });
     return;
@@ -551,6 +936,7 @@ async function executeQueue() {
 
   while (currentIndex < queue.length) {
     if (stopRequested) {
+      if (preview) skipPreviewRemainder('用户停止预览，未执行');
       running = false;
       emit({ event: 'stopped', timestamp: new Date().toISOString() });
       return;
@@ -587,6 +973,12 @@ async function executeQueue() {
 
       // Strategy 1: testCases has fn property (e.g. perps)
       const tc = mod.testCases?.find((c: any) => c.id === item.id);
+      if (preview) {
+        if (typeof tc?.fn !== 'function' || typeof mod.setup !== 'function' || typeof mod.setStopCheck !== 'function') {
+          throw new Error('Cosmos 预览模块缺少指定用例或安全检查');
+        }
+        mod.setStopCheck(() => stopRequested);
+      }
 
       const apiCase = isApiFile(item.file);
       if (item.file.startsWith('api/modules/') && (tc?.readOnly !== true || typeof tc.fn !== 'function')) {
@@ -613,26 +1005,39 @@ async function executeQueue() {
       }
 
       if (tc?.fn) {
-        if (requiresStrictSearchTarget(item.file)) {
+        if (preview) {
+          await platformSessions.assertStrictTargetPage(sessionHandle, platform);
+        } else if (requiresStrictSearchTarget(item.file)) {
           await platformSessions.assertStrictTargetPage(sessionHandle, platform);
           await strictSearchPlatform.assertNoSearchApproval(sessionHandle);
         } else if (!apiCase && !isMobileFile(item.file)) {
           platformSessions.assertTargetPage(sessionHandle, platform);
         }
         // If file changed, run setup (navigate to correct page)
-        if (!apiCase && item.file !== setupFile && mod.setup) {
+        if (!apiCase && (preview || item.file !== setupFile) && mod.setup) {
           if (!isMobileFile(item.file)) await ensureNoEvalSafeEvaluate(sessionHandle);
           setupReport = await mod.setup(sessionHandle);
           setupFile = item.file;
         }
-        if (setupReport?.canRun === false) throw new Error('公共前置未通过');
+        if (setupReport?.canRun === false) {
+          if (preview) throw Object.assign(new Error('Cosmos 预览前置未通过'), { blocked:true });
+          throw new Error('公共前置未通过');
+        }
       }
 
       const skip = tc?.fn && await setupReport?.shouldSkip?.(tc.id);
       if (stopRequested) throw new Error('__STOP_REQUESTED__');
       let result: ExecutionResult | undefined;
       if (skip) {
+        if (preview) item.blocked = true;
         result = { status: 'skipped', reason: '用例前置不满足' };
+      } else if (preview) {
+        // Cooperative cancellation keeps the queue locked until cleanup has
+        // finished. A timeout race would abandon a running action in the wallet.
+        result = policy.redactExecutionValue(await tc.fn(sessionHandle));
+        if (stopRequested) throw new Error('__STOP_REQUESTED__');
+        if (result?.status === 'passed' && !result.steps?.length) throw new Error('预览缺少步骤证据');
+        item.blocked = result?.blocked;
       } else if (tc?.fn) {
         // Intercept console.log to capture step-level output and emit as events
         const origLog = console.log;
@@ -678,9 +1083,15 @@ async function executeQueue() {
           try {
             if (!apiCase && !isMobileFile(item.file)) await ensureNoEvalSafeEvaluate(sessionHandle);
             if (stopRequested) throw new Error('__STOP_REQUESTED__');
-            const execution = apiCase
+            let execution = apiCase
               ? (tc.readOnly ? tc.fn(stoppedApiServices) : tc.fn())
               : tc.fn(sessionHandle);
+            if (platform === 'desktop') {
+              execution = Promise.resolve(execution);
+              pendingDesktopActions++;
+              const settled = () => { pendingDesktopActions--; };
+              void execution.then(settled, settled);
+            }
             result = await Promise.race([execution, stopChecker]);
           } finally {
             clearStopChecker?.();
@@ -697,6 +1108,8 @@ async function executeQueue() {
       item.duration = Date.now() - startTime;
       item.fatalRestore = policy.mustStopAfterResult(item) || policy.mustStopAfterResult(result);
       item.status = recordResult(item, result);
+      const lines = previewChapters.get(item.id);
+      if (preview && lines) auditPreviewRows(item, lines);
       if (item.error) item.error = policy.redactExecutionText(item.error);
     } catch (e: any) {
       item.duration = Date.now() - startTime;
@@ -705,19 +1118,25 @@ async function executeQueue() {
         item.error = 'Stopped by user';
         emit({ event: 'fail', id: item.id, duration: item.duration, error: item.error, timestamp: new Date().toISOString() });
         // Skip remaining items
-        for (let i = currentIndex + 1; i < queue.length; i++) {
-          if (queue[i].status !== 'pending') continue;
-          queue[i].status = 'skipped';
-          queue[i].error = item.error;
-          emit({ event: 'skip', id: queue[i].id, error: item.error, timestamp: new Date().toISOString() });
+        if (preview) {
+          skipPreviewRemainder('用户停止预览，未执行');
+        } else {
+          for (let i = currentIndex + 1; i < queue.length; i++) {
+            if (queue[i].status !== 'pending') continue;
+            queue[i].status = 'skipped';
+            queue[i].error = item.error;
+            emit({ event: 'skip', id: queue[i].id, error: item.error, timestamp: new Date().toISOString() });
+          }
         }
         running = false;
         emit({ event: 'stopped', timestamp: new Date().toISOString() });
         return;
       }
-      item.status = 'failed';
-      item.error = e.message;
       item.fatalRestore = Boolean(e.fatalRestore) || policy.mustStopAfterResult(item);
+      const blocked = preview && e.blocked === true && !item.fatalRestore;
+      if (blocked) item.blocked = true;
+      item.status = blocked ? 'skipped' : 'failed';
+      item.error = preview ? policy.redactExecutionText(e.message) : e.message;
     }
 
     emit({
@@ -730,10 +1149,19 @@ async function executeQueue() {
       summary: item.summary,
       context: item.context,
       partial: item.partial,
+      blocked: item.blocked,
+      ...(preview && item.rowResults ? {rowResults:item.rowResults} : {}),
       timestamp: new Date().toISOString(),
     });
 
     currentIndex++;
+    // A lock, approval prompt or changed account invalidates the entire pilot.
+    // Do not touch that page again until a new explicit selection.
+    if (preview && item.status !== 'passed') {
+      skipPreviewRemainder(`前序用例 ${item.id} 未通过，已停止预览，本项未执行`);
+      currentIndex = queue.length;
+      break;
+    }
     if (item.fatalRestore) {
       for (let i = currentIndex; i < queue.length; i++) {
         if (queue[i].status !== 'pending') continue;

@@ -90,6 +90,24 @@ Perps 速度优先回归默认直接 AI 交互；用户要求生成／维护脚�
 
 脚本模式映射每个预期到自动化 ID、步骤、文件 / 行、断言表达式、数据依据、适用平台和证据层；直接模式映射到本轮实际操作、预期与实际值、证据位置，不要求新增自动化 ID 或脚本文件。仅点击、存在文本、非空值、无异常不能自动算覆盖业务预期。跨入口同步须打开目标入口重新读取；动态数值须独立对账，避免同源值自比；清空场景先填数据；样本不足不能空跑记通过。
 
+#### AI 直接执行手工用例
+
+按[共享规范](testing-practices.md#ai-直接执行手工用例)核对原稿和公共前置。明确只跑原文时沿用上面的逐项映射。其余每个队列在仓库外单独建批。非连续节选、临时描述或非标准表格先无损转录为临时四列表，保留原文件、行号、指纹和映射，逐项复核。
+
+```sh
+node scripts/qa/direct.mjs init "$file" "$module" "$platform" "$mode" "$section" > "$batch/plan.json"
+# 填写清单后，操作前检查并保存 planId
+node scripts/qa/direct.mjs check "$file" "$batch/plan.json"
+# 仅实机执行后
+node scripts/qa/direct.mjs finish "$file" "$batch/plan.json" "$batch/results.json"
+```
+
+- **范围**。`section` 用不含 # 的完整标题，空串取全文。演练用 `offline`，到 check 即止，不备机、不连接。实机用 `read`、`input` 或 `preview` 限定扩展上限。按 B3、B4 逐步核准原项及扩展的实际权限。
+- **复跑**。用户指定或已确认的基准可用 `node scripts/qa/direct.mjs reuse "$file" "$previous" "$mode" > "$batch/plan.json"` 替代 init。新批次只沿用选点，逐条核对条件，重查经验、权限并运行 check。原稿变化用 init 重新拆分，核对改动及关联分支，追踪原风险去向。不继承旧证据或结论。
+- **原项**。`history` 记本批适用经验编号与作用或未采用原因。每行填 `need`（条件、停止点），`boundary` 和 `flow` 用「编号 理由」，如 `02.1,B1 核对阈值及下一步长`。没有适用项写「不适用 理由」，缺依据写「待确认 缺什么」。保留每个原预期，重复扩展只引用。
+- **新增**。`extra` 仅放 L2。填 `id`（边界 B1、状态 S1、历史 H1 起）、`from`（原预期如 03.1）、`effect`（read/input/preview）、`action`（含样本）、`expected`、`basis`、`need`、`restore`。受限项保留。check 校验原项和引用，拦截条件、操作与预期相同的格式变体。复核人另查同义重复、独立判据和权限后冻结计划。
+- **结果**。保留 `planId`。L3 仅追加到 `explore`（无则空数组），结构同 extra，编号 E1 起，另填 `trigger` 指向本批已实测的 L1 或 L2。按执行顺序在 `items` 为每项填 `id` 和 `status`。pass/fail 填 `action`、`actual`、`evidence`（脱敏索引）、`restore`（复位读回）。恢复失败记 fail 及 `restoreFailed: true`，立即停队列。blocked/unexecuted 填 `reason` 和补测条件。finish 后逐项对照原预期与实际证据，不能用占位文字结案。
+
 ### B2 脚本模式：补齐脚本并做离线验证
 
 按桌面 / 移动模块契约维护脚本，补齐缺失预期、输入边界和可重复前置。配置与运行时数据不硬编码历史账户。重要操作可追踪，失败和跳过有具体原因，恢复在 finally 中执行并独立读回。

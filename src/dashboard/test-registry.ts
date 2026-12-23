@@ -121,7 +121,21 @@ function findTestFiles(dir: string, base: string = dir): string[] {
   return results;
 }
 
-export async function getTestRegistry(only?: 'api', source?: ApiSource): Promise<TestGroup[]> {
+export async function getTestRegistry(only?: 'api' | 'cosmos-preview', source?: ApiSource): Promise<TestGroup[]> {
+  // This opt-in module intentionally has no .test.mjs suffix. Discovery, folder
+  // runs and desktop "select all" must never add preview cases implicitly.
+  if (only === 'cosmos-preview') return [{
+    file: 'desktop/transfer/cosmos/preview.mjs', platform: 'desktop', category: '转账', group: 'Cosmos 仅预览',
+    cases: [
+      { id: 'COSMOS-PBT-001', name: 'Akash 金额属性 · 仅预览' },
+      { id: 'COSMOS-MBT-001', name: 'Akash 费用切换与取消 · 仅预览' },
+      { id: 'COSMOS-PREVIEW-001', name: '多网络转账参数 · 仅预览' },
+      { id: 'COSMOS-PREVIEW-002', name: 'Akash 金额与操作顺序 · 仅预览' },
+      { id: 'COSMOS-PREVIEW-003', name: 'Osmosis 代币与网络费 · 仅预览' },
+      { id: 'COSMOS-PREVIEW-004', name: '备注与金额拦截及恢复 · 仅预览' },
+      { id: 'COSMOS-PREVIEW-005', name: 'Akash 耗时与重复进入 · 仅预览' },
+    ],
+  }];
   // Some legacy UI modules treat a missing entry filename (stdin / node -e)
   // as permission to start their standalone runner at import time.
   if (!process.argv[1] && only!=='api') {

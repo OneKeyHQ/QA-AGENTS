@@ -12,6 +12,8 @@ user-invocable: true
 
 从仓库根目录按全局 Phase 0 查阅现行用例与经验。先确认平台和授权，以下 CDP 流程仅用于桌面。已移除旧 Android 录制器。移动端不启动 CDP。按 `.claude/CLAUDE.md` 的 Mobile Test Module Contract 和 `onekey-test-designer` 使用 Appium。脚本位于 `src/tests/mobile/modules/<module>/test/`，会话入口为 `src/tests/mobile/_appium.mjs`。
 
+新增、修改与复核用例或脚本先查 `node scripts/lookup-rules.mjs --practice --module <模块>`，按 `docs/qa/rules/testing-practices.md` 选择检查与恢复路径。
+
 ## 使用方式（用户输入示例）
 
 - `@docs/qa/testcases/cases/<module>/<file>.md /onekey-record-from-file 开始录制`

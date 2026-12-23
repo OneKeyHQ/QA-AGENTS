@@ -37,37 +37,27 @@ for arg in "$@"; do
   esac
 done
 
-# 检查 CDP 是否可用
+# 只核验版本响应，不输出会话地址。
 check_cdp() {
-  curl -s "http://127.0.0.1:$PORT/json/version" >/dev/null 2>&1
+  local response
+  response=$(curl -fsS --max-time 3 "http://127.0.0.1:$PORT/json/version") || return 1
+  node -e '
+    try {
+      const { Browser, webSocketDebuggerUrl } = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+      const endpoint = new URL(webSocketDebuggerUrl);
+      if (!/^(Headless)?Chrome\//.test(Browser) || !/^wss?:$/.test(endpoint.protocol) ||
+          !/^\/devtools\/browser\/.+/.test(endpoint.pathname)) process.exit(1);
+    } catch { process.exit(1); }
+  ' <<< "$response"
 }
 
-# 连接模式：直接连接已有 Chrome
 if [[ "$MODE" == "connect" ]]; then
-  echo "🔗 连接模式：检查 CDP 端口 $PORT ..."
-  
   if check_cdp; then
-    VERSION=$(curl -s "http://127.0.0.1:$PORT/json/version" | grep -o '"Browser":"[^"]*"' | cut -d'"' -f4)
-    echo "✅ CDP 已就绪！"
-    echo "   端口: $PORT"
-    echo "   浏览器: $VERSION"
-    echo ""
-    echo "💡 MCP 可以直接连接到这个 Chrome 实例"
+    echo "Chrome 调试端点可用（端口 $PORT），请核对本批目标页面。"
     exit 0
-  else
-    echo "❌ CDP 未就绪（端口 $PORT）"
-    echo ""
-    echo "📌 请用以下命令启动 Chrome（带调试端口）："
-    echo ""
-    echo "   方法1：关闭所有 Chrome 后重新启动"
-    echo "   pkill -f 'Google Chrome'"
-    echo "   '$CHROME_BIN' --remote-debugging-port=$PORT &"
-    echo ""
-    echo "   方法2：启动独立实例（推荐）"
-    echo "   $0 --new"
-    echo ""
-    exit 1
   fi
+  echo "Chrome 调试端点未就绪（端口 $PORT），暂停并核对授权实例。" >&2
+  exit 1
 fi
 
 # 新实例模式：启动独立 Chrome
