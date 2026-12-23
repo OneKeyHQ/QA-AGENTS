@@ -168,6 +168,8 @@ Market 模块包含以下核心功能：
 | 视觉对照 | 图表颜色、轨道、副图布局可作为视觉检查项，但数值真相以数据口径对照为主 |
 | 替换完成态 | 页面不应残留 TradingView watermark、旧 iframe 容器或旧工具栏元素 |
 
+现有 [Web 对照入口](../../../src/tests/web/market/chart-parity.test.mjs)调用[共享检查](../../../src/tests/shared/market/chart-parity.mjs)。先核对数据源、时区和已收盘区间，再比较十字光标、指标与可见范围。缺对照数据时列明未验证项，截图仅辅助定位渲染差异。
+
 ### 5.5 图表设置规则
 
 | 规则项 | 规则描述 |

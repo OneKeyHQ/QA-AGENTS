@@ -1,6 +1,6 @@
 {
   "version": "1.2.0",
-  "lastUpdated": "2026-12-22T09:40:29.074Z",
+  "lastUpdated": "2026-12-23T04:07:36.153Z",
   "description": "Generated from shared/locators/*.json. Edit module files, not this one. Run scripts/build-locator-map.mjs to rebuild.",
   "elements": {
     "address-book.delete-confirm": {
@@ -6312,6 +6312,51 @@
       "verification_status": "source-verified-ui-pending",
       "source": "app-monorepo@879b8037"
     },
+    "global.desktop-profile-menu-button": {
+      "primary": "[data-testid=\"desktop-profile-menu-button\"]",
+      "source_testid": "desktop-profile-menu-button",
+      "source": "qa-agents",
+      "page": "global-sidebar",
+      "platform": [
+        "desktop"
+      ],
+      "feature": [
+        "mnemonic-check",
+        "settings"
+      ],
+      "last_verified": "2026-12-22",
+      "notes": "桌面端个人菜单入口，由 mnemonic-check 桌面流程直接使用。"
+    },
+    "global.desktop-profile-menu-settings": {
+      "primary": "[data-testid=\"desktop-profile-menu-settings\"]",
+      "source_testid": "desktop-profile-menu-settings",
+      "source": "qa-agents",
+      "page": "global-sidebar",
+      "platform": [
+        "desktop"
+      ],
+      "feature": [
+        "mnemonic-check",
+        "settings"
+      ],
+      "last_verified": "2026-12-22",
+      "notes": "桌面端个人菜单设置入口，由 mnemonic-check 桌面流程直接使用。"
+    },
+    "global.process-dialog-confirm-button": {
+      "primary": "[data-testid=\"process-dialog-confirm-button\"]",
+      "source_testid": "process-dialog-confirm-button",
+      "source": "qa-agents",
+      "page": "global-dialog",
+      "platform": [
+        "desktop"
+      ],
+      "feature": [
+        "mnemonic-check",
+        "dialog"
+      ],
+      "last_verified": "2026-12-22",
+      "notes": "批量创建流程完成确认按钮，由 mnemonic-check 桌面流程直接使用。"
+    },
     "hardware.blank-page": {
       "primary": "[data-testid=\"blank-page\"]",
       "source_testid": "blank-page",
@@ -8654,17 +8699,16 @@
     "network-selector.chain-selector-handle-press-btn": {
       "primary": "[data-testid=\"chain-selector-handle-press-btn\"]",
       "source_testid": "chain-selector-handle-press-btn",
-      "source": "auto-classified",
+      "source": "app-monorepo",
+      "page": "chainselector",
       "platform": [
-        "desktop",
-        "web",
-        "ext",
-        "android",
-        "ios"
+        "desktop"
       ],
       "feature": [
+        "mnemonic-check",
         "chain-selector"
-      ]
+      ],
+      "last_verified": "2026-12-22"
     },
     "network-selector.chain-selector-list-view-search-bar": {
       "primary": "[data-testid=\"chain-selector-list-view-search-bar\"]",
@@ -8729,6 +8773,51 @@
       "feature": [
         "chain-selector"
       ]
+    },
+    "network-selector.nav-header-search-chain-selector-section-list-search-bar": {
+      "primary": "[data-testid=\"nav-header-search-chain-selector-section-list-search-bar\"]",
+      "source_testid": "nav-header-search-chain-selector-section-list-search-bar",
+      "source": "qa-agents",
+      "page": "chainselector",
+      "platform": [
+        "desktop"
+      ],
+      "feature": [
+        "mnemonic-check",
+        "chain-selector"
+      ],
+      "last_verified": "2026-12-22",
+      "notes": "导出网络选择页搜索框，由 mnemonic-check 桌面流程直接使用。"
+    },
+    "network-selector.nav-header-search-chain-selector-search-bar": {
+      "primary": "[data-testid=\"nav-header-search-chain-selector-search-bar\"]",
+      "source_testid": "nav-header-search-chain-selector-search-bar",
+      "source": "qa-agents",
+      "page": "chainselector",
+      "platform": [
+        "desktop"
+      ],
+      "feature": [
+        "mnemonic-check",
+        "chain-selector"
+      ],
+      "last_verified": "2026-12-22",
+      "notes": "账户主页网络选择页搜索框，由 mnemonic-check 桌面流程直接使用。"
+    },
+    "network-selector.chain-selector-unified-single-network-tab": {
+      "primary": "[data-testid=\"chain-selector-unified-single-network-tab\"]",
+      "source_testid": "chain-selector-unified-single-network-tab",
+      "source": "qa-agents",
+      "page": "chainselector",
+      "platform": [
+        "desktop"
+      ],
+      "feature": [
+        "mnemonic-check",
+        "chain-selector"
+      ],
+      "last_verified": "2026-12-22",
+      "notes": "网络选择器的单网络标签，由 mnemonic-check 桌面流程直接使用。"
     },
     "onboarding.import-phrase-or-key": {
       "primary": "[data-testid=\"onboarding-create-or-import-wallet-option-phraseOrPrivateKey-btn\"]",
@@ -10151,6 +10240,63 @@
         "onboarding"
       ]
     },
+    "onboarding.onboarding-create-or-import-wallet-option-phraseOrPrivateKey-btn": {
+      "primary": "[data-testid=\"onboarding-create-or-import-wallet-option-phraseOrPrivateKey-btn\"]",
+      "source_testid": "onboarding-create-or-import-wallet-option-{key}-btn",
+      "source": "app-monorepo",
+      "page": "onboardingv2",
+      "platform": [
+        "desktop"
+      ],
+      "feature": [
+        "mnemonic-check",
+        "onboarding"
+      ],
+      "last_verified": "2026-12-22",
+      "notes": "源码为 createOrImportWalletOptionBtn(key) 动态生成；本用例 key 为 phraseOrPrivateKey。"
+    },
+    "onboarding.onboarding-import-private-key-input": {
+      "primary": "[data-testid=\"onboarding-import-private-key-input\"]",
+      "source_testid": "onboarding-import-private-key-input",
+      "source": "app-monorepo",
+      "page": "onboardingv2",
+      "platform": [
+        "desktop"
+      ],
+      "feature": [
+        "mnemonic-check",
+        "onboarding"
+      ],
+      "last_verified": "2026-12-22"
+    },
+    "onboarding.onboarding-import-private-key-tab": {
+      "primary": "[data-testid=\"onboarding-import-private-key-tab\"]",
+      "source_testid": "onboarding-import-private-key-tab",
+      "source": "app-monorepo",
+      "page": "onboardingv2",
+      "platform": [
+        "desktop"
+      ],
+      "feature": [
+        "mnemonic-check",
+        "onboarding"
+      ],
+      "last_verified": "2026-12-22"
+    },
+    "onboarding.onboarding-select-item-BIP44": {
+      "primary": "[data-testid=\"select-item-BIP44\"]",
+      "source_testid": "select-item-{value}",
+      "source": "qa-agents",
+      "page": "onboardingv2",
+      "platform": [
+        "desktop"
+      ],
+      "feature": [
+        "mnemonic-check",
+        "onboarding"
+      ],
+      "notes": "通用 Select 生成的派生规则选项，本用例使用 value=BIP44。"
+    },
     "onboarding.onboarding-import-wallet-button": {
       "primary": "[data-testid=\"onboarding-import-wallet-button\"]",
       "source_testid": "onboarding-import-wallet-button",
@@ -10806,6 +10952,51 @@
       "feature": [
         "onboarding"
       ]
+    },
+    "onboarding.phrase-input-index": {
+      "primary": "[data-testid^=\"phrase-input-index\"]",
+      "source_testid": "phrase-input-index{index}",
+      "source": "qa-agents",
+      "page": "onboardingv2",
+      "platform": [
+        "desktop"
+      ],
+      "feature": [
+        "mnemonic-check",
+        "onboarding"
+      ],
+      "last_verified": "2026-12-22",
+      "notes": "助记词输入框按单词索引动态生成，由 mnemonic-check 桌面流程直接使用。"
+    },
+    "onboarding.import-address-publicKey": {
+      "primary": "[data-testid=\"import-address-publicKey\"]",
+      "source_testid": "import-address-publicKey",
+      "source": "qa-agents",
+      "page": "onboardingv2",
+      "platform": [
+        "desktop"
+      ],
+      "feature": [
+        "mnemonic-check",
+        "onboarding"
+      ],
+      "last_verified": "2026-12-22",
+      "notes": "观察钱包导入页的公钥导入入口，由 mnemonic-check 桌面流程直接使用。"
+    },
+    "onboarding.select-item-watch-wallet-option": {
+      "primary": "[data-testid=\"select-item-onboarding-create-or-import-wallet-option-watch-btn\"]",
+      "source_testid": "select-item-onboarding-create-or-import-wallet-option-watch-btn",
+      "source": "qa-agents",
+      "page": "onboardingv2",
+      "platform": [
+        "desktop"
+      ],
+      "feature": [
+        "mnemonic-check",
+        "onboarding"
+      ],
+      "last_verified": "2026-12-22",
+      "notes": "导入观察钱包选项，由 mnemonic-check 桌面流程直接使用。"
     },
     "perps.deposit.mobile_button": {
       "primary": "[data-testid=\"perp-trading-form-mobile-deposit-button\"]",
@@ -23377,6 +23568,84 @@
         "wallet"
       ]
     },
+    "wallet.account-key-copy-btn": {
+      "primary": "[data-testid=\"account-key-copy-btn\"]",
+      "source_testid": "account-key-copy-btn",
+      "source": "app-monorepo",
+      "page": "exportkeys",
+      "platform": [
+        "desktop"
+      ],
+      "feature": [
+        "account-key-export"
+      ],
+      "last_verified": "2026-12-22"
+    },
+    "wallet.account.item.edit_button_by_name": {
+      "primary": "[data-testid^=\"account-item-edit-button-\"]",
+      "source_testid": "account-item-edit-button-{name}",
+      "source": "qa-agents",
+      "page": "account-selector",
+      "platform": [
+        "desktop"
+      ],
+      "feature": [
+        "account-key-export"
+      ],
+      "notes": "账户列表行的编辑入口，testid 后缀为账户名称。"
+    },
+    "wallet.account.item.export_private_key_by_name": {
+      "primary": "[data-testid^=\"popover-export-private-key-\"]",
+      "source_testid": "popover-export-private-key-{name}",
+      "source": "qa-agents",
+      "page": "account-selector",
+      "platform": [
+        "desktop"
+      ],
+      "feature": [
+        "account-key-export"
+      ],
+      "notes": "账户菜单中的导出私钥入口，testid 后缀为账户名称。"
+    },
+    "wallet.account.item.export_public_key_by_name": {
+      "primary": "[data-testid^=\"popover-export-public-key-\"]",
+      "source_testid": "popover-export-public-key-{name}",
+      "source": "qa-agents",
+      "page": "account-selector",
+      "platform": [
+        "desktop"
+      ],
+      "feature": [
+        "account-key-export"
+      ],
+      "notes": "账户菜单中的导出公钥入口，testid 后缀为账户名称。"
+    },
+    "wallet.empty-wallet-create-button": {
+      "primary": "[data-testid=\"empty-wallet-create-button\"]",
+      "source_testid": "empty-wallet-create-button",
+      "source": "app-monorepo",
+      "page": "empty-wallet",
+      "platform": [
+        "desktop"
+      ],
+      "feature": [
+        "account-key-export"
+      ],
+      "last_verified": "2026-12-22"
+    },
+    "wallet.private-key-copy-confirm": {
+      "primary": "[data-testid=\"private-key-copy-confirm\"]",
+      "source_testid": "private-key-copy-confirm",
+      "source": "app-monorepo",
+      "page": "exportkeys",
+      "platform": [
+        "desktop"
+      ],
+      "feature": [
+        "account-key-export"
+      ],
+      "last_verified": "2026-12-22"
+    },
     "wallet.private-key-copy-check": {
       "primary": "[data-testid=\"private-key-copy-check\"]",
       "source_testid": "private-key-copy-check",
@@ -26767,6 +27036,51 @@
       "feature": [
         "wallet"
       ]
+    },
+    "wallet.account.all_networks_manager_trigger": {
+      "primary": "[data-testid=\"all-networks-manager-trigger\"]",
+      "source_testid": "all-networks-manager-trigger",
+      "source": "qa-agents",
+      "page": "account-detail",
+      "platform": [
+        "desktop"
+      ],
+      "feature": [
+        "mnemonic-check",
+        "account-selector"
+      ],
+      "last_verified": "2026-12-22",
+      "notes": "账户主页进入全部网络管理，由 mnemonic-check 直接使用。"
+    },
+    "wallet.account.batch_create_preview_confirm_button": {
+      "primary": "[data-testid=\"batch-create-account-preview-page-number-confirm-button\"]",
+      "source_testid": "batch-create-account-preview-page-number-confirm-button",
+      "source": "qa-agents",
+      "page": "batch-create-account",
+      "platform": [
+        "desktop"
+      ],
+      "feature": [
+        "mnemonic-check",
+        "account-selector"
+      ],
+      "last_verified": "2026-12-22",
+      "notes": "批量创建账户预览确认按钮，由 mnemonic-check 直接使用。"
+    },
+    "wallet.account.manager_wallet_rename_button": {
+      "primary": "[data-testid=\"account-manager-wallet-rename-button\"]",
+      "source_testid": "account-manager-wallet-rename-button",
+      "source": "qa-agents",
+      "page": "account-selector",
+      "platform": [
+        "desktop"
+      ],
+      "feature": [
+        "mnemonic-check",
+        "account-selector"
+      ],
+      "last_verified": "2026-12-22",
+      "notes": "HD 钱包重命名入口，由 mnemonic-check 直接使用。"
     }
   }
 }

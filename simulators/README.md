@@ -1,10 +1,6 @@
 # Pro 2 固件 UI 模拟器 — 使用教程
 
-在 macOS 上直接用 **firmware-pro2 真实 UI 源码**（dev 分支，LVGL 9）渲染 Pro 2 设备页面（604×1024，SDL 窗口，鼠标=触摸）。固件代码**不入库**——构建时通过 `FIRMWARE_DIR` 只读引用本地 firmware-pro2 clone，本教程覆盖「拉最新 dev → 构建 → 跑模拟器测试」的完整流程。
-
-- **Pro 2 固件仓库**：https://github.com/OneKeyHQ/firmware-pro2 （模拟器跟踪其 `dev` 分支；bootstrap 脚本默认从这里 clone）
-
-> 深度技术文档（dev 分支适配细节、页面注册表、stub 策略、工程结构）见 [`pro2-sim/README.md`](pro2-sim/README.md)。
+在 macOS 上用 [firmware-pro2](https://github.com/OneKeyHQ/firmware-pro2) 的 LVGL 9 源码渲染 Pro 2 页面（604×1024，SDL 窗口，鼠标模拟触摸）。[构建脚本](pro2-sim-bootstrap.sh)默认跟踪 `main`。页面注册、固件适配与场景回归见[技术说明](pro2-sim/README.md)。
 
 ## 1. 环境依赖（一次性）
 
@@ -14,42 +10,28 @@ brew install sdl2 cmake ninja
 
 - **Python 3**：固件资源管线（`resource_pkg.py`）与页面表生成脚本用
 
-## 2. 快速开始：一条命令拉 dev 最新 + 构建 + 冒烟
+## 2. 构建与冒烟
 
-在 QA-AGENTS 仓库根目录执行：
+在 QA-AGENTS 根目录选择一种方式。
 
 ```bash
+# 托管副本。更新时强制重置 .deps/firmware-pro2，请勿在此保留本地修改
 ./simulators/pro2-sim-bootstrap.sh
+
+# 已有固件仓库。按当前版本构建，需先初始化 modules/lvgl 并生成下方资源
+FIRMWARE_DIR="/绝对路径/firmware-pro2" ./simulators/pro2-sim-bootstrap.sh
 ```
 
-脚本自动完成：
+托管模式可用 `FIRMWARE_BRANCH`、`FIRMWARE_REMOTE` 覆盖分支和仓库，脚本会初始化 LVGL 子模块。首次拉取后若 CMake 提示资源未生成，先在对应固件目录完成下方步骤，再从 QA-AGENTS 根目录重跑同一命令。
 
-1. **clone / 更新 firmware-pro2 到 origin/dev 最新**（默认落在 `QA-AGENTS/.deps/firmware-pro2`，已 gitignore）
-2. 初始化 lvgl submodule
-3. `cmake + ninja` 构建模拟器（configure 时自动解析固件源码重建全量页面注册表）
-4. 跑 **30 帧无头冒烟**验证能正常渲染
-5. 固件 commit 记录到 `simulators/pro2-sim/build/firmware-commit.txt`（测试报告引用该 hash 即可复现）
-
-### 复用本地已有的固件 clone（推荐日常用）
-
-如果本机已经维护着一份 firmware-pro2（例如 `~/workspace/codex-workspace/Pro2/firmware-pro2`），用 `FIRMWARE_DIR` 指过去，脚本**按原样使用、不会动它的分支/工作区**——想测哪个 commit 由你自己 `git pull` 决定：
-
-```bash
-# 先自己把固件更到想测的版本
-git -C ~/workspace/codex-workspace/Pro2/firmware-pro2 pull origin dev
-
-# 再构建
-FIRMWARE_DIR=~/workspace/codex-workspace/Pro2/firmware-pro2 ./simulators/pro2-sim-bootstrap.sh
-```
-
-其他环境变量：`FIRMWARE_BRANCH`（默认 `dev`）、`FIRMWARE_REMOTE`（默认 OneKeyHQ/firmware-pro2）。
+构建使用 CMake 和 Ninja。脚本将固件提交号写入 `simulators/pro2-sim/build/firmware-commit.txt`，再跑 30 帧无头冒烟。
 
 ### 首次使用 / 固件资源有变时：先生成固件资源
 
 模拟器的字体、图片、i18n 文案来自**固件资源管线的产物**（`<固件目录>/utils/resource/output/`，CMake configure 时软链装配成 `pro2-sim/resroot/resource/`）。产物不存在时 cmake 会直接报错提示。在固件仓库下运行：
 
 ```bash
-cd <FIRMWARE_DIR>   # 例如 ~/workspace/codex-workspace/Pro2/firmware-pro2
+cd .deps/firmware-pro2   # 从 QA-AGENTS 根目录进入托管副本。外部仓库改用实际路径
 python3 utils/resource/resource_pkg.py font --only json
 python3 utils/resource/resource_pkg.py font --only roobert --no-download
 python3 utils/resource/resource_pkg.py font --only symbol
@@ -69,7 +51,7 @@ cd simulators/pro2-sim
 # ① 交互模式（默认打开 homescreen，鼠标=触摸）
 ./build/onekey-sim
 
-# 打开指定页面（页面表随 dev 演进自动重建，当前 88 个注册页）
+# 打开指定页面，ID 以当前构建的注册表为准
 ./build/onekey-sim --page onboarding_hello
 ./build/onekey-sim --page lock_screen
 
@@ -77,7 +59,7 @@ cd simulators/pro2-sim
 SDL_VIDEODRIVER=dummy ./build/onekey-sim --page homescreen --frames 120
 
 # ③ 批量截图回归：遍历全部可打开页面，逐页导出 PNG
-#    每页独立子进程隔离（单页崩溃不炸整批），退出码 = 失败页数（0 = 全绿）
+#    每页独立子进程隔离（单页崩溃不炸整批），退出码为失败页数，另查 SKIP
 #    覆盖增强：needs_arg 页面若在 src/sim_demo_args.c 登记了演示参数也会截；
 #    首屏以下还有内容的页面额外导出滚到底的 <id>--scrolled.png
 SDL_VIDEODRIVER=dummy ./build/onekey-sim --snapshot out
@@ -95,7 +77,7 @@ SDL_VIDEODRIVER=dummy ./build/onekey-sim --click-test-all out-click
 #   lock_screen / onboarding_hello / homescreen / ...
 ```
 
-说明：注册页 = supported + needs_arg 两类（needs_arg 指 on_create 需要运行时参数的页面）。页面表在 cmake configure 时从固件源码自动重建，数量随 dev 演进。needs_arg 页面的**演示参数表**在 `pro2-sim/src/sim_demo_args.c`——按各页真实 arg 语义合成最小值（指纹槽位、蓝牙配对码、设备名等），登记后即可进 `--snapshot`/`--click-test`；拉新 dev 出现新的 needs_arg 页时照现有风格补一行。
+注册表由 CMake 配置时从固件源码生成。`needs_arg` 页面需要额外参数，如指纹槽位、蓝牙配对码或设备名。`--snapshot` 和 `--click-test-all` 只覆盖 `supported` 页及 [`src/sim_demo_args.c`](pro2-sim/src/sim_demo_args.c) 已提供演示参数的页面。未提供参数的页面记为 SKIP，单列补测。
 
 ### 交互能力边界
 
@@ -108,16 +90,14 @@ SDL_VIDEODRIVER=dummy ./build/onekey-sim --click-test-all out-click
 交易确认、签名类页面在固件里是 needs_arg（真机由 MicroPython 引擎喂交易数据），模拟器提供专门入口用**真实代币/地址数据**合成唤起：
 
 ```bash
-# 交易确认页（template_txconfirm）：32 个预设 = 19 条链原生币 + ERC20/TRC20 等代币
+# 交易确认页，含原生币和 ERC20/TRC20 等代币预设
 ./build/onekey-sim --demo-tx eth-usdt
 ./build/onekey-sim --demo-tx btc
 # 传错预设名可列出全部；变体：--demo-tx-snap（截图）/ --demo-tx-tab（tab 切换）/ --demo-tx-raw（原始整数金额）
 
-# 签名页目录：77 条，每链每种签名流程一条（BTC SignTx/CoinJoin/SignMessage、
-# EVM EIP-1559/712/7702/Safe、Tron、Conflux 等）。行序/标题/滑动门提取自
-# dev 分支 MicroPython 引擎真实代码（src/demo_catalog.c 头部注明事实来源 commit）
+# 签名页目录。预设来源见 src/demo_catalog.c 的固件提交记录
 ./build/onekey-sim --demo-catalog eth-approve
-./build/onekey-sim --demo-catalog list        # 列出全部 77 条
+./build/onekey-sim --demo-catalog list        # 列出当前预设
 
 # 设置里「我的地址」真实展示页（PAGE_ID_ADDRESS_DISPLAY）
 ./build/onekey-sim --demo-myaddress
@@ -169,14 +149,14 @@ SDL_VIDEODRIVER=dummy ./build/onekey-sim --lang ja-Jpan-JP --snapshot out-ja
 
 ## 6. 固定回归用例
 
-以下用例为固定回归项，直接说触发语即可执行（均默认先拉 dev 最新再跑）：
+按本批指定的固件版本执行，默认跟踪 `main`。报告引用本次构建的固件提交号。
 
 | 用例 | 触发语示例 | 执行方式 | 通过标准 |
 |------|-----------|---------|---------|
 | **SIM-TOKEN-001 内置代币对照** | "对比内置代币是否正确" | `FIRMWARE_DIR=<固件目录> python3 simulators/tests/check_builtin_tokens.py [--verbose]` | 输出 PASS（字段不一致 0 条）；缺失条目为覆盖率警告非错误 |
 | **SIM-L10N-001 翻译走查（语言参数化）** | "跑一遍中文翻译检查" / "跑一遍日语翻译检查" / "检查韩语翻译" … | `--lang <语言码>` 下三批：`--snapshot`（含 needs_arg 演示参数页 + `--scrolled` 滚动变体）+ `--click-test-all`（弹窗/toast 交互态）+ `--demo-catalog` 批量 → 逐张目检翻译/换行/溢出 → 出报告 | 无新增问题；报告归档 `shared/reports/` |
 | **SIM-SMOKE-001 构建冒烟** | "跑一下模拟器冒烟" | `./simulators/pro2-sim-bootstrap.sh` + `--snapshot` 全量截图 | 构建成功、截图 0 失败 |
-| **SIM-TX-001 链转账/签名页走查（语言可选）** | "走查各链转账页面" / "各链签名页截图走查" / "+日语" | `./simulators/tests/snapshot-sign-catalog.sh [语言码] [输出目录]` —— 批量导出全部 77 条签名页（固件全部 17 条链，BTC 流程代表 LTC/DOGE/BCH；转账/代币/授权/盲签/消息/712 各流程），逐张目检 | 0 失败；文案/布局无新增问题 |
+| **SIM-TX-001 链转账/签名页走查（语言可选）** | "走查各链转账页面" / "各链签名页截图走查" / "+日语" | `./simulators/tests/snapshot-sign-catalog.sh [语言码] [输出目录]` —— 批量导出签名目录中的全部页面（BTC 流程代表 LTC/DOGE/BCH，含转账、代币、授权、盲签、消息及 712），逐张目检 | 0 失败；文案/布局无新增问题 |
 
 - SIM-TOKEN-001 的参照榜单在 `simulators/testdata/builtin-tokens/`（唯一维护来源，含各文件结构说明），被测对象是固件 `frozen/**/tokens.py` / `spl_tokens.py` 内置表。
 - SIM-TX-001 的页面清单来自 `pro2-sim/src/demo_catalog.c`（行序/标题/滑动门提取自固件 MP 引擎代码，文件头注明事实来源 commit）。固件签名引擎大改后需按头注释的方法重新提取对齐。
@@ -196,26 +176,15 @@ SDL_VIDEODRIVER=dummy ./build/onekey-sim --lang ja-Jpan-JP --snapshot out-ja
   注意：zh/ja/ko/ru/uk 依赖 noto 字体（第 2 节 `--only noto` 步骤）；英语是默认语言无需 `--lang`。
 - 历史报告见 `shared/reports/`（如 `2026-07-23_pro2固件中文翻译走查.md`），永不删除。
 
-## 7. 日常测试流程（固件 dev 更新后）
+## 7. 固件更新后的回归
 
-```bash
-# 1. 重跑 bootstrap（自动拉 dev 最新 + 增量重编译 + 冒烟）
-./simulators/pro2-sim-bootstrap.sh
+按第 2 节更新资源并重建，按第 3 节运行 `--snapshot`。失败页用 `--snapshot-page <id> <目录>` 复现。`--page` 传入空参数，仅用于可无参打开的页面。
 
-# 2. 全量逐页截图验证（回归检查 UI 是否渲染正常）
-cd simulators/pro2-sim
-SDL_VIDEODRIVER=dummy ./build/onekey-sim --snapshot out
-
-# 3. 看输出末尾「N/M 失败」；有失败页时逐页 --page 复现排查
-```
-
-测试报告里引用 `build/firmware-commit.txt` 中的固件 hash，即可标明本次验证对应的固件版本。
-
-## 8. 拉新 dev 后编不过 / 渲染异常怎么办
+## 8. 构建与渲染排查
 
 | 症状 | 原因 | 处理 |
 |------|------|------|
-| 链接报 `undefined symbols` | dev 新增页面引用了模拟器未桩的固件后端符号（auth_manager / op_client / slip39 等） | 在 `pro2-sim/src/sim_stubs_pages.c` 按现有风格补最小桩（async 返回 false、getter 给保守默认、void 空操作），函数签名从固件头文件 grep |
+| 链接报 `undefined symbols` | 固件新增页面引用了模拟器未桩的固件后端符号（auth_manager / op_client / slip39 等） | 在 `pro2-sim/src/sim_stubs_pages.c` 按现有风格补最小桩（async 返回 false、getter 给保守默认、void 空操作），函数签名从固件头文件 grep |
 | 编译报找不到头文件 | 固件新增了头文件目录 | 按报错在 `pro2-sim/CMakeLists.txt` 补对应 `target_include_directories` |
 | cmake 报「固件资源未生成」 | 固件 clone 里没跑过资源管线 | 按第 2 节「先生成固件资源」在固件目录跑 `resource_pkg.py` 各步骤 |
 | 页面出现空白图片 / 空文案 / 缺字 | 拉新固件后资源有变更但没重新生成 | 在固件目录重跑 `resource_pkg.py`（font json / roobert / symbol / image）后重新 cmake |
@@ -224,5 +193,5 @@ SDL_VIDEODRIVER=dummy ./build/onekey-sim --snapshot out
 ## 已知差异 vs 真机
 
 - 状态栏电量为随机 mock（每次运行 20–99%）
-- LVGL 软件渲染代替 DMA2D 硬件加速（视觉结果一致，性能路径不同）
+- 软件渲染与 DMA2D 硬件加速的舍入、时序和性能存在差异
 - 依赖后端/SE 的业务动作为最小 stub（见「交互能力边界」）

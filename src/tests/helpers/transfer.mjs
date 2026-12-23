@@ -1,5 +1,4 @@
 // Transfer helpers — send form, recipient, amount, memo, preview, full flow
-// Extracted from src/runner/index.mjs — uses direct testid selectors
 
 import { sleep, screenshot, RESULTS_DIR } from './index.mjs';
 import { getConfiguredAccount } from './accounts.mjs';

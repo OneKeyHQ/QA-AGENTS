@@ -89,406 +89,112 @@ DeFi 渠道的质押（认购/Stake）与赎回（Withdraw/Redeem）用例，**�
 
 #### 1.1.1 Refundable Fee 显示规则
 
-**规则**：
-- **首次 Supply**：显示 "Refundable fee: X.XX SOL ($X.XX)"
-- **已有 Supply 头寸**：不显示 Refundable fee
-
-**测试要点**：
-- 验证首次 Supply 时 Refundable fee 正确显示
-- 验证已有 Supply 头寸时 Refundable fee 不显示
-- 验证 Refundable fee 金额计算准确性（SOL 和法币价值）
+[首次 Supply](../requirements/DeFi-Kamino借贷协议UI规范.md#11-refundable-fee-显示) 核对 Refundable fee 的 SOL 数量及法币折算，已有 Supply 头寸时隐藏。
 
 #### 1.1.2 Health Factor 显示规则
 
-**规则**：
-- **无 Debt**：不显示 Health Factor
-- **有 Debt**：显示 Health Factor，实时更新（如：1.49 -> 1.60）
-
-**测试要点**：
-- 验证无 Debt 时 Health Factor 不显示
-- 验证有 Debt 时 Health Factor 显示且实时更新
-- 验证 Health Factor 计算准确性
+[无 Debt 时隐藏](../requirements/DeFi-Kamino借贷协议UI规范.md#12-health-factor-显示)，有 Debt 时按 §1.6 核算金额变化前后的实时值。
 
 #### 1.1.3 Supply Cap 超出警告
 
-**触发条件**：
-- `totalSupply_X >= supplyCap_X * 99.9%`
-- `totalSupply_X_daily >= SupplyCap_X_daily * 99.9%`
-
-**显示内容**：
-- 黄色 Banner："Supply cap exceeded" 或 "Daily supply cap exceeded"
-- 提示："Try reducing the amount or switching to a different reserve."
-- **Supply 按钮禁用**
-
-**测试要点**：
-- 验证 Supply Cap 阈值判断（99.9%）
-- 验证 Daily Supply Cap 阈值判断（99.9%）
-- 验证警告 Banner 正确显示
-- 验证 Supply 按钮在超出 Cap 时禁用
-- 验证提示文案清晰明确
-
----
+[Supply Cap 与 Daily Supply Cap](../requirements/DeFi-Kamino借贷协议UI规范.md#13-supply-cap-超出警告) 分别达到 99.9% 即禁用 Supply，核对对应的黄色提示。
 
 ### 1.2 Borrow（借贷）功能测试规则
 
 #### 1.2.1 Health Factor 显示规则
 
-**规则**：
-- **无当前借款**：不显示 Health Factor
-- **已有当前借款**：显示 Health Factor，实时更新（如：1.80 -> 1.60）
-
-**测试要点**：
-- 验证无当前借款时 Health Factor 不显示
-- 验证已有当前借款时 Health Factor 显示且实时更新
-- 验证 Health Factor 计算准确性
+[无当前借款时隐藏](../requirements/DeFi-Kamino借贷协议UI规范.md#21-health-factor-显示)，已有借款时改额并按 §1.6 核对实时值。
 
 #### 1.2.2 Health Factor < 1.50 警告
 
-**触发条件**：
-- Borrow 后 Health Factor < 1.50
-
-**显示内容**：
-- 橙色警告文字："Borrowing this amount will reduce your health factor and increase risk of liquidation."
-- Health Factor 红色显示（如：1.60 -> 1.49）
-
-**交互流程**：
-1. 点击 Borrow 按钮
-2. 弹出确认对话框："Liquidation reminder"
-3. 必须勾选 "I acknowledge the risks involved"
-4. Confirm 按钮才可点击
-
-**测试要点**：
-- 验证 Health Factor < 1.50 时警告正确显示
-- 验证警告文字颜色为橙色
-- 验证 Health Factor 显示为红色
-- 验证确认对话框正确弹出
-- 验证未勾选确认框时 Confirm 按钮禁用
-- 验证勾选确认框后 Confirm 按钮可点击
-- 验证确认后交易正常提交
+[借入后低于 1.50](../requirements/DeFi-Kamino借贷协议UI规范.md#22-health-factor--150-警告) 时核对 Borrowing 警告与红色数值。未触发其他拦截时，点击 Borrow 进入「Liquidation reminder」，勾选「I acknowledge the risks involved」前 Confirm 禁用，勾选后启用。
 
 #### 1.2.3 Borrow Cap 超出警告
 
-**触发条件**：
-- `totalBorrows_Y >= 99% * borrowCap_Y`
-- `totalBorrows_Y_daily >= 99% * borrowCap_Y_daily`
-
-**显示内容**：
-- 黄色 Banner："Borrow cap exceeded" 或 "Daily borrow cap exceeded"
-- 提示："Try reducing the amount or switching to a different reserve."
-- **Borrow 按钮禁用**
-
-**测试要点**：
-- 验证 Borrow Cap 阈值判断（99%）
-- 验证 Daily Borrow Cap 阈值判断（99%）
-- 验证警告 Banner 正确显示
-- 验证 Borrow 按钮在超出 Cap 时禁用
-- 验证提示文案清晰明确
+[Borrow Cap 与 Daily Borrow Cap](../requirements/DeFi-Kamino借贷协议UI规范.md#23-borrow-cap-超出警告) 分别达到 99% 即禁用 Borrow，检查对应的黄色提示。
 
 #### 1.2.4 可用流动性不足警告
 
-**显示内容**：
-- 黄色 Banner："Large borrows may need to be processed gradually due to insufficient liquidity."
-- Borrow 按钮仍可点击（如果其他条件满足）
-
-**测试要点**：
-- 验证流动性不足时警告正确显示
-- 验证警告不影响 Borrow 按钮状态（其他条件满足时仍可点击）
-
----
+[仅流动性不足](../requirements/DeFi-Kamino借贷协议UI规范.md#24-可用流动性不足警告) 时提示分批借款，显示黄色警告，其他条件满足时 Borrow 仍可点击。
 
 ### 1.3 Withdraw（提取）功能测试规则
 
 #### 1.3.1 无 Debt 时的 Withdraw
 
-**规则**：
-- 不显示 Health Factor
-- 显示 My supply、Available 等信息
-- Withdraw 按钮可用
-
-**测试要点**：
-- 验证无 Debt 时 Health Factor 不显示
-- 验证 My supply、Available 等信息正确显示
-- 验证 Withdraw 按钮可用
+[无 Debt](../requirements/DeFi-Kamino借贷协议UI规范.md#31-无-debt-时的-withdraw) 时核对 My supply、Available，隐藏 Health Factor。输入有效且未触发上限时 Withdraw 可用。
 
 #### 1.3.2 有 Debt 时的 Withdraw
 
-**规则**：
-- 显示 Health Factor
-- 实时更新（如：1.60 -> 1.50）
-
-**测试要点**：
-- 验证有 Debt 时 Health Factor 显示且实时更新
-- 验证 Health Factor 计算准确性
+[有 Debt](../requirements/DeFi-Kamino借贷协议UI规范.md#32-有-debt-时的-withdraw) 时按 §1.6 核对提取后的实时 Health Factor，关注恰好等于 1.50 的情形。
 
 #### 1.3.3 Health Factor < 1.50 警告
 
-**触发条件**：
-- Withdraw 后 Health Factor < 1.50
-
-**显示内容**：
-- 橙色警告文字："Withdrawing this amount will reduce your health factor and increase risk of liquidation."
-- Health Factor 红色显示（如：1.60 -> 1.49）
-
-**交互流程**：
-1. 点击 Withdraw 按钮
-2. 弹出确认对话框："Liquidation reminder"
-3. 必须勾选 "I acknowledge the risks involved"
-4. Confirm 按钮才可点击
-
-**测试要点**：
-- 验证 Health Factor < 1.50 时警告正确显示
-- 验证警告文字颜色为橙色
-- 验证 Health Factor 显示为红色
-- 验证确认对话框正确弹出
-- 验证未勾选确认框时 Confirm 按钮禁用
-- 验证勾选确认框后 Confirm 按钮可点击
-- 验证确认后交易正常提交
+[提取后低于 1.50](../requirements/DeFi-Kamino借贷协议UI规范.md#33-health-factor--150-警告) 时核对 Withdrawing 警告与红色数值，点击 Withdraw 后按 §1.2.2 复核风险确认框和 Confirm 状态。
 
 #### 1.3.4 Withdraw Cap 超出警告
 
-**触发条件**：
-- `totalWithdraw_Y >= 99% * withdrawCap_Y`
-- `totalWithdraw_Y_daily >= 99% * withdrawCap_Y_daily`
-
-**显示内容**：
-- 黄色 Banner："Withdraw cap exceeded" 或 "Daily withdraw cap exceeded"
-- 提示："Try reducing the amount or switching to a different reserve."
-- **Withdraw 按钮禁用**
-
-**测试要点**：
-- 验证 Withdraw Cap 阈值判断（99%）
-- 验证 Daily Withdraw Cap 阈值判断（99%）
-- 验证警告 Banner 正确显示
-- 验证 Withdraw 按钮在超出 Cap 时禁用
-- 验证提示文案清晰明确
-
----
+[Withdraw Cap 与 Daily Withdraw Cap](../requirements/DeFi-Kamino借贷协议UI规范.md#34-withdraw-cap-超出警告) 分别达到 99% 即禁用 Withdraw，核对对应的黄色提示。
 
 ### 1.4 Repay（还款）功能测试规则
 
 #### 1.4.1 使用 Wallet Balance 还款
 
-**显示内容**：
-- "From wallet balance" 标识
-- 显示可用余额、Health Factor、My borrow
-- 实时计算更新
-
-**警告**：
-- 余额不足时显示红色警告："Repay with current balance is not enough..."
-
-**测试要点**：
-- 验证 "From wallet balance" 标识正确显示
-- 验证可用余额、Health Factor、My borrow 正确显示
-- 验证实时计算更新准确性
-- 验证余额不足时红色警告正确显示
+[From wallet balance](../requirements/DeFi-Kamino借贷协议UI规范.md#41-使用-wallet-balance-还款) 下核对可用余额、Health Factor、My borrow 与改额后的计算结果。余额不足须显示红色警告。
 
 #### 1.4.2 使用 Collateral 还款
 
-**显示内容**：
-- "With Collateral" 标识
-- 还款资产输入 + 抵押资产输入
-- 显示可用抵押资产
+[With Collateral](../requirements/DeFi-Kamino借贷协议UI规范.md#42-使用-collateral-还款) 下分别核对还款和抵押资产输入、可用抵押额及以下分支。
 
-**Stepper 规则**：
-- 当本次 `With Collateral` 还款前需要额外支付 SOL 费用时，显示 Stepper
-- Stepper 为两步流程：`Refundable setup fee` → `Repay`
-- Stepper 显示时，第一步未完成前主按钮显示 `Setup`
-- 第一步完成后，Stepper 第一步显示完成态，主按钮显示 `Repay`
-- 当本次 `With Collateral` 还款不需要额外支付 SOL 费用时，不显示 Stepper，保持原单步 `Repay` 流程
-
-**高 Slippage 警告**：
-- 警告文字："Repay with collateral is enabled, high slippage may worsen your health factor..."
-- Health Factor 可能下降（如：1.50 -> 1.29）
-
-**拒绝规则**：
-- 如果使用抵押品偿还债务导致 Health Factor **上升**时，拒绝兑换
-
-**测试要点**：
-- 验证 "With Collateral" 标识正确显示
-- 验证还款资产和抵押资产输入正确
-- 验证可用抵押资产正确显示
-- 验证需要额外支付 SOL 费用时 Stepper 正确显示
-- 验证 Stepper 为 `Refundable setup fee` → `Repay` 两步
-- 验证第一步完成前主按钮为 `Setup`，完成后切换为 `Repay`
-- 验证不需要额外支付 SOL 费用时 Stepper 不显示
-- 验证高 Slippage 时警告正确显示
-- 验证 Health Factor 下降时警告正确显示
-- 验证 Health Factor 上升时拒绝兑换逻辑正确
+- 额外支付 SOL 时显示两步 Stepper（`Refundable setup fee` → `Repay`）。主按钮先为 `Setup`，首步完成后核对完成态及按钮切换为 `Repay`。无需额外费用时隐藏 Stepper，直接显示 `Repay`。
+- 核对高 Slippage 警告和 Health Factor 下降提示。按需求，若抵押还款使 Health Factor **上升**，必须拒绝兑换。
 
 #### 1.4.3 使用剩余 Collateral
 
-**功能**：
-- 提供 "Use remaining collateral" 复选框
-- 勾选后使用所有剩余抵押资产
-
-**测试要点**：
-- 验证 "Use remaining collateral" 复选框存在
-- 验证勾选后自动填充所有剩余抵押资产
-- 验证金额计算准确性
-
----
+勾选 [Use remaining collateral](../requirements/DeFi-Kamino借贷协议UI规范.md#43-使用剩余-collateral) 后，以实际剩余额独立核对自动填充的全部抵押资产数量。
 
 ### 1.5 Kamino 通用规则
 
 #### 1.5.1 Cap 判断阈值
 
-| Cap 类型 | 阈值 | 公式 |
-|---------|------|------|
-| Supply Cap | 99.9% | `totalSupply_X >= supplyCap_X * 99.9%` |
-| Daily Supply Cap | 99.9% | `totalSupply_X_daily >= SupplyCap_X_daily * 99.9%` |
-| Borrow Cap | 99% | `totalBorrows_Y >= 99% * borrowCap_Y` |
-| Daily Borrow Cap | 99% | `totalBorrows_Y_daily >= 99% * borrowCap_Y_daily` |
-| Withdraw Cap | 99% | `totalWithdraw_Y >= 99% * withdrawCap_Y` |
-| Daily Withdraw Cap | 99% | `totalWithdraw_Y_daily >= 99% * withdrawCap_Y_daily` |
-
-**测试要点**：
-- 验证各 Cap 阈值判断准确性
-- 验证边界值（99.9% / 99%）处理正确
-- 验证 Daily Cap 和 Total Cap 分别判断
+按[六项 Cap 公式](../requirements/DeFi-Kamino借贷协议UI规范.md#51-cap-判断阈值)分别测试 Total Cap 和 Daily Cap。保持另一项未触限，取等值和两侧最近可达值。等于阈值即拦截，提示须区分总额与当日上限，并建议减额或切换储备。
 
 #### 1.5.2 按钮状态规则
 
-| 场景 | 按钮状态 |
-|------|---------|
-| 金额为 0 | 禁用 |
-| 有效金额输入 | 启用 |
-| 超出 Cap | 禁用 |
-| Health Factor < 1.50（Borrow/Withdraw） | 启用（需确认对话框） |
-| `With Collateral` 且需要额外支付 SOL 费用 | 先显示 `Setup`，完成后显示 `Repay` |
-
-**测试要点**：
-- 验证金额为 0 时按钮禁用
-- 验证有效金额输入时按钮启用
-- 验证超出 Cap 时按钮禁用
-- 验证 Health Factor < 1.50 时按钮启用但需确认
+按[按钮状态表](../requirements/DeFi-Kamino借贷协议UI规范.md#52-按钮状态规则)核对金额为 0 或触及 Cap 时禁用，有效金额且其他条件满足时启用。仅触发低健康因子警告时可点击但须确认。需 Setup 时核对 §1.4.2 的两步状态。
 
 #### 1.5.3 警告 Banner 颜色
 
-| 警告类型 | 颜色 | 场景 |
-|---------|------|------|
-| Cap 超出 | 黄色 | Supply/Borrow/Withdraw Cap 超出 |
-| Health Factor < 1.50 | 橙色 | Borrow/Withdraw 导致 HF < 1.50 |
-| 余额不足 | 红色 | Wallet Balance 不足 |
-| 高 Slippage | 警告文字 | Repay 使用 Collateral 时高滑点 |
-
-**测试要点**：
-- 验证各警告类型颜色正确
-- 验证警告文案清晰明确
-- 验证警告显示时机正确
+按[警告表](../requirements/DeFi-Kamino借贷协议UI规范.md#53-警告-banner-颜色)核对触发时机、颜色与文案。Cap 为黄色，低健康因子警告为橙色且数值为红色，余额不足为红色，高滑点核对警告文字。
 
 #### 1.5.4 平台差异
 
-**Desktop**：
-- 标准布局
-- 所有功能正常显示
-
-**iOS**：
-- 移动端样式调整
-- 显示 "View reserve details" 链接（iOS 特有）
-- 其他功能与 Desktop 一致
-
-**测试要点**：
-- 验证 Desktop 平台功能正常
-- 验证 iOS 平台功能正常
-- 验证 iOS 特有功能（如 "View reserve details"）正确显示
-
----
+[Desktop 与 iOS](../requirements/DeFi-Kamino借贷协议UI规范.md#54-平台差异) 共用功能断言，分别核对布局。「View reserve details」链接仅 iOS 显示。
 
 ### 1.6 Kamino 关键计算公式
 
 #### Health Factor 计算
 
-```
-Health Factor = (Total Collateral Value * Collateral Factor) / Total Borrow Value
-```
-
-**阈值说明**：
-- HF < 1.0：可能被清算
-- HF < 1.50：高风险警告
-- HF >= 1.50：相对安全
-
-**测试要点**：
-- 验证 Health Factor 计算公式准确性
-- 验证各阈值判断正确（1.0、1.50）
-- 验证实时计算更新及时性
-
----
+按[需求公式](../requirements/DeFi-Kamino借贷协议UI规范.md#health-factor-计算)以抵押价值、抵押因子和借款价值独立复算，改额后核对更新时机。分别覆盖 1.0 和 1.50 及两侧。HF < 1.0 时可能被清算，HF < 1.50 时触发适用的高风险警告，恰好 1.50 时不触发该警告。
 
 ### 1.7 Kamino 交互流程测试规则
 
+逐步核对输入、实时计算、提示及按钮变化。仅获本批交易授权时验证实际提交结果，预览和目录检查均不能代替提交。
+
 #### Supply 流程
 
-```
-进入页面 → 判断是否有 Supply 头寸（显示/隐藏 Refundable fee）
-        → 判断是否有 debt（显示/隐藏 Health Factor）
-        → 用户输入金额 → 实时计算
-        → 判断是否超出 Cap → 显示警告/禁用按钮
-        → 点击 Supply → 提交交易
-```
-
-**测试要点**：
-- 验证流程各步骤正确执行
-- 验证状态判断准确性
-- 验证实时计算及时性
-- 验证 Cap 判断准确性
-- 验证交易提交成功
+[供应](../requirements/DeFi-Kamino借贷协议UI规范.md#supply-流程)时分开设置首次头寸和 Debt 条件，核对费用、健康因子与 Cap 各自的触发条件。
 
 #### Borrow 流程
 
-```
-进入页面 → 判断是否有当前借款（显示/隐藏 Health Factor）
-        → 用户输入金额 → 实时计算
-        → 判断 HF < 1.50？ → 显示警告
-        → 判断是否超出 Cap → 显示警告/禁用按钮
-        → 点击 Borrow → HF < 1.50？弹出确认对话框
-        → 勾选确认框 → 点击 Confirm → 提交交易
-```
-
-**测试要点**：
-- 验证流程各步骤正确执行
-- 验证 Health Factor 判断准确性
-- 验证警告显示时机正确
-- 验证确认对话框交互正确
-- 验证交易提交成功
+[借入](../requirements/DeFi-Kamino借贷协议UI规范.md#borrow-流程)时分别验证低健康因子需二次确认、达到 Cap 禁用和仅流动性不足仍可继续。
 
 #### Withdraw 流程
 
-```
-进入页面 → 判断是否有 debt（显示/隐藏 Health Factor）
-        → 用户输入金额 → 实时计算
-        → 判断 HF < 1.50？ → 显示警告
-        → 判断是否超出 Cap → 显示警告/禁用按钮
-        → 点击 Withdraw → HF < 1.50？弹出确认对话框
-        → 勾选确认框 → 点击 Confirm → 提交交易
-```
-
-**测试要点**：
-- 验证流程各步骤正确执行
-- 验证 Health Factor 判断准确性
-- 验证警告显示时机正确
-- 验证确认对话框交互正确
-- 验证交易提交成功
+[提取](../requirements/DeFi-Kamino借贷协议UI规范.md#withdraw-流程)时分别检查无债务、有债务以及越过警告阈值后的确认流程，单独验证 Cap 拦截。
 
 #### Repay 流程
 
-```
-进入页面 → 选择还款方式（Wallet Balance / Collateral）
-        → 用户输入金额 → 实时计算
-        → 判断高 Slippage？ → 显示警告
-        → 判断余额不足？ → 显示警告
-        → 判断是否需要额外支付 SOL 费用？
-            → 是：显示 Stepper → 点击 Setup → Setup 完成 → 点击 Repay → 提交交易
-            → 否：隐藏 Stepper → 点击 Repay → 提交交易
-```
-
-**测试要点**：
-- 验证流程各步骤正确执行
-- 验证还款方式选择正确
-- 验证实时计算及时性
-- 验证警告显示时机正确
-- 验证 Stepper 显示/隐藏时机正确
-- 验证 `Setup` → `Repay` 步骤切换正确
-- 验证交易提交成功
+[还款](../requirements/DeFi-Kamino借贷协议UI规范.md#repay-流程)时按来源区分余额不足与高滑点，核对额外 SOL 费用决定的单步或两步路径。
 
 ---
 

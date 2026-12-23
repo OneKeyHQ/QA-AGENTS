@@ -239,6 +239,65 @@
       "feature": [
         "chain-selector"
       ]
+    },
+    "network-selector.chain-selector-handle-press-btn": {
+      "primary": "[data-testid=\"chain-selector-handle-press-btn\"]",
+      "source_testid": "chain-selector-handle-press-btn",
+      "source": "app-monorepo",
+      "page": "chainselector",
+      "platform": [
+        "desktop"
+      ],
+      "feature": [
+        "mnemonic-check",
+        "chain-selector"
+      ],
+      "last_verified": "2026-12-22"
+    },
+    "network-selector.nav-header-search-chain-selector-section-list-search-bar": {
+      "primary": "[data-testid=\"nav-header-search-chain-selector-section-list-search-bar\"]",
+      "source_testid": "nav-header-search-chain-selector-section-list-search-bar",
+      "source": "qa-agents",
+      "page": "chainselector",
+      "platform": [
+        "desktop"
+      ],
+      "feature": [
+        "mnemonic-check",
+        "chain-selector"
+      ],
+      "last_verified": "2026-12-22",
+      "notes": "导出网络选择页搜索框，由 mnemonic-check 桌面流程直接使用。"
+    },
+    "network-selector.nav-header-search-chain-selector-search-bar": {
+      "primary": "[data-testid=\"nav-header-search-chain-selector-search-bar\"]",
+      "source_testid": "nav-header-search-chain-selector-search-bar",
+      "source": "qa-agents",
+      "page": "chainselector",
+      "platform": [
+        "desktop"
+      ],
+      "feature": [
+        "mnemonic-check",
+        "chain-selector"
+      ],
+      "last_verified": "2026-12-22",
+      "notes": "账户主页网络选择页搜索框，由 mnemonic-check 桌面流程直接使用。"
+    },
+    "network-selector.chain-selector-unified-single-network-tab": {
+      "primary": "[data-testid=\"chain-selector-unified-single-network-tab\"]",
+      "source_testid": "chain-selector-unified-single-network-tab",
+      "source": "qa-agents",
+      "page": "chainselector",
+      "platform": [
+        "desktop"
+      ],
+      "feature": [
+        "mnemonic-check",
+        "chain-selector"
+      ],
+      "last_verified": "2026-12-22",
+      "notes": "网络选择器的单网络标签，由 mnemonic-check 桌面流程直接使用。"
     }
   }
 }

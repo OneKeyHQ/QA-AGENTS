@@ -88,7 +88,9 @@ test('CLI queues expanded scenario indexes only after the entire feature parses'
   assert.equal(result.status, 0, result.stderr);
   const persisted = readFileSync(tasks, 'utf8');
   assert.doesNotMatch(persisted + result.stdout, /private-example-value|wallet opened/);
-  const { scenarios } = JSON.parse(persisted).tasks[0].input;
+  const [task] = JSON.parse(persisted).tasks;
+  assert.match(task.description, /docs\/qa\/rules\/testing-practices\.md/);
+  const { scenarios } = task.input;
   assert.deepEqual(scenarios.map(x => x.index), [0, 1, 2, 3]);
   assert.deepEqual(scenarios[1].stepCounts, { given: 3, when: 1, then: 2 });
 });

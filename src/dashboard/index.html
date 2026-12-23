@@ -241,6 +241,9 @@
 
   /* Checklists section */
   .checklists-section { border-bottom: 1px solid var(--border); }
+  #cosmosPreview:not([hidden]) { display:flex; gap:8px; align-items:center; flex-wrap:wrap; padding:10px 16px; border-bottom:1px solid var(--border); }
+  #cosmosPreview label { font-size:12px; color:var(--text2); flex-basis:100%; }
+  #cosmosChoice { flex:1; min-width:0; border:1px solid var(--border); background:var(--surface2); color:var(--text); padding:6px; border-radius:5px; font:inherit; font-size:12px; }
   .checklists-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; }
   .checklists-header h2 { font-size: 12px; font-weight: 600; color: var(--text2); letter-spacing: 0.3px; }
   .checklists-add-btn { background: none; border: 1px dashed var(--border); color: var(--text2); border-radius: 4px; padding: 2px 8px; font-family: inherit; font-size: 11px; cursor: pointer; transition: all 0.15s; }
@@ -572,6 +575,24 @@
         <button class="checklists-add-btn" id="addChecklistBtn">+ 新建</button>
       </div>
       <div class="checklists-list" id="checklistsList"></div>
+    </div>
+    <div id="cosmosPreview">
+      <label for="cosmosChoice">Cosmos 仅预览 · 不签名、不广播</label>
+      <select id="cosmosChoice">
+        <optgroup label="Akash / AKT">
+          <option value="COSMOS-PBT-001">Akash 金额属性 PBT</option>
+          <option value="COSMOS-MBT-001">Akash 状态模型 MBT</option>
+          <option value="both">Akash 金额与状态</option>
+        </optgroup>
+        <optgroup label="分章预览，可能切换本批 Cosmos 网络">
+          <option value="COSMOS-PREVIEW-001">1. 多网络转账参数</option>
+          <option value="COSMOS-PREVIEW-002">2. Akash 金额与操作顺序</option>
+          <option value="COSMOS-PREVIEW-003">3. Osmosis 代币与网络费</option>
+          <option value="COSMOS-PREVIEW-004">4. 备注与金额拦截及恢复</option>
+          <option value="COSMOS-PREVIEW-005">5. Akash 耗时与重复进入</option>
+        </optgroup>
+      </select>
+      <button class="header-btn" id="cosmosStart">单独预览</button>
     </div>
     <div class="panel-header">
       <h2>测试用例<span class="case-count" id="caseCount"></span></h2>
@@ -1489,7 +1510,14 @@ function escAttr(s) {
 }
 
 // ---- Fail / Skip Detail Modal ----
+function isCosmosPreview(item) {
+  return /^COSMOS-(PBT|MBT|PREVIEW)-/.test(item.id);
+}
+
 function caseSkipReason(item) {
+  if (isCosmosPreview(item) && (item.partial || item.blocked)) {
+    return [item.partial && '部分执行', item.blocked && '受阻', item.reason || item.error].filter(Boolean).join(' · ');
+  }
   if (item.reason) return item.reason;
   if (item.error) return item.error;
   const skipped = (item.steps || []).filter((s) => s.status === 'skipped');
@@ -1578,7 +1606,7 @@ document.addEventListener('keydown', (e) => {
 document.addEventListener('click', (e) => {
   try {
     const btn = document.getElementById('startBtn');
-    if (isApi() || !btn || btn.disabled) return;
+    if (isApi() || !btn || btn.disabled || byId('cosmosPreview').contains(e.target)) return;
     const r = btn.getBoundingClientRect();
     const x = e.clientX;
     const y = e.clientY;
@@ -1671,6 +1699,8 @@ function renderControls() {
     paused:'已暂停', finished:'已结束', stopped:'已停止'}[state] || state) : state;
 
   let btns = '';
+  byId('cosmosPreview').hidden = currentPlatform !== 'desktop';
+  byId('cosmosStart').disabled = byId('cosmosChoice').disabled = apiLocked();
   indicator.style.display = 'none';
   progressContainer.style.display = 'none';
 
@@ -1691,6 +1721,9 @@ function renderControls() {
       : '<button class="ctrl-btn stop" id="stopBtn">■ 停止</button>';
     indicator.style.display = 'flex';
     indicator.querySelector('span').textContent = apiStopping && apiRun ? '正在停止…' : '正在执行...';
+  } else if (!isApi() && queueItems.some(isCosmosPreview)) {
+    // Never let an ordinary replay button silently start a different batch.
+    btns = '<button class="ctrl-btn" id="resetBtn">新一轮</button>' + clearBtn;
   } else if (isApi() || apiRun) {
     const replay = isApi() && apiRun && apiRun.mode !== 'manual' &&
       (!isReadOnlyView() || apiRun.mode === 'readonly');
@@ -2111,6 +2144,34 @@ async function requestApiRun(action, mode) {
   }
 }
 
+async function startCosmosPreview() {
+  if (currentPlatform !== 'desktop' || apiLocked()) return;
+  const picker = byId('cosmosChoice');
+  const choice = picker.value;
+  if (!choice) return;
+  const cases = choice === 'both' ? ['COSMOS-PBT-001','COSMOS-MBT-001'] : [choice];
+  const scope = choice.startsWith('COSMOS-PREVIEW-')
+    ? '可能从当前网络切换到本批其他 Cosmos 网络，结束时尝试恢复原网络。缺少预设条件的行标为受阻。'
+    : '仅使用 Akash / AKT。';
+  if (!window.confirm('仅预览 ' + picker.selectedOptions[0].textContent + '（' + cases.join('、') + '）。' + scope +
+    '使用已解锁的桌面测试钱包，不运行下方勾选的用例，不签名、不广播。')) return;
+  runActionPending = true;
+  renderControls();
+  try {
+    await postApi('run', {cosmosPreview:true, cases});
+    selected.clear();
+    activeChecklistId = null;
+    statusFilter = 'all';
+    renderTree();
+  } catch (error) {
+    alert('请核对当前队列。' + error.message);
+  } finally {
+    await fetchRunState();
+    runActionPending = false;
+    renderControls();
+  }
+}
+
 async function startRun(mode) {
   if (isApi()) return requestApiRun('run', mode);
   if (selected.size === 0) return;
@@ -2246,6 +2307,19 @@ function toggleSkipFilter() {
   renderStatus();
 }
 
+function renderPreviewRows(item) {
+  if (!isCosmosPreview(item) || !Array.isArray(item.rowResults) || !item.rowResults.length) return '';
+  const labels = {passed:'通过',failed:'失败',skipped:'未完成'};
+  return '<div class="step-log">' + item.rowResults.map(row => {
+    const complete = row?.status === 'passed' && row.complete === true && !row.missing &&
+      typeof row.detail === 'string' && row.detail.trim() && !/^\s*SKIP:/i.test(row.detail);
+    const status = row?.status === 'failed' ? 'failed' : complete ? 'passed' : 'skipped';
+    const label = Array.isArray(row?.ids) ? row.ids.join('、') : '';
+    const reason = [...new Set([row?.detail,row?.missing].filter(Boolean))].join(' · ');
+    return `<div class="step-line step-${status}">${escHtml(label)} · ${labels[status]} · ${escHtml(reason)}</div>`;
+  }).join('') + '</div>';
+}
+
 function renderStatusRow(item) {
   const iconMap = {
     pending: '<span class="status-icon pending">&#9675;</span>',
@@ -2276,6 +2350,7 @@ function renderStatusRow(item) {
       </div>
       ${apiRun && apiOperation(item) ? `<p class="status-summary">${escHtml(apiOperation(item))}</p>` : ''}
       ${errorText ? `<div class="status-error${item.status === 'skipped' ? ' skipped' : ''}">${escHtml(errorText)}</div>` : ''}
+      ${renderPreviewRows(item)}
       ${isExpanded && item.steps?.length > 0 ? `<div class="step-log">${item.steps.map((s) => {
         const stepIcon = s.status === 'passed' ? '<span class="step-ok">✓</span>'
           : s.status === 'skipped' ? '<span class="step-skip">⊘</span>'
@@ -2426,6 +2501,7 @@ function connectSSE() {
     if (item) {
       item.status = 'passed';
       item.duration = data.duration || (item.startedAt ? Date.now() - item.startedAt : null);
+      if (data.rowResults) item.rowResults = data.rowResults;
       if (data.steps) item.steps = data.steps;
       if (data.summary) item.summary = data.summary;
     }
@@ -2441,6 +2517,7 @@ function connectSSE() {
       item.status = 'failed';
       item.duration = data.duration || (item.startedAt ? Date.now() - item.startedAt : null);
       item.error = data.error || 'Unknown error';
+      if (data.rowResults) item.rowResults = data.rowResults;
       if (data.steps) item.steps = data.steps;
       if (data.summary) item.summary = data.summary;
     }
@@ -2456,6 +2533,9 @@ function connectSSE() {
       item.status = 'skipped';
       item.duration = data.duration || (item.startedAt ? Date.now() - item.startedAt : null);
       item.error = data.error || caseSkipReason(item) || 'skipped';
+      item.partial = data.partial;
+      item.blocked = data.blocked;
+      if (data.rowResults) item.rowResults = data.rowResults;
       if (data.steps) item.steps = data.steps;
       if (data.summary) item.summary = data.summary;
     }
@@ -3082,6 +3162,7 @@ document.addEventListener('change', (e) => {
 });
 
 // ---- Bind static buttons ----
+byId('cosmosStart').onclick = startCosmosPreview;
 document.getElementById('settingsBtn').onclick = openSettingsModal;
 document.getElementById('saveSettingsBtn').onclick = saveSettings;
 document.getElementById('addChecklistBtn').onclick = () => openChecklistEditor(null);

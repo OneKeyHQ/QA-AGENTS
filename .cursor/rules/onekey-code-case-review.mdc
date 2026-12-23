@@ -9,6 +9,8 @@ alwaysApply: false
 
 ## 简单口令
 
+新增、修改与复核用例或脚本先查 `node scripts/lookup-rules.mjs --practice --module <模块>`，按 `docs/qa/rules/testing-practices.md` 选择检查与恢复路径。
+
 用户直接输入 **`审查 perps`** 即触发本 skill，不需要写 `$`、`/` 或长名称。也支持 `审查 <模块>`；模块名不区分大小写。Perps 未另指定范围时默认 Desktop 全部适用用例与远端最新 x，先交付 bug、实现差异和用例维护提案，用户确认后才维护用例。显式的平台、分支和文件范围优先。
 
 询问“怎么触发”、引用口令作为例子或要求修改入口，不算执行审查的指令。不要因说明文字中出现另一口令而串联流程。

@@ -56,6 +56,8 @@ function loadMemoFixtures() {
  * @param {string} opts.prefix - Test ID prefix, e.g. 'COSMOS' | 'WEB-COSMOS' | 'EXT-COSMOS'
  * @param {string} [opts.namePrefix] - Display name prefix, e.g. '' | 'Web-' | 'Ext-'
  * @param {string} opts.password - Wallet password.
+ * @param {Function} [opts.preparePreviewCheck] Desktop guard for fixed AKT and Max CRO/JUNO.
+ * @param {Function} [opts.selectVerifiedRecipient] Exact account match for the guarded flows.
  * @param {(page: import('playwright-core').Page) => Promise<void>} opts.goToWallet
  *   Navigate to wallet home page.
  * @param {(page: import('playwright-core').Page) => Promise<string|void>} [opts.ensureSoftwareWallet]
@@ -77,6 +79,8 @@ export function createCosmosTransferTests({
   openTransfer,
   screenshotDir,
   accountStrategies,
+  preparePreviewCheck,
+  selectVerifiedRecipient,
 }) {
   if (!goToWallet) throw new Error('createCosmosTransferTests: goToWallet is required');
   if (!password) throw new Error('createCosmosTransferTests: password is required');
@@ -167,8 +171,47 @@ export function createCosmosTransferTests({
     );
   }
 
+  async function checkLegacyPreview(page, t, { network, token, amount, memo }) {
+    for (let i = 0; i < 15; i++) {
+      await sleep(1000);
+      const state = await page.evaluate(() => {
+        const text = document.body?.textContent || '';
+        if (text.includes('不足以支付网络费用') || text.includes('不足以支付網絡費用') || text.includes('不足以支付')) {
+          return 'gas_insufficient';
+        }
+        const hasFee = text.includes('预估网络费用') || text.includes('預估網絡費用') || text.includes('网络费用') || text.includes('網絡費用');
+        const btns = document.querySelectorAll('[data-testid="page-footer-confirm"]');
+        const confirmBtn = Array.from(btns).find(b => ['确认', '確認', 'Confirm'].includes(b.textContent?.trim()));
+        const btnReady = confirmBtn && !confirmBtn.disabled && confirmBtn.getBoundingClientRect().width > 0;
+        if (hasFee && btnReady) return 'ready';
+        if (hasFee && !btnReady) return 'fee_loaded_btn_disabled';
+        return 'loading';
+      });
+      if (state === 'ready') {
+        t.add('点击预览', 'passed', `preview loaded (${i + 1}s)`);
+        break;
+      }
+      if (state === 'gas_insufficient') throw new Error('GAS_INSUFFICIENT');
+      if (state === 'fee_loaded_btn_disabled' && i > 5) throw new Error('GAS_INSUFFICIENT');
+      if (i === 14) t.add('点击预览', 'passed', 'preview opened (fee may still be loading)');
+    }
+
+    const previewText = await page.evaluate(() => {
+      const modal = document.querySelector('[data-testid="APP-Modal-Screen"]');
+      return (modal || document.body).textContent?.substring(0, 3000) || '';
+    });
+    const checks = [];
+    if (previewText.includes(network) || previewText.includes(token)) checks.push('network/token');
+    if (amount !== 'Max' && previewText.includes(amount)) checks.push('amount');
+    if (memo && previewText.includes(memo.substring(0, 20))) checks.push('memo');
+    if (previewText.includes('费用') || previewText.includes('費用') || previewText.includes('Fee') || previewText.includes('网络费用') || previewText.includes('網絡費用')) checks.push('fee');
+    t.add('验证预览页内容', 'passed', `matched: ${checks.join(', ')}`);
+  }
+
   async function attemptTransferWithStrategy(page, transfer, strategy, t) {
     const { id, network, token, amount, memo, verifyFiat } = transfer;
+    const guarded = preparePreviewCheck && ['COSMOS-001', 'COSMOS-003', 'COSMOS-005'].includes(id);
+    let previewRequested = false;
     let selectedRecipientInfo = null;
 
     try {
@@ -186,7 +229,9 @@ export function createCosmosTransferTests({
       }
       t.add(`发送 ${token} (${strategy.sender})`, 'passed', `token=${token}`);
 
-      selectedRecipientInfo = await selectRecipientFromContacts(page, strategy.recipient);
+      selectedRecipientInfo = guarded
+        ? await selectVerifiedRecipient(page, strategy)
+        : await selectRecipientFromContacts(page, strategy.recipient);
       t.add(`选择收款人 ${strategy.recipient}`, 'passed', strategy.recipient);
 
       if (memo) {
@@ -194,10 +239,18 @@ export function createCosmosTransferTests({
         t.add('输入备注', 'passed', `${Buffer.byteLength(memo, 'utf8')} bytes`);
       }
 
-      await clickFooterConfirm(page);
+      if (guarded) {
+        await page.locator('[data-testid="page-footer-confirm"]:visible')
+          .filter({ hasText: /^(下一步|Next)$/i }).click({ timeout: 5000 });
+      } else {
+        await clickFooterConfirm(page);
+      }
       await sleep(2000);
       t.add('点击下一步', 'passed', 'entered amount page');
 
+      const checkPreview = guarded ? await preparePreviewCheck(
+        page, transfer, selectedRecipientInfo?.address, selectedRecipientInfo?.senderAddress,
+      ) : null;
       await enterAmount(page, amount);
       await sleep(1000);
       t.add(`输入金额 ${amount}`, 'passed', `amount=${amount}`);
@@ -211,68 +264,55 @@ export function createCosmosTransferTests({
         return { status: 'insufficient', reason: `${amount} 超过可用余额` };
       }
 
-      await clickFooterConfirm(page);
-      for (let i = 0; i < 15; i++) {
-        await sleep(1000);
-        const state = await page.evaluate(() => {
-          const text = document.body?.textContent || '';
-          if (text.includes('不足以支付网络费用') || text.includes('不足以支付網絡費用') || text.includes('不足以支付')) {
-            return 'gas_insufficient';
+      if (guarded) {
+        previewRequested = true;
+        // Never retry a click after transitioning to a different transaction screen.
+        await page.locator('[data-testid="page-footer-confirm"]:visible')
+          .filter({ hasText: /^(预览|預覽|Preview)$/i }).click({ timeout: 5000 });
+        t.add('点击预览', 'passed', '已请求预览');
+        try {
+          t.add('验证预览页内容', 'passed', await checkPreview());
+        } catch (error) {
+          if (error.blocked) throw error;
+          await safeStep(null, t, '验证预览页内容', async () => { throw error; });
+          return { status: 'fatal' };
+        }
+        // The existing, separately authorized positive flow gets one attempt only.
+        // The opt-in preview module never calls this routine.
+        const submit = page.locator('[data-testid="APP-Modal-Screen"]:visible')
+          .locator('[data-testid="send-confirm-button"]:visible,[data-testid="page-footer-confirm"]:visible')
+          .filter({ hasText: /^(确认|確認|Confirm)$/i });
+        await submit.click({timeout: 3000});
+      } else {
+        await clickFooterConfirm(page);
+        await checkLegacyPreview(page, t, transfer);
+        await sleep(3000);
+        const countBefore = await page.locator('[data-testid="page-footer-confirm"]').count();
+        let clicked = false;
+        for (let attempt = 0; attempt < 5 && !clicked; attempt++) {
+          if (attempt === 0 || attempt === 1) {
+            await page.locator('[data-testid="page-footer-confirm"]').last().click({ force: true, timeout: 3000 }).catch(() => {});
+          } else if (attempt === 2) {
+            const box = await page.locator('[data-testid="page-footer-confirm"]').last().boundingBox().catch(() => null);
+            if (box) await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+          } else {
+            await page.evaluate(() => {
+              const btns = document.querySelectorAll('[data-testid="page-footer-confirm"]');
+              if (btns.length > 0) btns[btns.length - 1].focus();
+            });
+            await page.keyboard.press('Enter');
           }
-          const hasFee = text.includes('预估网络费用') || text.includes('預估網絡費用') || text.includes('网络费用') || text.includes('網絡費用');
-          const btns = document.querySelectorAll('[data-testid="page-footer-confirm"]');
-          const confirmBtn = Array.from(btns).find(b => ['确认', '確認', 'Confirm'].includes(b.textContent?.trim()));
-          const btnReady = confirmBtn && !confirmBtn.disabled && confirmBtn.getBoundingClientRect().width > 0;
-          if (hasFee && btnReady) return 'ready';
-          if (hasFee && !btnReady) return 'fee_loaded_btn_disabled';
-          return 'loading';
-        });
-        if (state === 'ready') {
-          t.add('点击预览', 'passed', `preview loaded (${i + 1}s)`);
-          break;
+
+          await sleep(2000);
+
+          const countAfter = await page.locator('[data-testid="page-footer-confirm"]').count();
+          if (countAfter < countBefore) {
+            clicked = true;
+            console.log(`    确认 clicked (attempt ${attempt + 1})`);
+          }
         }
-        if (state === 'gas_insufficient') throw new Error('GAS_INSUFFICIENT');
-        if (state === 'fee_loaded_btn_disabled' && i > 5) throw new Error('GAS_INSUFFICIENT');
-        if (i === 14) t.add('点击预览', 'passed', 'preview opened (fee may still be loading)');
+        if (!clicked) throw new Error('确认按钮点击失败 (5次尝试)');
       }
-
-      const previewText = await page.evaluate(() => {
-        const modal = document.querySelector('[data-testid="APP-Modal-Screen"]');
-        return (modal || document.body).textContent?.substring(0, 3000) || '';
-      });
-      const checks = [];
-      if (previewText.includes(network) || previewText.includes(token)) checks.push('network/token');
-      if (amount !== 'Max' && previewText.includes(amount)) checks.push('amount');
-      if (memo && previewText.includes(memo.substring(0, 20))) checks.push('memo');
-      if (previewText.includes('费用') || previewText.includes('費用') || previewText.includes('Fee') || previewText.includes('网络费用') || previewText.includes('網絡費用')) checks.push('fee');
-      t.add('验证预览页内容', 'passed', `matched: ${checks.join(', ')}`);
-
-      await sleep(3000);
-      const countBefore = await page.locator('[data-testid="page-footer-confirm"]').count();
-      let clicked = false;
-      for (let attempt = 0; attempt < 5 && !clicked; attempt++) {
-        if (attempt === 0 || attempt === 1) {
-          await page.locator('[data-testid="page-footer-confirm"]').last().click({ force: true, timeout: 3000 }).catch(() => {});
-        } else if (attempt === 2) {
-          const box = await page.locator('[data-testid="page-footer-confirm"]').last().boundingBox().catch(() => null);
-          if (box) await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-        } else {
-          await page.evaluate(() => {
-            const btns = document.querySelectorAll('[data-testid="page-footer-confirm"]');
-            if (btns.length > 0) btns[btns.length - 1].focus();
-          });
-          await page.keyboard.press('Enter');
-        }
-
-        await sleep(2000);
-
-        const countAfter = await page.locator('[data-testid="page-footer-confirm"]').count();
-        if (countAfter < countBefore) {
-          clicked = true;
-          console.log(`    确认 clicked (attempt ${attempt + 1})`);
-        }
-      }
-      if (!clicked) throw new Error('确认按钮点击失败 (5次尝试)');
 
       await sleep(2000);
       const pwdResult = await handlePasswordPromptIfPresent(page);
@@ -373,7 +413,8 @@ export function createCosmosTransferTests({
       t.add('查看历史记录', 'passed', `verified: ${fields.join(', ')}`);
       return { status: 'passed' };
     } catch (error) {
-      if (isRecoverableBalanceError(error)) {
+      if (error.blocked) return {status:'blocked', reason:error.message};
+      if (!previewRequested && isRecoverableBalanceError(error)) {
         return { status: 'insufficient', reason: error.message || String(error) };
       }
       throw error;
@@ -402,6 +443,7 @@ export function createCosmosTransferTests({
       return network;
     });
 
+    if (preparePreviewCheck && t.errors.length) return t.result();
     let lastInsufficient = null;
     for (const strategy of DEFAULT_STRATEGIES) {
       const result = await attemptTransferWithStrategy(page, transfer, strategy, t).catch((error) => {
@@ -409,6 +451,10 @@ export function createCosmosTransferTests({
         return { status: 'fatal' };
       });
       if (result.status === 'passed') return t.result();
+      if (result.status === 'blocked') {
+        t.skip('预览受阻',result.reason);
+        return {...t.result(), blocked:true, reason:result.reason};
+      }
       if (result.status === 'fatal') return t.result();
       if (result.status === 'insufficient') {
         lastInsufficient = result.reason;

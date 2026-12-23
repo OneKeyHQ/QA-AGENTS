@@ -7,7 +7,7 @@ import { AndroidBatch, androidCases, plan } from './android.js';
 import { AndroidReports } from './android-reports.js';
 import { startAndroidSandbox } from './android-sandbox.js';
 import { checkMobileRun } from './mobile-scope.js';
-import { startRun, startApiRun, getApiEvidence, stopRun, resumeRun, restartRun, resetRun, getState, isRunActive, onEvent, isReadOnlySelection, type RunEvent } from './test-executor.js';
+import { startRun, startApiRun, getApiEvidence, stopRun, resumeRun, restartRun, resetRun, getState, isRunActive, onEvent, isReadOnlySelection, selectsCosmosPreview, type RunEvent } from './test-executor.js';
 import { createApiPlanner } from './api-plan.js';
 import { apiRevision, apiSource } from './api-source.js';
 import { fileURLToPath } from 'node:url';
@@ -510,6 +510,15 @@ export const server = createServer(async (req, res) => {
         return reply(400,{error:'执行操作与预览不一致'});
       }
       const suppliedPlan=data.mode!==undefined || data.environment!==undefined || data.token!==undefined;
+      if (data.cosmosPreview !== undefined) {
+        if (!confirmable()) return reply(403, {error:'请从本机 Cosmos 预览入口执行'});
+        if (data.cosmosPreview !== true || action !== 'run' || strict || suppliedPlan ||
+            !Array.isArray(data.cases) || !data.cases.length || data.cases.some((id: unknown) => typeof id !== 'string')) {
+          return reply(400, {error:'无效的 Cosmos 预览请求'});
+        }
+        await startRun(data.cases, await getTestRegistry('cosmos-preview'));
+        return reply(200, {ok:true});
+      }
       if (suppliedPlan || strict || (action!=='run' && getState().apiRun)) {
         if (!confirmable()) return reply(403,{error:'请在本机面板预览并确认'});
         const {planner,groups}=await currentPlanner();
@@ -527,6 +536,7 @@ export const server = createServer(async (req, res) => {
         if (!Array.isArray(cases) || !cases.length || cases.some(id=>typeof id!=='string')) {
           return reply(400,{error:'缺少有效用例'});
         }
+        if (selectsCosmosPreview(cases)) return reply(409, {error:'请单独选择 Cosmos 预览'});
         if (!registryCache) registryCache=await getTestRegistry();
         if (android.state().running) return reply(409,{error:'Android 多设备批次运行中，请等待结束'});
         const ids=new Set(cases);

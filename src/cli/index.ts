@@ -118,7 +118,7 @@ program
     const board = new TaskBoard();
     const task = board.createTask({
       title: `Design test cases for: ${scenarios[0].feature}`,
-      description: `Use parseBDDFile(scenarioPath)[index] to read each expanded BDD scenario for ${options.platform}.`,
+      description: `Read docs/qa/rules/testing-practices.md and the rules for each module in the scenarios. Use parseBDDFile(scenarioPath)[index] to read each expanded BDD scenario for ${options.platform}.`,
       type: 'design',
       priority: 'high',
       input: {

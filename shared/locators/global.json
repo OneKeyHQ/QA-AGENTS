@@ -1929,6 +1929,51 @@
       "last_verified": "2026-12-02",
       "verification_status": "source-verified-ui-pending",
       "source": "app-monorepo@879b8037"
+    },
+    "global.desktop-profile-menu-button": {
+      "primary": "[data-testid=\"desktop-profile-menu-button\"]",
+      "source_testid": "desktop-profile-menu-button",
+      "source": "qa-agents",
+      "page": "global-sidebar",
+      "platform": [
+        "desktop"
+      ],
+      "feature": [
+        "mnemonic-check",
+        "settings"
+      ],
+      "last_verified": "2026-12-22",
+      "notes": "桌面端个人菜单入口，由 mnemonic-check 桌面流程直接使用。"
+    },
+    "global.desktop-profile-menu-settings": {
+      "primary": "[data-testid=\"desktop-profile-menu-settings\"]",
+      "source_testid": "desktop-profile-menu-settings",
+      "source": "qa-agents",
+      "page": "global-sidebar",
+      "platform": [
+        "desktop"
+      ],
+      "feature": [
+        "mnemonic-check",
+        "settings"
+      ],
+      "last_verified": "2026-12-22",
+      "notes": "桌面端个人菜单设置入口，由 mnemonic-check 桌面流程直接使用。"
+    },
+    "global.process-dialog-confirm-button": {
+      "primary": "[data-testid=\"process-dialog-confirm-button\"]",
+      "source_testid": "process-dialog-confirm-button",
+      "source": "qa-agents",
+      "page": "global-dialog",
+      "platform": [
+        "desktop"
+      ],
+      "feature": [
+        "mnemonic-check",
+        "dialog"
+      ],
+      "last_verified": "2026-12-22",
+      "notes": "批量创建流程完成确认按钮，由 mnemonic-check 桌面流程直接使用。"
     }
   }
 }
