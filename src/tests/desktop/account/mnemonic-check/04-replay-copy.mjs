@@ -3,7 +3,8 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import {
   ACCOUNTS, clickVisible, connectPage, copyWithSentinel, escapeToHome, evaluateCopiedValue,
-  focusWallet, ignoreWordLengthToast, isVisible, selectHomeNetwork, selectedCases, waitUntil,
+  focusWallet, ignoreWordLengthToast, isVisible, selectHomeNetwork, selectedCases,
+  waitForVisible, waitUntil,
 } from './common.mjs';
 import { loadRows, matchPathOption } from './rows.mjs';
 
@@ -16,11 +17,10 @@ async function openDerivation(page) {
   if (await page.getByText('账户派生路径', { exact: true }).locator('visible=true').count()) return;
   await escapeToHome(page);
   await clickVisible(page, 'desktop-profile-menu-button');
-  await page.waitForTimeout(300);
+  await waitForVisible(page, 'desktop-profile-menu-settings');
   await clickVisible(page, 'desktop-profile-menu-settings');
-  await page.waitForTimeout(550);
   await page.locator('[data-testid^="select-item-"]').filter({ hasText: '账户派生路径' }).locator('visible=true').last().click();
-  await page.waitForTimeout(450);
+  await waitUntil(page, () => page.getByText('账户派生路径', { exact: true }).locator('visible=true').count(), 3000);
 }
 
 async function derivationPathOptions(page) {
@@ -37,12 +37,11 @@ async function chooseCasePath(page, row) {
   if (!row.chain.derivation) throw new Error(`${row.network} ${row.path} has no derivation row`);
   await openDerivation(page);
   await clickVisible(page, row.chain.derivation);
-  await page.waitForTimeout(400);
   const options = await waitUntil(page, () => derivationPathOptions(page)) || [];
   const option = matchPathOption(row.path, options);
   if (!option) throw new Error(`${row.network} path ${row.path} not found: ${options.map((item) => item.text).join(' / ')}`);
   await page.locator(`[data-testid="${option.id}"]`).locator('visible=true').last().click({ force: true });
-  await page.waitForTimeout(500);
+  await waitUntil(page, async () => !(await page.locator('[data-testid="APP-Modal-Screen"]').locator('visible=true').count().catch(() => 0)), 1500).catch(() => {});
   await escapeToHome(page);
   console.log('path', row.network, row.path);
 }
@@ -123,7 +122,7 @@ async function revealAccount(page, account) {
     }, account);
     if (visible) return true;
     await page.mouse.wheel(0, 500);
-    await page.waitForTimeout(200);
+    await page.waitForTimeout(75);
   }
   return false;
 }
@@ -137,10 +136,18 @@ async function copyAccounts(page, row) {
   };
   const copied = [];
   for (const account of ACCOUNTS) {
-    if (!await isVisible(page, `account-item-edit-button-${account}`)) {
+    const accountRowOpen = () => page.locator('[data-testid^="account-item-index-"]')
+      .filter({ hasText: account })
+      .locator('visible=true')
+      .count()
+      .then((count) => count > 0)
+      .catch(() => false);
+    if (!await accountRowOpen()) {
       await escapeToHome(page);
       await clickVisible(page, 'account-name');
-      await page.waitForTimeout(500);
+      if (!await waitUntil(page, accountRowOpen, 5000)) {
+        throw new Error(`account row not visible ${account}`);
+      }
     }
     if (!await revealAccount(page, account)) {
       copied.push({ account, status: 'missing-row' });
@@ -152,12 +159,13 @@ async function copyAccounts(page, row) {
       return item ? (item.innerText || '').replace(/\s+/g, ' ').trim() : '';
     }, account);
     if (rowText.includes('无地址')) {
-      await page.evaluate((wanted) => {
-        const item = [...document.querySelectorAll('[data-testid^="account-item-index-"]')]
-          .find((el) => (el.innerText || '').includes(wanted) && el.getBoundingClientRect().width > 0);
-        item?.querySelector('[data-testid="account-manager-plus-button-icon-btn"]')?.click();
-      }, account);
-      const deadline = Date.now() + 8000;
+      const plus = page.locator('[data-testid^="account-item-index-"]')
+        .filter({ hasText: account })
+        .locator('visible=true')
+        .first()
+        .locator('[data-testid="account-manager-plus-button-icon-btn"]');
+      await plus.click({ force: true });
+      const deadline = Date.now() + 20000;
       let ready = false;
       while (Date.now() < deadline) {
         if (await ignoreWordLengthToast(page)) continue;
@@ -170,7 +178,7 @@ async function copyAccounts(page, row) {
           return !(item.innerText || '').includes('无地址') || !plus;
         }, account);
         if (ready) break;
-        await page.waitForTimeout(400);
+        await page.waitForTimeout(75);
       }
       if (!ready) {
         copied.push({ account, status: '无地址' });
@@ -183,15 +191,23 @@ async function copyAccounts(page, row) {
       } catch (error) {
         await escapeToHome(page);
         await clickVisible(page, 'account-name');
-        await page.waitForTimeout(500);
+        await waitForVisible(page, `account-item-edit-button-${account}`, 5000);
         if (!await revealAccount(page, account)) throw error;
         await openAccountMenu(page, account, 'full');
       }
-      await page.waitForTimeout(350);
+      await waitUntil(
+        page,
+        async () => await page.locator('[data-testid="TMPopover-ScrollView"]').locator('visible=true').count().catch(() => 0) > 0,
+        2500,
+      );
       let result = await clickCopyItem(page);
       if (result !== 'clicked') {
         await openAccountMenu(page, account, 'click');
-        await page.waitForTimeout(350);
+        await waitUntil(
+          page,
+          async () => await page.locator('[data-testid="TMPopover-ScrollView"]').locator('visible=true').count().catch(() => 0) > 0,
+          1500,
+        );
         result = await clickCopyItem(page);
       }
       return result === 'clicked';
@@ -201,7 +217,11 @@ async function copyAccounts(page, row) {
     copied.push({ account, status });
     if (await page.locator('[data-testid="TMPopover-ScrollView"]').locator('visible=true').count()) {
       await page.keyboard.press('Escape');
-      await page.waitForTimeout(200);
+      await waitUntil(
+        page,
+        async () => await page.locator('[data-testid="TMPopover-ScrollView"]').locator('visible=true').count().catch(() => 0) === 0,
+        1500,
+      ).catch(() => {});
     }
   }
   await escapeToHome(page);

@@ -9,6 +9,7 @@ import { loadSamples } from './rows.mjs';
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../../../');
 
 const { chromium } = pkg;
+const DEFAULT_POLL_MS = 75;
 
 // label 是助记词位数，也是侧栏上必须精确点击的钱包名称。
 export const CASES = loadSamples().map((sample) => ({
@@ -109,40 +110,85 @@ export const NETWORKS = [
   { key: 'Monero', query: 'Monero', chain: 'xmr--0', row: 'select-item-account-derivation-network-xmr--0' },
 ];
 
-export async function typeIntoVisible(page, locator, secret) {
+export async function fillVerifiedInput(page, locator, value, options = {}) {
+  const expected = String(value);
+  const {
+    delay = 10,
+    label = 'input',
+    preferTyping = false,
+    timeout = 5000,
+    retry = true,
+  } = options;
+  await locator.waitFor({ state: 'visible', timeout }).catch(() => {});
   const box = await locator.boundingBox();
-  if (!box) throw new Error('input box missing');
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-  await locator.pressSequentially(secret, { delay: 40 });
-  let typed = await locator.inputValue().catch(() => '');
-  if (typed.length !== secret.length) {
-    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-    await locator.pressSequentially(secret, { delay: 40 });
-    typed = await locator.inputValue().catch(() => '');
+  if (!box) throw new Error(`${label} box missing`);
+  const click = () => page.mouse.click(
+    box.x + Math.min(24, box.width / 2),
+    box.y + box.height / 2,
+  );
+  const clear = async () => {
+    await locator.evaluate((node) => {
+      node.focus();
+      node.select();
+    });
+    await page.keyboard.press('Backspace');
+  };
+  const read = () => locator.inputValue().catch(() => '');
+  const matchesExpected = (actual) => actual === expected || (
+    expected.length > 0
+    && actual.length === expected.length
+    && /^[•*]+$/.test(actual)
+  );
+
+  await click();
+  await clear();
+  if (!preferTyping) {
+    await locator.fill(expected).catch(() => {});
+    let typed = await read();
+    if (matchesExpected(typed)) return true;
   }
-  if (typed.length !== secret.length) throw new Error('password not entered');
+
+  for (let attempt = 0; attempt < (retry ? 2 : 1); attempt += 1) {
+    await click();
+    await clear();
+    await locator.pressSequentially(expected, { delay: attempt === 0 ? delay : Math.max(20, delay * 2) });
+    const typed = await read();
+    if (matchesExpected(typed)) return true;
+  }
+  const finalValue = await read();
+  throw new Error(`${label} value mismatch: length ${finalValue.length}, expected ${expected.length}`);
+}
+
+export async function typeIntoVisible(page, locator, secret) {
+  return fillVerifiedInput(page, locator, secret, { label: 'password' });
+}
+
+export async function findVisiblePasswordInput(page) {
+  const loc = page.locator('[data-testid="password-input"]');
+  const count = await loc.count();
+  for (let i = 0; i < count; i += 1) {
+    if (await loc.nth(i).isVisible().catch(() => false)) return loc.nth(i);
+  }
+  const fallback = page.locator('input[placeholder="输入密码"], input[type="password"]').locator('visible=true').first();
+  return await fallback.isVisible().catch(() => false) ? fallback : null;
+}
+
+export async function isPasswordPromptVisible(page) {
+  return Boolean(await findVisiblePasswordInput(page));
 }
 
 export async function submitAppPassword(page) {
-  const loc = page.locator('[data-testid="password-input"]');
-  let password = null;
-  const count = await loc.count();
-  for (let i = 0; i < count; i += 1) {
-    if (await loc.nth(i).isVisible().catch(() => false)) {
-      password = loc.nth(i);
-      break;
-    }
-  }
-  if (!password) {
-    const fallback = page.locator('input[placeholder="输入密码"], input[type="password"]').locator('visible=true').first();
-    if (await fallback.isVisible().catch(() => false)) password = fallback;
-  }
+  const password = await findVisiblePasswordInput(page);
   if (!password) return false;
   await typeIntoVisible(page, password, walletPassword());
   if (await isVisible(page, 'verifying-password')) await clickVisible(page, 'verifying-password');
   else await page.keyboard.press('Enter');
-  await page.waitForTimeout(700);
-  if (await isVisible(page, 'password-input')) throw new Error('password dialog still open');
+  const closed = await waitUntil(
+    page,
+    async () => !(await isPasswordPromptVisible(page)),
+    4000,
+  );
+  if (!closed) throw new Error('password dialog still open');
   console.log('password submitted');
   return true;
 }
@@ -174,15 +220,11 @@ export async function selectHomeNetwork(page, spec) {
   const single = page.locator('[data-testid="account-network-trigger-button"]').locator('visible=true').first();
   if (await single.isVisible().catch(() => false)) await single.click({ force: true });
   else await clickVisible(page, 'all-networks-manager-trigger');
-  await page.waitForTimeout(400);
+  await waitForVisible(page, 'chain-selector-unified-single-network-tab');
   await clickVisible(page, 'chain-selector-unified-single-network-tab');
-  await page.waitForTimeout(250);
-  const input = page.locator('[data-testid="nav-header-search-chain-selector-search-bar"]').locator('visible=true').first();
+  const input = await waitForVisible(page, 'nav-header-search-chain-selector-search-bar');
   for (const query of spec.query) {
-    await input.click();
-    await input.evaluate((el) => el.select());
-    await page.keyboard.press('Backspace');
-    await input.pressSequentially(query, { delay: 25 });
+    await fillVerifiedInput(page, input, query, { label: 'network search' });
     for (let i = 0; i < 8; i += 1) {
       const clicked = await page.evaluate((chain) => {
         const hit = [...document.querySelectorAll(`[data-testid="${chain}"]`)]
@@ -200,11 +242,22 @@ export async function selectHomeNetwork(page, spec) {
         return true;
       }, spec.chain);
       if (clicked) {
-        await page.waitForTimeout(600);
+        await waitUntil(
+          page,
+          async () => spec.query.some((queryText) => (
+            page.locator('[data-testid="account-network-trigger-button-text"]')
+              .locator('visible=true')
+              .first()
+              .innerText()
+              .then((text) => text.replace(/\s+/g, ' ').trim() === queryText)
+              .catch(() => false)
+          )),
+          3000,
+        );
         console.log('network', spec.network);
         return spec.network;
       }
-      await page.waitForTimeout(250);
+      await page.waitForTimeout(100);
     }
   }
   throw new Error(`network ${spec.network} not in the list`);
@@ -232,14 +285,46 @@ export async function isVisible(page, testid) {
   return false;
 }
 
-export async function waitUntil(page, probe, timeout = 5000) {
+export async function waitUntil(page, probe, timeout = 5000, interval = DEFAULT_POLL_MS) {
   const deadline = Date.now() + timeout;
   let value = await probe();
   while (!value && Date.now() < deadline) {
-    await page.waitForTimeout(Math.min(200, Math.max(0, deadline - Date.now())));
+    await page.waitForTimeout(Math.min(interval, Math.max(0, deadline - Date.now())));
     value = await probe();
   }
   return value;
+}
+
+export async function waitForVisible(page, target, timeout = 5000, interval = DEFAULT_POLL_MS) {
+  const locator = typeof target === 'string'
+    ? page.locator(`[data-testid="${target}"]`).locator('visible=true').first()
+    : target;
+  const visible = await waitUntil(page, () => locator.isVisible().catch(() => false), timeout, interval);
+  if (!visible) {
+    const name = typeof target === 'string' ? target : 'locator';
+    throw new Error(`not visible ${name}`);
+  }
+  return locator;
+}
+
+export async function waitForGone(page, testid, timeout = 5000, interval = DEFAULT_POLL_MS) {
+  const hidden = await waitUntil(page, async () => !(await isVisible(page, testid)), timeout, interval);
+  if (!hidden) throw new Error(`still visible ${testid}`);
+  return true;
+}
+
+export async function waitForCount(page, testid, expected, timeout = 5000, interval = DEFAULT_POLL_MS) {
+  const matches = (count) => (
+    typeof expected === 'function' ? expected(count) : count === expected
+  );
+  const matched = await waitUntil(
+    page,
+    async () => matches(await page.locator(`[data-testid="${testid}"]`).count()),
+    timeout,
+    interval,
+  );
+  if (!matched) throw new Error(`count mismatch ${testid}`);
+  return true;
 }
 
 export async function clickVisible(page, testid, timeout = 8000) {
@@ -263,7 +348,7 @@ export async function clickVisible(page, testid, timeout = 8000) {
         return;
       }
     }
-    await page.waitForTimeout(200);
+    await page.waitForTimeout(DEFAULT_POLL_MS);
   }
   throw new Error(`not visible ${testid}`);
 }
@@ -274,13 +359,28 @@ export async function modalOpen(page) {
 
 export async function escapeToHome(page) {
   for (let i = 0; i < 6; i += 1) {
+    if (await isVisible(page, 'dialog-cancel-btn')) {
+      const cancel = page.locator('[data-testid="dialog-cancel-btn"]').locator('visible=true').last();
+      await cancel.click({ timeout: 3000 });
+      await waitForGone(page, 'dialog-cancel-btn', 2000);
+      continue;
+    }
     const modal = await modalOpen(page);
     const overlay = await page.locator('[data-onekey-overlay-layer="modal"]').locator('visible=true').count().catch(() => 0);
     const accountsOpen = await page.getByText('添加账户', { exact: true }).locator('visible=true').count().catch(() => 0);
     const batch = await isVisible(page, 'batch-create-account-preview-page-number');
     if (!modal && !overlay && !accountsOpen && !batch) return;
     await page.keyboard.press('Escape');
-    await page.waitForTimeout(350);
+    await waitUntil(
+      page,
+      async () => {
+        if (await modalOpen(page)) return false;
+        if (await page.locator('[data-onekey-overlay-layer="modal"]').locator('visible=true').count().catch(() => 0)) return false;
+        if (await page.getByText('添加账户', { exact: true }).locator('visible=true').count().catch(() => 0)) return false;
+        return !(await isVisible(page, 'batch-create-account-preview-page-number'));
+      },
+      500,
+    );
   }
 }
 
@@ -326,7 +426,7 @@ async function pressPoint(page, x, y) {
   }, { x, y });
 }
 
-async function clickAccountLeft(page, label) {
+async function clickAccountLeft(page, label, expectedAccount) {
   const clicked = await page.evaluate((wanted) => {
     const item = [...document.querySelectorAll('[data-testid^="account-item-index-"]')]
       .find((el) => (el.innerText || '').includes(wanted) && el.getBoundingClientRect().width > 0);
@@ -344,16 +444,35 @@ async function clickAccountLeft(page, label) {
     node.click();
     return true;
   }, label);
-  await page.waitForTimeout(700);
+  if (clicked && expectedAccount) {
+    await waitUntil(page, async () => {
+      const header = await page.locator('[data-testid="account-name"]')
+        .locator('visible=true')
+        .first()
+        .innerText()
+        .catch(() => '');
+      return header.includes(expectedAccount);
+    }, 3000);
+  } else if (clicked) {
+    await page.waitForTimeout(DEFAULT_POLL_MS);
+  }
   return clicked;
 }
 
-export async function focusWallet(page, label) {
+export async function focusWallet(page, label, options = {}) {
   await escapeToHome(page);
   if (await isEmptyWallet(page)) throw new Error('没有钱包，无法核对');
+  const accountListOpen = () => page.locator('[data-testid^="account-item-index-"]')
+    .locator('visible=true')
+    .count()
+    .then((count) => count > 0)
+    .catch(() => false);
   const trigger = await isVisible(page, 'account-name') ? 'account-name' : 'AccountSelectorTriggerBase';
   await clickVisible(page, trigger);
-  await page.waitForTimeout(600);
+  await waitUntil(page, async () => (
+    await walletTitle(page, label)
+    || await page.locator('[data-testid^="wallet-hd-"]').locator('visible=true').count().catch(() => 0) > 0
+  ), 3000);
   if (!(await walletTitle(page, label))) {
     const switched = await page.evaluate((name) => {
       const hit = [...document.querySelectorAll('[data-testid^="wallet-hd-"]')].find((el) => {
@@ -373,17 +492,33 @@ export async function focusWallet(page, label) {
       return true;
     }, label);
     if (!switched) throw new Error(`wallet ${label} not in the rail`);
-    await page.waitForTimeout(700);
-    if (!(await walletTitle(page, label))) throw new Error(`right pane title is not ${label}`);
+    const titled = await waitUntil(page, () => walletTitle(page, label), 3000);
+    if (!titled) throw new Error(`right pane title is not ${label}`);
   }
-  if (!(await clickAccountLeft(page, 'Account #1'))) throw new Error(`Account #1 missing on wallet ${label}`);
+  if (!(await clickAccountLeft(page, 'Account #1', 'Account #1'))) throw new Error(`Account #1 missing on wallet ${label}`);
   const header = await page.locator('[data-testid="account-name"]').locator('visible=true').first().innerText();
   if (!header.includes('Account #1')) throw new Error(`header stayed ${header.replace(/\s+/g, ' ').trim()}`);
-  await clickVisible(page, 'account-name');
-  await page.waitForTimeout(400);
+  if (options.leaveListOpen) {
+    await escapeToHome(page);
+    await clickVisible(page, 'account-name');
+    if (!await waitUntil(page, accountListOpen, 3000)) {
+      throw new Error(`account list not visible on wallet ${label}`);
+    }
+  } else if (!(await accountListOpen())) {
+    await clickVisible(page, 'account-name');
+    if (!await waitUntil(page, accountListOpen, 3000)) {
+      throw new Error(`account list not visible on wallet ${label}`);
+    }
+  }
   if (!(await walletTitle(page, label))) throw new Error(`wallet snapped away from ${label}`);
-  await page.keyboard.press('Escape');
-  await page.waitForTimeout(300);
+  if (!options.leaveListOpen) {
+    await page.keyboard.press('Escape');
+    await waitUntil(
+      page,
+      async () => !(await accountListOpen()),
+      2000,
+    );
+  }
   console.log('wallet', label, 'selected Account #1');
 }
 
@@ -394,7 +529,12 @@ export async function ignoreWordLengthToast(page) {
   if (await skip.count()) await skip.first().click();
   else await page.keyboard.press('Escape');
   console.log('ignored 12/24 toast');
-  await page.waitForTimeout(400);
+  await waitUntil(page, async () => (
+    await page.getByText('只有 12/24 个助记词的钱包才能为此网络创建地址。', { exact: false })
+      .locator('visible=true')
+      .count()
+      .catch(() => 0) === 0
+  ), 1500);
   return true;
 }
 

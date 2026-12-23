@@ -1,6 +1,7 @@
 import {
   ACCOUNTS, clickVisible, connectPage, escapeToHome, focusWallet, ignoreWordLengthToast,
-  isVisible, selectHomeNetwork, selectedCases, submitAppPassword, walletTitle,
+  fillVerifiedInput, isVisible, selectHomeNetwork, selectedCases, submitAppPassword,
+  waitForVisible, waitUntil, walletTitle,
 } from './common.mjs';
 import { CHAINS } from './rows.mjs';
 
@@ -28,7 +29,12 @@ async function listAccounts(page) {
 async function openWalletList(page, label) {
   await escapeToHome(page);
   await clickVisible(page, 'account-name');
-  await page.waitForTimeout(500);
+  await waitUntil(
+    page,
+    async () => await walletTitle(page, label)
+      || await page.locator('[data-testid^="account-item-index-"]').locator('visible=true').count().catch(() => 0) > 0,
+    4000,
+  );
   if (!(await walletTitle(page, label))) throw new Error(`account list left wallet ${label}`);
 }
 
@@ -36,7 +42,9 @@ async function accountsPresent(page, label) {
   await openWalletList(page, label);
   const names = await listAccounts(page);
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(250);
+  await waitUntil(page, async () => (
+    await page.locator('[data-testid^="account-item-index-"]').locator('visible=true').count().catch(() => 0)
+  ) === 0, 2000);
   return {
     has20: names.some((name) => name.includes('Account #20')),
     has50: names.some((name) => name.includes('Account #50')),
@@ -54,11 +62,9 @@ async function gotoPage(page, pageNo) {
     await trigger.click({ force: true, timeout: 5000 });
     await input.waitFor({ state: 'visible', timeout: 5000 });
   }
-  await input.click({ clickCount: 3 });
-  await page.keyboard.press('Backspace');
-  await input.pressSequentially(String(pageNo), { delay: 40 });
+  await fillVerifiedInput(page, input, String(pageNo), { label: 'batch page number' });
   await clickVisible(page, 'batch-create-account-preview-page-number-confirm-button');
-  await page.waitForTimeout(500);
+  await waitUntil(page, () => page.locator('[data-testid="batch-create-account-preview-page-number-input"]').locator('visible=true').count().then((count) => count === 0), 2500).catch(() => {});
 }
 
 async function checkIndex(page, num) {
@@ -67,16 +73,22 @@ async function checkIndex(page, num) {
   await loc.waitFor({ timeout: 5000 });
   const already = await loc.evaluate((el) => !el.innerHTML.includes('iconInverse'));
   if (!already) await loc.click({ position: { x: 10, y: 20 }, force: true });
-  await page.waitForTimeout(300);
+  if (!already) {
+    await waitUntil(page, () => loc.evaluate((el) => !el.innerHTML.includes('iconInverse')).catch(() => false), 2000);
+  }
   console.log('checked index', num, already ? 'already' : 'now');
 }
 
 async function createMissingAccountsAttempt(page, label, present) {
   await openWalletList(page, label);
   await clickVisible(page, 'account-search-bar-add-button');
-  await page.waitForTimeout(300);
+  await waitForVisible(page, 'batch-create-account-button-trigger');
   await clickVisible(page, 'batch-create-account-button-trigger');
-  await page.waitForTimeout(600);
+  await waitUntil(
+    page,
+    () => page.locator('[data-testid^="batch-create-account-preview"]').locator('visible=true').count().catch(() => 0) > 0,
+    5000,
+  );
   if (!present.has20) {
     await gotoPage(page, 2);
     await checkIndex(page, 20);
@@ -99,19 +111,18 @@ async function createMissingAccountsAttempt(page, label, present) {
       finished = true;
       break;
     }
-    await page.waitForTimeout(400);
+    await page.waitForTimeout(75);
   }
   if (!finished && await isVisible(page, 'account-name')) finished = true;
   if (!finished) throw new Error(`${label} batch confirm did not finish`);
   console.log(label, 'confirmed missing accounts');
-  await page.waitForTimeout(800);
   await escapeToHome(page);
   const deadline = Date.now() + 20000;
   let ready = { has20: false, has50: false };
   while (Date.now() < deadline) {
     ready = await accountsPresent(page, label);
     if (ready.has20 && ready.has50) break;
-    await page.waitForTimeout(800);
+    await page.waitForTimeout(75);
   }
   if (!ready.has20 || !ready.has50) throw new Error(`wallet ${label} still missing account 20 or 50`);
 }
@@ -165,14 +176,45 @@ async function selectAccount(page, label, account) {
     node.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true }));
     node.click();
   }, account);
-  await page.waitForTimeout(700);
-  const header = await page.locator('[data-testid="account-name"]').locator('visible=true').first().innerText();
-  if (!header.includes(account)) throw new Error(`header stayed ${header.replace(/\s+/g, ' ').trim()}`);
+  const selected = await waitUntil(page, async () => {
+    const header = await page.locator('[data-testid="account-name"]')
+      .locator('visible=true')
+      .first()
+      .innerText()
+      .catch(() => '');
+    return header.includes(account) ? header : false;
+  }, 3000);
+  if (!selected) {
+    const header = await page.locator('[data-testid="account-name"]')
+      .locator('visible=true')
+      .first()
+      .innerText()
+      .catch(() => '');
+    throw new Error(`header stayed ${header.replace(/\s+/g, ' ').trim()}`);
+  }
 }
 
 async function clearDoneDialog(page) {
   const done = page.locator('[data-testid="process-dialog-confirm-button"]').locator('visible=true').last();
   if (await done.count()) await done.evaluate((el) => el.click());
+}
+
+async function hasCreateAddressButton(page) {
+  return page.evaluate(() => [...document.querySelectorAll('button, [role="button"], [data-testid="page-footer-confirm"]')]
+    .some((el) => {
+      const r = el.getBoundingClientRect();
+      return /创建地址/.test((el.innerText || '').replace(/\s+/g, ' ').trim())
+        && r.width > 40 && r.height > 20;
+    }));
+}
+
+async function waitForAllNetworksReady(page) {
+  return waitUntil(
+    page,
+    async () => await isVisible(page, 'chain-selector-all-networks-toggle-all-btn')
+      || await hasCreateAddressButton(page),
+    3000,
+  );
 }
 
 async function openAllNetworks(page) {
@@ -191,12 +233,11 @@ async function openAllNetworks(page) {
       node.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true }));
       node.click();
     });
-    await page.waitForTimeout(500);
+    await waitForAllNetworksReady(page);
     return 'opened';
   }
   await clickVisible(page, 'account-network-trigger-button');
-  await page.waitForTimeout(500);
-  const tab = await page.evaluate(() => {
+  const tab = await waitUntil(page, () => page.evaluate(() => {
     const hit = [...document.querySelectorAll('span, div, button')].find((el) => {
       const text = (el.innerText || '').trim();
       const r = el.getBoundingClientRect();
@@ -210,10 +251,10 @@ async function openAllNetworks(page) {
     if (!hit) return null;
     const r = hit.getBoundingClientRect();
     return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
-  });
+  }), 3000);
   if (!tab) throw new Error('所有网络 tab missing');
   await page.mouse.click(tab.x, tab.y);
-  await page.waitForTimeout(600);
+  await waitForAllNetworksReady(page);
   return 'opened';
 }
 
@@ -231,10 +272,18 @@ async function createDefaultAddresses(page, label, account) {
     if (toggleText === '全选') await toggle.click({ force: true });
     else if (toggleText === '取消全选') {
       await toggle.click({ force: true });
-      await page.waitForTimeout(200);
+      await waitUntil(
+        page,
+        async () => (await toggle.innerText().catch(() => '')).trim() === '全选',
+        1500,
+      );
       if (((await toggle.innerText().catch(() => '')) || '').trim() === '全选') await toggle.click({ force: true });
     }
-    await page.waitForTimeout(200);
+    await waitUntil(
+      page,
+      async () => (await toggle.innerText().catch(() => '')).trim() !== '全选',
+      1500,
+    ).catch(() => {});
     clicked = await clickByText(page, /创建地址/);
   }
   if (!clicked) {
@@ -256,7 +305,7 @@ async function createDefaultAddresses(page, label, account) {
       skipped = true;
       break;
     }
-    await page.waitForTimeout(400);
+    await page.waitForTimeout(75);
   }
   console.log(label, account, skipped ? 'clicked create, skipped Monero' : 'clicked create');
 }
@@ -281,7 +330,6 @@ async function clickByText(page, pattern) {
     return true;
   }, pattern.source);
   if (!clicked) return false;
-  await page.waitForTimeout(700);
   return true;
 }
 

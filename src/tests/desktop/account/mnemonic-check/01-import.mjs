@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import {
-  clearClipboard, clickVisible, connectPage, escapeToHome, isVisible, selectedCases,
-  typeIntoVisible, walletPassword,
+  clearClipboard, clickVisible, connectPage, escapeToHome, fillVerifiedInput, isVisible,
+  selectedCases, typeIntoVisible, waitForGone, waitForVisible, waitUntil, walletPassword,
 } from './common.mjs';
 
 function pbcopy(text) {
@@ -20,7 +20,10 @@ async function unlockIfNeeded(page, sleep) {
   await typeIntoVisible(page, input, walletPassword());
   if (await isVisible(page, 'verifying-password')) await clickVisible(page, 'verifying-password');
   else await page.keyboard.press('Enter');
-  await sleep(1200);
+  await waitUntil(page, async () => {
+    const current = await page.locator('body').innerText().catch(() => '');
+    return !current.includes('欢迎回来') && !current.includes('忘记密码');
+  }, 4000);
   console.log('unlocked');
 }
 
@@ -35,10 +38,15 @@ async function ensureLength(page, sleep, n) {
     ? 'onboarding-handle-change-phrase-length-select'
     : 'phrase-length';
   await clickVisible(page, selectId);
-  await sleep(400);
+  await waitForVisible(page, selectId);
+  await waitUntil(
+    page,
+    () => page.getByText(`${n} 个单词`, { exact: false }).locator('visible=true').count(),
+    2000,
+  );
   await page.getByText(`${n} 个单词`, { exact: false }).locator('visible=true').last().click();
   console.log('length', n);
-  await sleep(400);
+  await waitUntil(page, async () => await phraseBoxCount(page) === n, 4000);
 }
 
 async function fillPhrase(page, sleep, phrase) {
@@ -47,7 +55,13 @@ async function fillPhrase(page, sleep, phrase) {
   const clear = page.getByText('清除', { exact: true }).locator('visible=true').first();
   if (await clear.isVisible().catch(() => false)) {
     await clear.click();
-    await sleep(300);
+    await waitUntil(page, async () => {
+      const count = await phraseBoxCount(page);
+      const values = await page.evaluate(() => [...document.querySelectorAll('[data-testid^="phrase-input-index"]')]
+        .filter((el) => el.getBoundingClientRect().width > 0)
+        .map((el) => el.value || ''));
+      return count === words.length && values.every((value) => !value);
+    }, 2000).catch(() => {});
   }
   await pbcopy(phrase);
   const first = page.locator('[data-testid="phrase-input-index0"]').locator('visible=true').first();
@@ -57,13 +71,20 @@ async function fillPhrase(page, sleep, phrase) {
   } finally {
     clearClipboard();
   }
-  await sleep(800);
+  const pasted = await waitUntil(page, () => page.evaluate((expected) => {
+    const inputs = [...document.querySelectorAll('[data-testid^="phrase-input-index"]')].filter((el) => el.getBoundingClientRect().width > 0);
+    return inputs.length === expected.length && inputs.every((el) => Boolean(el.value));
+  }, words), 4000);
+  if (!pasted) throw new Error(`phrase did not populate for ${words.length}`);
   for (let i = 0; i < words.length; i += 1) {
     const el = page.locator(`[data-testid="phrase-input-index${i}"]`).first();
     await el.click();
-    await sleep(40);
-    const value = await el.inputValue();
-    if (value !== words[i]) throw new Error(`phrase mismatch at ${i + 1} for ${words.length}`);
+    const matched = await waitUntil(
+      page,
+      () => el.inputValue().then((value) => value === words[i]).catch(() => false),
+      750,
+    );
+    if (!matched) throw new Error(`phrase mismatch at ${i + 1} for ${words.length}`);
   }
   console.log('phraseMatch', words.length);
 }
@@ -76,7 +97,7 @@ async function passPasswordIfPresent(page, sleep) {
   const confirm = page.locator('[data-testid="confirm-password"]').locator('visible=true').first();
   await typeIntoVisible(page, confirm, password);
   await clickVisible(page, 'set-password');
-  await sleep(800);
+  await waitForGone(page, 'password', 3000).catch(() => {});
   console.log('password set');
 }
 
@@ -84,30 +105,39 @@ async function openImport(page, sleep) {
   if (await isVisible(page, 'phrase-input-index0')) return;
   if (await isVisible(page, 'empty-wallet-create-button')) {
     await clickVisible(page, 'empty-wallet-create-button');
-    await sleep(700);
   }
+  await waitUntil(
+    page,
+    async () => await isVisible(page, 'onboarding-import-wallet-button')
+      || await isVisible(page, 'add-wallet')
+      || await isVisible(page, 'account-name'),
+    5000,
+  );
   if (await isVisible(page, 'onboarding-import-wallet-button') && !(await isVisible(page, 'add-wallet'))) {
     await clickVisible(page, 'onboarding-import-wallet-button');
   } else {
     if (!(await isVisible(page, 'add-wallet'))) {
       const trigger = await isVisible(page, 'account-name') ? 'account-name' : 'AccountSelectorTriggerBase';
       await clickVisible(page, trigger);
-      await sleep(500);
+      await waitForVisible(page, 'add-wallet');
     }
     await clickVisible(page, 'add-wallet');
-    await sleep(500);
+    await waitForVisible(page, 'onboarding-import-wallet-button');
     await clickVisible(page, 'onboarding-import-wallet-button');
   }
-  await sleep(500);
+  await waitForVisible(page, 'onboarding-create-or-import-wallet-option-phraseOrPrivateKey-btn');
   await clickVisible(page, 'onboarding-create-or-import-wallet-option-phraseOrPrivateKey-btn');
-  await sleep(600);
+  await waitUntil(
+    page,
+    async () => await isVisible(page, 'phrase-input-index0') || await isVisible(page, 'password'),
+    5000,
+  );
   await passPasswordIfPresent(page, sleep);
   if (!(await isVisible(page, 'phrase-input-index0'))) throw new Error('phrase page did not open');
 }
 
 async function waitForEnterWallet(page, sleep) {
-  const deadline = Date.now() + 60000;
-  while (Date.now() < deadline) {
+  const state = await waitUntil(page, async () => {
     if (await isVisible(page, 'onboarding-finalize-setup-enter-wallet-btn')) return 'enter';
     if (await isVisible(page, 'onboarding-finalize-setup-retry-btn')) return 'retry';
     if (await isVisible(page, 'onboarding-check-and-update-skip-step-btn')) return 'skip-step';
@@ -115,9 +145,9 @@ async function waitForEnterWallet(page, sleep) {
     if (/已存在|已经导入|重复/.test(text) && !/正在生成/.test(text)) return 'exists';
     if (/无效|不正确|格式错误/.test(text)) return 'invalid';
     if (text.includes('跳过') && /邀请|推荐码/.test(text)) return 'invite';
-    await sleep(500);
-  }
-  return 'timeout';
+    return false;
+  }, 60000);
+  return state || 'timeout';
 }
 
 async function skipInvite(page, sleep) {
@@ -125,20 +155,20 @@ async function skipInvite(page, sleep) {
   if (!(await invite.isVisible().catch(() => false))) return;
   await invite.click();
   console.log('skipped invite');
-  await sleep(500);
+  await waitUntil(page, async () => !(await invite.isVisible().catch(() => false)), 2000).catch(() => {});
 }
 
 async function renameWallet(page, sleep, label) {
   await clickVisible(page, 'account-name');
-  await sleep(500);
+  await waitForVisible(page, 'account-manager-wallet-rename-button');
   await clickVisible(page, 'account-manager-wallet-rename-button');
-  await sleep(400);
-  const input = page.locator('[data-testid="account-manager-wallet-rename-input"]').locator('visible=true').first();
-  await input.click({ clickCount: 3 });
-  await page.keyboard.press('Backspace');
-  await input.pressSequentially(label, { delay: 40 });
+  const input = await waitForVisible(page, 'account-manager-wallet-rename-input');
+  await fillVerifiedInput(page, input, label, { label: 'wallet name' });
   await clickVisible(page, 'account-manager-wallet-rename-confirm');
-  await sleep(600);
+  await waitUntil(page, async () => {
+    const trigger = await page.locator('[data-testid="account-name"]').locator('visible=true').first().innerText().catch(() => '');
+    return trigger.includes(label);
+  }, 3000).catch(() => {});
   await escapeToHome(page);
 }
 
@@ -146,14 +176,13 @@ async function walletNameVisible(page, sleep, label) {
   if (!(await isVisible(page, 'account-name')) && !(await isVisible(page, 'AccountSelectorTriggerBase'))) return false;
   const trigger = await isVisible(page, 'account-name') ? 'account-name' : 'AccountSelectorTriggerBase';
   await clickVisible(page, trigger);
-  await sleep(500);
-  const found = await page.evaluate((name) => [...document.querySelectorAll('div, span')].some((el) => {
+  const found = await waitUntil(page, () => page.evaluate((name) => [...document.querySelectorAll('div, span')].some((el) => {
     const text = (el.innerText || '').trim();
     const r = el.getBoundingClientRect();
     return text === name && r.x < 420 && r.width > 8 && r.width < 160 && r.height > 0 && r.height < 48;
-  }), label);
+  }), label), 2500);
   await page.keyboard.press('Escape');
-  await sleep(300);
+  await waitUntil(page, async () => !(await page.getByText(label, { exact: true }).locator('visible=true').count().catch(() => 0)), 1500).catch(() => {});
   return found;
 }
 
@@ -189,14 +218,19 @@ export async function runImport(page, cases) {
     if (state !== 'enter') {
       results.push({ label: item.label, status: state });
       await page.keyboard.press('Escape');
-      await sleep(400);
+      await waitUntil(page, async () => !(await isVisible(page, 'onboarding-finalize-setup-enter-wallet-btn')), 1500).catch(() => {});
       continue;
     }
     await clickVisible(page, 'onboarding-finalize-setup-enter-wallet-btn');
     const entered = Date.now() + 15000;
     while (Date.now() < entered && await isVisible(page, 'onboarding-finalize-setup-enter-wallet-btn')) {
       await clickVisible(page, 'onboarding-finalize-setup-enter-wallet-btn');
-      await sleep(600);
+      const gone = await waitUntil(
+        page,
+        async () => !(await isVisible(page, 'onboarding-finalize-setup-enter-wallet-btn')),
+        1200,
+      );
+      if (gone) break;
     }
     await skipInvite(page, sleep);
     await renameWallet(page, sleep, item.name);

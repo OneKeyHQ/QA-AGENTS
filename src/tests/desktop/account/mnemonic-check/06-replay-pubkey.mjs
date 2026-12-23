@@ -2,119 +2,30 @@
 // 用法：node 06-replay-pubkey.mjs 12
 import { mkdirSync, writeFileSync } from 'node:fs';
 import {
-  clickVisible, connectPage, copyWithSentinel, escapeToHome, evaluateCopiedValue,
-  focusWallet, isVisible, modalOpen, selectHomeNetwork, selectedCases,
-  shouldSwitchToEthBeforeKeyExport, submitAppPassword, waitUntil,
+  connectPage, evaluateCopiedValue, focusWallet, selectHomeNetwork, selectedCases,
+  shouldSwitchToEthBeforeKeyExport,
 } from './common.mjs';
-import { CHAINS, loadRows, matchPathOption } from './rows.mjs';
+import {
+  chooseExportPath, closeKeyExportLayers, copyPublicKey, openKeyExport, selectExportNetwork,
+} from './key-export.mjs';
+import { CHAINS, loadRows } from './rows.mjs';
 
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const RESULT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../../../../../shared/results/mnemonic-check');
 
-async function closeLayers(page) {
-  for (let i = 0; i < 4; i += 1) {
-    if (await isVisible(page, 'nav-header-close')) {
-      await clickVisible(page, 'nav-header-close');
-      await page.waitForTimeout(300);
-      continue;
-    }
-    if (!(await modalOpen(page))) return;
-    await page.keyboard.press('Escape');
-    await page.waitForTimeout(300);
-  }
-}
-
-async function visibleChainSearch(page) {
-  const search = page.locator('[data-testid="nav-header-search-chain-selector-section-list-search-bar"]');
-  const count = await search.count();
-  for (let i = 0; i < count; i += 1) {
-    if (await search.nth(i).isVisible().catch(() => false)) return search.nth(i);
-  }
-  return null;
-}
-
-async function selectExportNetwork(page, row) {
-  await clickVisible(page, 'network-selector-input-text');
-  const input = await waitUntil(page, () => visibleChainSearch(page));
-  if (!input) throw new Error('chain search box not visible');
-  for (const query of row.chain.query) {
-    await clickVisible(page, 'nav-header-search-chain-selector-section-list-search-bar');
-    await input.evaluate((el) => el.select());
-    await page.keyboard.press('Backspace');
-    await input.pressSequentially(query, { delay: 30 });
-    for (let i = 0; i < 10; i += 1) {
-      const clicked = await page.evaluate((chain) => {
-        const hit = [...document.querySelectorAll(`[data-testid="select-item-select-item-${chain}"]`)]
-          .find((el) => el.getBoundingClientRect().width > 20 && el.getBoundingClientRect().height > 10);
-        if (!hit) return false;
-        hit.scrollIntoView({ block: 'center' });
-        const fire = (type) => hit.dispatchEvent(new PointerEvent(type, {
-          bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', isPrimary: true,
-        }));
-        fire('pointerdown');
-        hit.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
-        fire('pointerup');
-        hit.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true }));
-        hit.click();
-        return true;
-      }, row.chain.chain);
-      if (clicked) {
-        await page.waitForTimeout(500);
-        return;
-      }
-      await page.waitForTimeout(250);
-    }
-  }
-  throw new Error(`export network ${row.network} not in the list`);
-}
-
-async function exportPathOptions(page) {
-  const options = await page.evaluate(() => [...document.querySelectorAll('[data-testid^="select-item-"]')]
-    .filter((el) => el.getBoundingClientRect().width > 40 && el.getBoundingClientRect().height > 10)
-    .map((el) => ({ id: el.getAttribute('data-testid'), text: (el.innerText || '').replace(/\s+/g, ' ').trim() })));
-  return options.length ? options : null;
-}
-
-async function chooseExportPath(page, row) {
-  if (row.path === 'N/A') return;
-  await clickVisible(page, 'select-trigger');
-  await page.waitForTimeout(400);
-  const options = await waitUntil(page, () => exportPathOptions(page)) || [];
-  const option = matchPathOption(row.path, options);
-  if (!option) throw new Error(`${row.network} export path ${row.path} not found: ${options.map((item) => item.text).join(' / ')}`);
-  await page.locator(`[data-testid="${option.id}"]`).locator('visible=true').last().click({ force: true });
-  await page.waitForTimeout(400);
-}
-
 async function exportRow(page, row) {
-  await escapeToHome(page);
-  await clickVisible(page, 'account-name');
-  await page.waitForTimeout(400);
-  await clickVisible(page, 'account-item-edit-button-Account #1');
-  await page.waitForTimeout(350);
-  await clickVisible(page, 'popover-export-public-key-Account #1');
-  await page.waitForTimeout(700);
+  await openKeyExport(page, 'Account #1', 'public');
   await selectExportNetwork(page, row);
   await chooseExportPath(page, row);
   let copy;
   try {
-    copy = await copyWithSentinel(page, async () => {
-      await clickVisible(page, 'account-key-copy-btn');
-      await page.waitForTimeout(400);
-      await waitUntil(page, async () => {
-        if (await isVisible(page, 'password-input')) return true;
-        return page.locator('input[placeholder="输入密码"], input[type="password"]').locator('visible=true').first().isVisible().catch(() => false);
-      });
-      if (!await submitAppPassword(page)) throw new Error(`${row.network} public key copy did not ask for the app password`);
-      return true;
-    }, 4000);
+    copy = await copyPublicKey(page, row);
   } finally {
-    await closeLayers(page).catch(() => {});
+    await closeKeyExportLayers(page).catch(() => {});
   }
   const { status } = evaluateCopiedValue(copy, row.pub);
-  console.log(row.label, row.network, row.path, status);
   return {
     network: row.network,
     path: row.path,
