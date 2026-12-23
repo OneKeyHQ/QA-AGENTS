@@ -1,6 +1,6 @@
 # Hardware - Wallet Transfer 设备互传
 
-> 规则文档：`docs/qa/rules/hardware-rules.md`（§17 Wallet Transfer）
+> 规则文档：`docs/qa/rules/hardware-rules.md`（§21 Wallet Transfer）
 > 需求文档：`docs/qa/requirements/Hardware-WalletTransfer设备互传.md`
 > 测试端：设备端 Pro2 / Neo（导出 + 导入）与 Pro（导出）；App 仅对照账户
 > 变更说明：2026-10-27 首版。前三份设计稿为 Pro2/Neo，第四份为 Pro；同文件覆盖
@@ -19,7 +19,7 @@
 2. 准备助记词 **12 / 18 / 24** 位各一套；源端设备 PIN 已知；Passphrase 开/关、Passphrase PIN 有/无各备一组
 3. 兼容方向：Pro → Pro2、Pro2 → Pro2（Neo 与 Pro2 同交互）；另备一台固件过旧或不支持协议的设备用于不支持场景
 4. 设备语言以设计稿英文文案核对（中文固件对照翻译，语义一致即可）
-5. 互传全程两机背靠背贴合，测试中途分开仅用于失败 / 中断场景
+5. 使用专用测试钱包和可重置的空接收机。除干扰、中断组外，两机全程背靠背贴合。已进入写入阶段先核对接收机结果，禁止直接重复传输。
 
 | 参数 | 取值 |
 | --- | --- |
@@ -80,10 +80,11 @@
 
 | 优先级 | 场景 | 操作步骤 | 预期结果 |
 | --- | --- | --- | --- |
-| P1 | 1. 任一侧未进入对应就绪页（源端未到 Ready to Transfer，或接收端未到 Looking for Device）<br>2. 或贴合无法建立连接 | 触发连接失败 | 1. 显示 `Transfer Failed` 红叉<br>2. 文案 `Make sure both devices are ready for OneKey Transfer, then hold them back to back and try again.`<br>3. `Try Again` 重新进入连接；`Cancel` 回到本端入口（源端 Back Up / 接收端 Restore Wallet） |
-| P1 | 1. 当前为 `Transfer Timeout` | 1. 等待连接超时后查看页面<br>2. 点击 `Try Again`<br>3. 另一次超时后点 `Cancel` | 1. 黄钟图标，标题 `Transfer Timeout`，文案 `Hold both devices back to back and try again.`<br>2. `Try Again` 仍停留在等待连接，不直接回入口<br>3. `Cancel` 回到本端入口 |
-| ❗️❗️P0❗️❗️ | 1. 传输已开始（`Transferring...`）<br>2. 中途分开两台设备 | 观察中断页后分别点 `Try Again` 与 `Close` | 1. 显示 `Transfer Interrupted` 红叉<br>2. 文案 `Keep both devices back to back and restart the transfer.`<br>3. `Try Again` 重新连接；`Close` 回到本端入口 |
-| ❗️❗️P0❗️❗️ | 1. 接收端已开始写入钱包<br>2. 写入失败（非连接类错误） | 查看接收端页面并点击 `Restart` | 1. 仅接收端显示 `Wallet Setup Failed`<br>2. 文案 `An error occurred during wallet setup. Restart to reset this device and try again.`<br>3. **只有** `Restart`，无 Close / Cancel，结束页无额外文案<br>4. `Restart` 重置本机后可重新走恢复流程<br>5. 源端不把本次当作已传出确认 |
+| P1 | Pro2 尚未找到对端，分别测试接收端和源端 | 1. 接收端寻找时先贴普通 NFC 卡，源端就绪时另用开启读卡的手机靠近<br>2. 各自移开干扰物，合法对端先错位，再在超时前贴合 | 1. 受干扰及错位未发现对端时仍等待，不显示失败、已传输或已写入<br>2. 贴合合法对端后仅发起一次传输，完成后两机同账户地址一致 |
+| P1 | 已识别互传对端，建立连接阶段明确失败，尚未开始传输 | 使用可复现建连失败的测试设备，分别检查失败后重试与取消。重试时按本端提示完成校验 | 1. 显示 `Transfer Failed` 红叉<br>2. 文案 `Make sure both devices are ready for OneKey Transfer, then hold them back to back and try again.`<br>3. `Try Again` 重新进入连接；`Cancel` 回到本端入口（源端 Back Up / 接收端 Restore Wallet） |
+| P1 | 一端未就绪，另一端始终未找到目标 | 1. 分别让源端或接收端停在说明页，对端等待至超时<br>2. 点击 `Try Again`，按本端提示完成校验<br>3. 另一次超时后点 `Cancel` | 1. 黄钟图标，标题 `Transfer Timeout`，文案 `Hold both devices back to back and try again.`<br>2. `Try Again` 重新等待连接，不直接回入口<br>3. `Cancel` 回到本端入口 |
+| ❗️❗️P0❗️❗️ | 1. 传输已开始（`Transferring...`）<br>2. 中途分开两台设备 | 1. 分别点 `Try Again` 与 `Close`<br>2. 先确认接收端未写入，再按两端提示重新完成传输准备，贴合后发起新一轮 | 1. 显示 `Transfer Interrupted` 红叉<br>2. 文案 `Keep both devices back to back and restart the transfer.`<br>3. `Try Again` 可重新准备传输，`Close` 回到本端入口<br>4. 新一轮仅完成一次，两端同账户地址相同 |
+| ❗️❗️P0❗️❗️ | 1. 接收端已开始写入钱包<br>2. 写入失败（非连接类错误） | 1. 在可重置的专用接收机上查看失败页并点击 `Restart`<br>2. 确认恢复到未设置钱包状态后重新互传 | 1. 仅接收端显示 `Wallet Setup Failed`<br>2. 文案 `An error occurred during wallet setup. Restart to reset this device and try again.`<br>3. **只有** `Restart`，无 Close / Cancel，结束页无额外文案<br>4. `Restart` 重置本机后可重新走恢复流程<br>5. 源端不把失败轮次当作已传出确认，新一轮完成后两机同账户地址一致 |
 | P1 | 1. 源端点 `Cancel`（说明页 / Ready / Transferring）<br>2. 或接收端在 Looking for Device 点 `Cancel`<br>3. 或两端同时取消 | 分别构造三种取消 | 1. 本端退出当前步骤，回到对应入口或 Ready to Transfer（与 §2 / §3 各页 Cancel 规则一致）<br>2. 对端不误显示 `Wallet Transferred` / `Wallet Is Ready`<br>3. 两端同时取消时两边都未写入新钱包状态 |
 | P1 | 1. 接收端仍停在恢复说明或寻找设备，**尚未确认接收**<br>2. 源端已 Ready to Transfer | 观察源端，不要在源端点完成 | 1. 源端**不进入** `Wallet Transferred`<br>2. 提示去寻找 / 确认另一台设备<br>3. **不**引导源端「重试写入」 |
 

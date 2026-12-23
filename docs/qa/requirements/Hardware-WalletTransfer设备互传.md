@@ -41,11 +41,13 @@ Wallet Transfer（设备互传）通过设备背靠背触碰（近场）把**源
 
 ## 4. 通用失败态（两端按角色展示）
 
+Pro2 在发现目标前忽略普通 NFC 卡、无关读卡器和短暂错位。等待中贴合合法对端仍可建连，持续未发现目标按超时处理。写入阶段先核对接收端结果，明确写入失败才在专用测试机上按下表重置。
+
 | 状态 | 触发 | 标题 / 文案 | 按钮 |
 |------|------|-------------|------|
-| Transfer Failed | 未能建立连接 | Make sure both devices are ready for OneKey Transfer, then hold them back to back and try again. | Cancel 回入口；Try Again 重新连接 |
-| Transfer Timeout | 等待连接超时 | Hold both devices back to back and try again. | Cancel 回入口；Try Again 仍停留在等待连接 |
-| Transfer Interrupted | 传输中途分开设备 | Keep both devices back to back and restart the transfer. | Close 回入口；Try Again 重新连接 |
+| Transfer Failed | 已识别互传对端但建连明确失败 | Make sure both devices are ready for OneKey Transfer, then hold them back to back and try again. | Cancel 回入口，Try Again 按提示完成本端校验后重新连接 |
+| Transfer Timeout | 等待连接超时 | Hold both devices back to back and try again. | Cancel 回入口，Try Again 按提示完成本端校验后重新等待连接，不退回入口 |
+| Transfer Interrupted | 传输中途分开设备 | Keep both devices back to back and restart the transfer. | Close 回入口，Try Again 重新准备传输，确认接收端未写入后再贴合 |
 | Wallet Setup Failed | **仅接收端写入失败** | An error occurred during wallet setup. Restart to reset this device and try again. | 仅 Restart（重置本机，无 Close / Cancel）。结束页不追加多余文案 |
 
 ### 4.1 不画进稿但需覆盖的边界
