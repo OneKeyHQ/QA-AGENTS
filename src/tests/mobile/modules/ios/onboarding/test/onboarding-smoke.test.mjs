@@ -1,16 +1,13 @@
 // iOS 引导页冒烟 — IOS-ONBOARD-001
-// 数据: ../data/onboarding-smoke.mjs
+// K-134：只核对首屏可见按钮，不点击会接受条款的入口。account-rules.md §9.1。
 
-import { resolve } from 'node:path';
-import { createStepTracker, safeStep } from '../../../../helpers/components.mjs';
+import { createStepTracker, strictStep } from '../../../../helpers/components.mjs';
 import { createMobileRunner, runAsMain } from '../../../../run-mobile.mjs';
 import { OnboardingPage } from '../../../onboarding/pages/onboarding.mjs';
-import { IOS_ONBOARDING_SMOKE_CASES, IOS_ONBOARDING_TEXTS } from '../data/onboarding-smoke.mjs';
+import { IOS_ONBOARDING_SMOKE_CASES, IOS_ONBOARDING_ACTIONS } from '../data/onboarding-smoke.mjs';
 
 export const platform = 'mobile';
 export const displayName = 'iOS 引导页冒烟';
-
-const screenshotDir = resolve(import.meta.dirname, '../../../../../../../shared/results/mobile/ios/onboarding');
 
 export const testCases = IOS_ONBOARDING_SMOKE_CASES.map((caseDef) => ({
   id: caseDef.id,
@@ -19,31 +16,23 @@ export const testCases = IOS_ONBOARDING_SMOKE_CASES.map((caseDef) => ({
     const t = createStepTracker(caseDef.id);
     const onboarding = new OnboardingPage(driver);
 
-    await safeStep(driver, t, '确认 driver 平台为 iOS', async () => {
+    await strictStep(driver, t, '前置：iOS 首次引导页', async () => {
       const p = await onboarding.platform();
-      if (p !== 'ios') throw new Error(`expected ios, got ${p}`);
-      return `platform=${p}`;
-    }, screenshotDir);
+      if (p !== 'ios') throw new Error('前置阻塞：需要 iOS 实例');
+      return onboarding.waitForReady();
+    }, null);
 
-    await safeStep(driver, t, '等待引导页容器出现', async () => {
-      const el = await driver.$('~onboarding-get-started-page');
-      await el.waitForDisplayed({ timeout: 30000 });
-      return 'onboarding-get-started-page visible';
-    }, screenshotDir);
-
-    for (const text of IOS_ONBOARDING_TEXTS) {
-      await safeStep(driver, t, `「${text}」按钮可见`, async () => {
-        const el = await onboarding.byText(text);
-        await el.waitForDisplayed({ timeout: 8000 });
-        return `${text} visible`;
-      }, screenshotDir);
+    let locale;
+    for (const { key, labels } of IOS_ONBOARDING_ACTIONS) {
+      await strictStep(driver, t, `「${labels[0]}」可见、可用且标签匹配`, async () => {
+        const { label, enabled } = await onboarding.readAction(key);
+        locale ??= labels.indexOf(label);
+        if (!enabled || locale < 0 || labels[locale] !== label) {
+          throw new Error('入口未启用、标签与按钮不匹配或首屏语言不一致');
+        }
+        return `${labels[locale]} 可用`;
+      }, null);
     }
-
-    await safeStep(driver, t, '截屏引导页', async () => {
-      const path = resolve(screenshotDir, `${caseDef.id}-home.png`);
-      await onboarding.screenshot(path);
-      return 'screenshot saved';
-    }, screenshotDir);
 
     return t.result();
   },

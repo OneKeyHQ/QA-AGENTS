@@ -2,6 +2,114 @@
   "module": "address_book",
   "description": "Locators for address_book module. source_testid values come from app-monorepo React Native source and are shared across all platforms.",
   "elements": {
+    "address-book.delete-confirm": {
+      "primary": "[data-testid=\"address-remove-confirm\"]",
+      "source_testid": "address-remove-confirm",
+      "description": "删除联系人对话框专用确认按钮",
+      "page": "address-book-edit",
+      "platform": ["android"],
+      "feature": ["address-book"],
+      "last_verified": "2026-12-17"
+    },
+    "address-book.delete-cancel": {
+      "primary": "[data-testid=\"address-remove-cancel\"]",
+      "source_testid": "address-remove-cancel",
+      "description": "删除联系人对话框专用取消按钮",
+      "page": "address-book-edit",
+      "platform": ["android"],
+      "feature": ["address-book"],
+      "last_verified": "2026-12-17"
+    },
+    "address-book.contact-search": {
+      "primary": "[data-testid=\"nav-header-search-address-book-search-bar\"]",
+      "source_testid": "nav-header-search-address-book-search-bar",
+      "description": "原生地址簿搜索联系人名称或地址",
+      "page": "address-book",
+      "platform": ["android", "ios"],
+      "feature": ["address-book"],
+      "last_verified": "2026-12-17"
+    },
+    "address-book.contact-menu": {
+      "primary": "[data-testid^=\"address-menu-\"]",
+      "source_testid": "address-menu-{address}",
+      "description": "指定地址的联系人行菜单",
+      "page": "address-book",
+      "platform": ["android", "ios"],
+      "feature": ["address-book"],
+      "last_verified": "2026-12-17"
+    },
+    "address-book.contact-edit": {
+      "primary": "[data-testid^=\"address-menu-edit-\"]",
+      "source_testid": "address-menu-edit-{address}",
+      "description": "指定联系人菜单的编辑入口",
+      "page": "address-book",
+      "platform": ["android", "ios"],
+      "feature": ["address-book"],
+      "last_verified": "2026-12-17"
+    },
+    "address-book.contact": {
+      "primary": "[data-testid^=\"address-item-\"]",
+      "source_testid": "address-item-{address}",
+      "description": "地址簿联系人行，按地址匹配后核对同一行的名称与地址",
+      "page": "address-book",
+      "platform": ["android", "ios"],
+      "feature": ["address-book"],
+      "last_verified": "2026-12-17"
+    },
+    "address-book.group": {
+      "primary": "[data-testid^=\"address-cat-\"]",
+      "source_testid": "address-cat-{group}-{state}",
+      "description": "网络分组折叠图标，分组为大写，状态为 fold 或 unfold",
+      "page": "address-book",
+      "platform": ["android", "ios"],
+      "feature": ["address-book"],
+      "last_verified": "2026-12-17"
+    },
+    "address-book.network.search": {
+      "primary": "[data-testid=\"nav-header-search-chain-selector-section-list-search-bar\"]",
+      "source_testid": "nav-header-search-chain-selector-section-list-search-bar",
+      "description": "地址簿网络选择器搜索框，SearchBar 为 sectionListSearchBar 添加 nav-header-search- 前缀",
+      "page": "address-book-network-selector",
+      "platform": ["android", "ios"],
+      "feature": ["address-book", "chain-selector"],
+      "last_verified": "2026-12-16"
+    },
+    "address-book.network.ethereum": {
+      "primary": "[data-testid=\"select-item-evm--1\"]",
+      "source_testid": "select-item-evm--1",
+      "description": "地址簿网络选择器 Ethereum 主网行",
+      "page": "address-book-network-selector",
+      "platform": ["android", "ios"],
+      "feature": ["address-book", "chain-selector"],
+      "last_verified": "2026-12-16"
+    },
+    "address-book.network.solana": {
+      "primary": "[data-testid=\"select-item-sol--101\"]",
+      "source_testid": "select-item-sol--101",
+      "description": "地址簿网络选择器 Solana 主网行",
+      "page": "address-book-network-selector",
+      "platform": ["android", "ios"],
+      "feature": ["address-book", "chain-selector"],
+      "last_verified": "2026-12-16"
+    },
+    "address-book.network.cosmos": {
+      "primary": "[data-testid=\"select-item-cosmos--cosmoshub-4\"]",
+      "source_testid": "select-item-cosmos--cosmoshub-4",
+      "description": "地址簿网络选择器 Cosmos 主网行",
+      "page": "address-book-network-selector",
+      "platform": ["android", "ios"],
+      "feature": ["address-book", "chain-selector"],
+      "last_verified": "2026-12-16"
+    },
+    "address-book.network.xrp": {
+      "primary": "[data-testid=\"select-item-xrp--0\"]",
+      "source_testid": "select-item-xrp--0",
+      "description": "地址簿网络选择器 XRP Ledger 主网行",
+      "page": "address-book-network-selector",
+      "platform": ["android", "ios"],
+      "feature": ["address-book", "chain-selector"],
+      "last_verified": "2026-12-16"
+    },
     "address_book.add_button": {
       "primary": "[data-testid=\"address-book-add-icon\"]",
       "source_testid": "address-book-add-icon",

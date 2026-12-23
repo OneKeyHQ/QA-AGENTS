@@ -2,6 +2,60 @@
   "module": "global",
   "description": "Locators for global module. source_testid values come from app-monorepo React Native source and are shared across all platforms.",
   "elements": {
+    "global.universal-search.clear": {
+      "primary": "[data-testid=\"universal-search-search-bar-clear\"]",
+      "source_testid": "universal-search-search-bar-clear",
+      "description": "清除通用搜索输入，不清除最近记录",
+      "page": "universal-search",
+      "platform": ["android", "ios"],
+      "feature": ["universal-search"],
+      "last_verified": "2026-12-17"
+    },
+    "global.universal-search.option": {
+      "primary": "[data-testid=\"select-item-\"]",
+      "source_testid": "select-item-",
+      "description": "通用搜索结果中的账户或站点标题，须限定分组",
+      "page": "universal-search",
+      "platform": ["android", "ios"],
+      "feature": ["universal-search"],
+      "last_verified": "2026-12-17"
+    },
+    "global.universal-search.input": {
+      "primary": "[data-testid=\"nav-header-search-universal-search-search-bar\"]",
+      "source_testid": "nav-header-search-universal-search-search-bar",
+      "description": "首页通用搜索的原生输入框",
+      "page": "universal-search",
+      "platform": ["android", "ios"],
+      "feature": ["universal-search"],
+      "last_verified": "2026-12-17"
+    },
+    "global.universal-search.stock": {
+      "primary": "[data-testid^=\"market-stock-row-\"]",
+      "source_testid": "market-stock-row-{symbol}",
+      "description": "搜索股票结果，按代码定位并读取同一行的名称和报价",
+      "page": "universal-search",
+      "platform": ["android", "ios"],
+      "feature": ["universal-search"],
+      "last_verified": "2026-12-17"
+    },
+    "global.universal-search.token": {
+      "primary": "[data-testid^=\"market-token-item-\"]",
+      "source_testid": "market-token-item-{symbol}",
+      "description": "搜索代币结果，按代码定位并读取同一行名称和报价",
+      "page": "universal-search",
+      "platform": ["android", "ios"],
+      "feature": ["universal-search"],
+      "last_verified": "2026-12-17"
+    },
+    "global.universal-search.article": {
+      "primary": "[data-testid^=\"universal-search-help-center-item-\"]",
+      "source_testid": "universal-search-help-center-item-{id}",
+      "description": "帮助中心文章，含当行标题及摘要",
+      "page": "universal-search",
+      "platform": ["android", "ios"],
+      "feature": ["universal-search"],
+      "last_verified": "2026-12-17"
+    },
     "global.footer.cancel": {
       "primary": "[data-testid=\"page-footer-cancel\"]",
       "source_testid": "page-footer-cancel",

@@ -2,6 +2,60 @@
   "module": "settings",
   "description": "Locators for settings module. source_testid values come from app-monorepo React Native source and are shared across all platforms.",
   "elements": {
+    "settings.currency-search": {
+      "primary": "[data-testid=\"nav-header-search\"]",
+      "source_testid": "nav-header-search",
+      "description": "默认货币选择页的搜索输入框，须先确认页面标题",
+      "page": "settings-currency",
+      "platform": ["android", "ios"],
+      "feature": ["settings", "currency"],
+      "last_verified": "2026-12-17"
+    },
+    "settings.preference-system": {
+      "primary": "[data-testid=\"select-item-system\"]",
+      "source_testid": "select-item-system",
+      "description": "语言或主题选择面板内的自动选项",
+      "page": "settings-preferences",
+      "platform": ["android", "ios"],
+      "feature": ["settings", "preferences"],
+      "last_verified": "2026-12-17"
+    },
+    "settings.language-english": {
+      "primary": "[data-testid=\"select-item-en\"]",
+      "source_testid": "select-item-en",
+      "description": "语言选项 English",
+      "page": "settings-preferences",
+      "platform": ["android", "ios"],
+      "feature": ["settings", "locale"],
+      "last_verified": "2026-12-17"
+    },
+    "settings.language-simplified": {
+      "primary": "[data-testid=\"select-item-zh-CN\"]",
+      "source_testid": "select-item-zh-CN",
+      "description": "语言选项 简体中文",
+      "page": "settings-preferences",
+      "platform": ["android", "ios"],
+      "feature": ["settings", "locale"],
+      "last_verified": "2026-12-17"
+    },
+    "settings.theme-light": {
+      "primary": "[data-testid=\"select-item-light\"]",
+      "source_testid": "select-item-light",
+      "description": "主题选项 浅色",
+      "page": "settings-preferences",
+      "platform": ["android", "ios"],
+      "feature": ["settings", "theme"],
+      "last_verified": "2026-12-17"
+    },
+    "settings.theme-dark": {
+      "primary": "[data-testid=\"select-item-dark\"]",
+      "source_testid": "select-item-dark",
+      "description": "主题选项 深色",
+      "page": "settings-preferences",
+      "platform": ["android", "ios"],
+      "feature": ["settings", "theme"],
+      "last_verified": "2026-12-17"
+    },
     "settings.always-sign-only-send-tx": {
       "primary": "[data-testid=\"always-sign-only-send-tx\"]",
       "source_testid": "always-sign-only-send-tx",
@@ -2162,6 +2216,245 @@
         "locale"
       ],
       "source": "packages/components/src/forms/Select/index.tsx@6fe766b",
+      "verification_status": "source-verified-ui-pending"
+    },
+    "settings.official-channels": {
+      "primary": "[data-testid=\"setting-official-channels\"]",
+      "source_testid": "setting-official-channels",
+      "ui_display_name": "官方渠道",
+      "description": "手机端官方渠道",
+      "page": "settings",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "settings"
+      ],
+      "source": "packages/kit/src/views/Setting/testIDs.ts@cd62297",
+      "last_verified": "2026-12-16",
+      "verification_status": "source-verified-ui-pending"
+    },
+    "settings.social-reddit-btn": {
+      "primary": "[data-testid=\"setting-social-reddit-btn\"]",
+      "source_testid": "setting-social-reddit-btn",
+      "ui_display_name": "Reddit",
+      "description": "手机端Reddit",
+      "page": "official-channels",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "settings",
+        "official-channels"
+      ],
+      "source": "packages/kit/src/views/Setting/testIDs.ts@cd62297",
+      "last_verified": "2026-12-16",
+      "verification_status": "source-verified-ui-pending"
+    },
+    "settings.social-instagram-btn": {
+      "primary": "[data-testid=\"setting-social-instagram-btn\"]",
+      "source_testid": "setting-social-instagram-btn",
+      "ui_display_name": "Instagram",
+      "description": "手机端Instagram",
+      "page": "official-channels",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "settings",
+        "official-channels"
+      ],
+      "source": "packages/kit/src/views/Setting/testIDs.ts@cd62297",
+      "last_verified": "2026-12-16",
+      "verification_status": "source-verified-ui-pending"
+    },
+    "settings.export-diagnostic-logs": {
+      "primary": "[data-testid=\"setting-export-diagnostic-logs\"]",
+      "source_testid": "setting-export-diagnostic-logs",
+      "ui_display_name": "导出诊断日志",
+      "description": "手机端导出诊断日志",
+      "page": "about",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "settings",
+        "about"
+      ],
+      "source": "packages/kit/src/views/Setting/testIDs.ts@cd62297",
+      "last_verified": "2026-12-16",
+      "verification_status": "source-verified-ui-pending"
+    },
+    "settings.support-close": {
+      "primary": "[data-testid=\"support-close\"]",
+      "source_testid": "support-close",
+      "ui_display_name": "关闭客服",
+      "description": "手机端关闭客服",
+      "page": "support",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "settings",
+        "support"
+      ],
+      "source": "packages/kit/src/views/Intercom/components/SupportHomeHeader.tsx@cd62297",
+      "last_verified": "2026-12-16",
+      "verification_status": "source-verified-ui-pending"
+    },
+    "settings.support-home-header": {
+      "primary": "[data-testid=\"support-home-header\"]",
+      "source_testid": "support-home-header",
+      "ui_display_name": "客服首页页头",
+      "description": "手机端客服首页页头",
+      "page": "support",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "settings",
+        "support"
+      ],
+      "source": "packages/kit/src/views/Intercom/components/SupportHomeHeader.tsx@cd62297",
+      "last_verified": "2026-12-16",
+      "verification_status": "source-verified-ui-pending"
+    },
+    "settings.support-home-header-skeleton": {
+      "primary": "[data-testid=\"support-home-header-skeleton\"]",
+      "source_testid": "support-home-header-skeleton",
+      "ui_display_name": "客服首页加载占位",
+      "description": "手机端客服首页加载占位",
+      "page": "support",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "settings",
+        "support"
+      ],
+      "source": "packages/kit/src/views/Intercom/components/SupportHomeHeader.tsx@cd62297",
+      "last_verified": "2026-12-16",
+      "verification_status": "source-verified-ui-pending"
+    },
+    "settings.support-home": {
+      "primary": "[data-testid=\"support-home\"]",
+      "source_testid": "support-home",
+      "ui_display_name": "客服首页",
+      "description": "手机端客服首页",
+      "page": "support",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "settings",
+        "support"
+      ],
+      "source": "packages/kit/src/views/Intercom/components/SupportNavigation.tsx@cd62297",
+      "last_verified": "2026-12-16",
+      "verification_status": "source-verified-ui-pending"
+    },
+    "settings.support-message-history": {
+      "primary": "[data-testid=\"support-message-history\"]",
+      "source_testid": "support-message-history",
+      "ui_display_name": "客服历史",
+      "description": "手机端客服历史",
+      "page": "support",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "settings",
+        "support"
+      ],
+      "source": "packages/kit/src/views/Intercom/components/SupportNavigation.tsx@cd62297",
+      "last_verified": "2026-12-16",
+      "verification_status": "source-verified-ui-pending"
+    },
+    "settings.support-new-conversation": {
+      "primary": "[data-testid=\"support-new-conversation\"]",
+      "source_testid": "support-new-conversation",
+      "ui_display_name": "新对话",
+      "description": "手机端新对话",
+      "page": "support",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "settings",
+        "support"
+      ],
+      "source": "packages/kit/src/views/Intercom/components/SupportInbox.tsx@cd62297",
+      "last_verified": "2026-12-16",
+      "verification_status": "source-verified-ui-pending"
+    },
+    "settings.support-messages-title": {
+      "primary": "[data-testid=\"support-messages-title\"]",
+      "source_testid": "support-messages-title",
+      "ui_display_name": "历史标题",
+      "description": "手机端历史标题",
+      "page": "support",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "settings",
+        "support"
+      ],
+      "source": "packages/kit/src/views/Intercom/components/SupportInbox.tsx@cd62297",
+      "last_verified": "2026-12-16",
+      "verification_status": "source-verified-ui-pending"
+    },
+    "settings.support-conversation-list": {
+      "primary": "[data-testid=\"support-conversation-list\"]",
+      "source_testid": "support-conversation-list",
+      "ui_display_name": "客服列表",
+      "description": "客服首页与历史共用的列表容器，须结合历史页标题判断当前页面",
+      "page": "support",
+      "platform": ["android", "ios"],
+      "feature": ["settings", "support"],
+      "source": "packages/kit/src/views/Intercom/components/SupportInbox.tsx@cd62297",
+      "last_verified": "2026-12-16",
+      "verification_status": "source-verified-ui-pending"
+    },
+    "settings.support-conversation-list-skeleton": {
+      "primary": "[data-testid=\"support-conversation-list-skeleton\"]",
+      "source_testid": "support-conversation-list-skeleton",
+      "ui_display_name": "客服历史加载占位",
+      "description": "历史列表在对话数据或空状态返回前的占位行",
+      "page": "support",
+      "platform": ["android", "ios"],
+      "feature": ["settings", "support"],
+      "source": "packages/kit/src/views/Intercom/components/SupportInbox.tsx@cd62297",
+      "last_verified": "2026-12-16",
+      "verification_status": "source-verified-ui-pending"
+    },
+    "settings.support-retry": {
+      "primary": "[data-testid=\"support-retry\"]",
+      "source_testid": "support-retry",
+      "ui_display_name": "客服加载失败重试",
+      "description": "手机端客服加载失败重试",
+      "page": "support",
+      "platform": [
+        "android",
+        "ios"
+      ],
+      "feature": [
+        "settings",
+        "support"
+      ],
+      "source": "packages/kit/src/views/Intercom/components/SupportError.tsx@cd62297",
+      "last_verified": "2026-12-16",
       "verification_status": "source-verified-ui-pending"
     }
   }

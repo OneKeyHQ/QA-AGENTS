@@ -7,7 +7,6 @@
 import { lookupTestId } from '../../shared/lookup-testid.mjs';
 
 const DEFAULT_WAIT = 8000;
-const TAP_WAIT = 200;
 
 /**
  * platformOf(driver) — extracts 'android' | 'ios' from a live WDIO session.
@@ -17,7 +16,7 @@ export function platformOf(driver) {
   const name = (caps.platformName || caps['appium:platformName'] || '').toLowerCase();
   if (name.includes('ios')) return 'ios';
   if (name.includes('android')) return 'android';
-  throw new Error(`Cannot determine platform from capabilities: ${JSON.stringify(caps)}`);
+  throw new Error('Cannot determine platform from driver.capabilities.platformName');
 }
 
 /**
@@ -37,105 +36,106 @@ export class MissingTestIdError extends Error {
   }
 }
 
-export async function byTestId(driver, name) {
+// Native views can be replaced between two frames. Resolve anew on every
+// poll; never turn a broken session or an unknown locator into "not visible".
+export async function firstVisible(driver, selector, accept) {
+  try {
+    for (const el of await driver.$$(selector)) {
+      if (await el.isDisplayed() && (!accept || await accept(el))) return el;
+    }
+  } catch (error) {
+    if (!/stale element reference/i.test(error.message)) throw error;
+  }
+  return null;
+}
+
+export async function waitVisible(driver, find, description, { timeout = DEFAULT_WAIT } = {}) {
+  let element;
+  await driver.waitUntil(async () => {
+    element = await find();
+    return Boolean(element);
+  }, { timeout, interval: 300, timeoutMsg: `未等到可见元素：${description}` });
+  return element;
+}
+
+export async function findByTestId(driver, name) {
   const platform = platformOf(driver);
   const r = lookupTestId(name, platform);
   if (!r.found) throw new MissingTestIdError(name, r.suggestions);
 
   const sel = r.selector;
   if (platform === 'android') {
-    // Try each selector form, return the first match
-    const attempts = [
-      `//*[@resource-id="${sel.resourceId}"]`,
-      `//*[substring(@resource-id, string-length(@resource-id) - string-length("${sel.resourceIdEndsWith}") + 1) = "${sel.resourceIdEndsWith}"]`,
-      `~${sel.contentDesc}`,
-    ];
-    for (const xpath of attempts) {
-      const el = await driver.$(xpath);
-      if (await el.isExisting()) return el;
-    }
-    throw new Error(`Element "${name}" found in locator map but not on screen. testID=${r.source_testid}`);
+    const suffix = sel.resourceIdEndsWith;
+    return firstVisible(driver, `//*[@resource-id="${sel.resourceId}" or ` +
+      `substring(@resource-id, string-length(@resource-id) - ${suffix.length - 1}) = "${suffix}" or ` +
+      `@content-desc="${sel.contentDesc}"]`);
   }
-  if (platform === 'ios') {
-    return await driver.$(`~${sel.accessibilityId}`);
-  }
-  throw new Error(`Unsupported platform for byTestId: ${platform}`);
+  return firstVisible(driver, `~${sel.accessibilityId}`);
+}
+
+export async function byTestId(driver, name) {
+  const el = await findByTestId(driver, name);
+  if (!el) throw new Error(`未找到可见元素：${name}`);
+  return el;
+}
+
+export async function clickEnabled(el, name) {
+  if (!await el.isEnabled()) throw new Error(`控件不可用：${name}`);
+  await el.click();
 }
 
 /**
  * tap — wait + click. Mirrors desktop's page.locator().click() ergonomics.
  */
 export async function tap(driver, nameOrElement) {
-  const el = typeof nameOrElement === 'string' ? await byTestId(driver, nameOrElement) : await nameOrElement;
-  await el.waitForDisplayed({ timeout: DEFAULT_WAIT });
-  await driver.pause(TAP_WAIT);
-  await el.click();
+  const el = typeof nameOrElement === 'string' ? await waitFor(driver, nameOrElement) : await nameOrElement;
+  await clickEnabled(el, typeof nameOrElement === 'string' ? nameOrElement : '点击目标');
 }
 
 /**
  * setValue — focused input. RN inputs accept text via setValue.
  */
 export async function setValue(driver, nameOrElement, value) {
-  const el = typeof nameOrElement === 'string' ? await byTestId(driver, nameOrElement) : await nameOrElement;
-  await el.waitForDisplayed({ timeout: DEFAULT_WAIT });
-  await el.click();
+  const el = typeof nameOrElement === 'string' ? await waitFor(driver, nameOrElement) : await nameOrElement;
+  await clickEnabled(el, '输入框');
   await el.setValue(value);
 }
 
 export async function waitFor(driver, name, opts = {}) {
-  const el = await byTestId(driver, name);
-  await el.waitForDisplayed({ timeout: opts.timeout || DEFAULT_WAIT });
-  return el;
+  // Resolve the registry before waitUntil, which would otherwise retry typos.
+  const hit = lookupTestId(name, platformOf(driver));
+  if (!hit.found) throw new MissingTestIdError(name, hit.suggestions);
+  return waitVisible(driver, () => findByTestId(driver, name), name, opts);
 }
 
 /**
  * byText — find an element by its visible label / accessibility text.
  * Use for elements that don't carry a testID, e.g. localized bottom-nav tabs.
- * Order: content-desc → text → hint (Android); accessibility-id → label (iOS).
+ * Match exact labels only, never placeholders or partial substrings.
  */
+function literal(text) {
+  if (!text.includes('"')) return `"${text}"`;
+  return `concat("${text.split('"').join(`", '"', "`)}")`;
+}
+
+export async function findByText(driver, text, accept) {
+  const attrs = platformOf(driver) === 'android' ? ['text', 'content-desc'] : ['label', 'name'];
+  const matches = [text].flat().flatMap(label => attrs.map(attr => `@${attr}=${literal(label)}`));
+  return firstVisible(driver, `//*[${matches.join(' or ')}]`, accept);
+}
+
 export async function byText(driver, text) {
-  const platform = platformOf(driver);
-  if (platform === 'android') {
-    const attempts = [
-      `//*[@content-desc="${text}"]`,
-      `//*[@text="${text}"]`,
-      `//*[@hint="${text}"]`,
-    ];
-    for (const xpath of attempts) {
-      const el = await driver.$(xpath);
-      if (await el.isExisting()) return el;
-    }
-    throw new Error(`byText: no element with content-desc/text/hint = "${text}"`);
-  }
-  if (platform === 'ios') {
-    const el = await driver.$(`~${text}`);
-    if (await el.isExisting()) return el;
-    throw new Error(`byText: no element with accessibility-id = "${text}"`);
-  }
-  throw new Error(`byText not supported on platform: ${platform}`);
+  const el = await findByText(driver, text);
+  if (!el) throw new Error(`未找到可见文案：${text}`);
+  return el;
 }
 
 export async function isTextVisible(driver, text) {
-  try {
-    const el = await byText(driver, text);
-    return await el.isDisplayed();
-  } catch {
-    return false;
-  }
+  return Boolean(await findByText(driver, text));
 }
 
 export async function isDisplayed(driver, name) {
-  try {
-    const el = await byTestId(driver, name);
-    return await el.isDisplayed();
-  } catch (e) {
-    if (e instanceof MissingTestIdError) throw e;
-    // Surface the underlying cause instead of silently returning false — past
-    // bug: a platformOf() failure caused every step to report "not displayed"
-    // when the real problem was driver.capabilities being undefined.
-    if (/Cannot determine platform/.test(e.message)) throw e;
-    return false;
-  }
+  return Boolean(await findByTestId(driver, name));
 }
 
 export const sleep = (ms) => new Promise(r => setTimeout(r, ms));

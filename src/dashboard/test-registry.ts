@@ -1,6 +1,6 @@
 // src/dashboard/test-registry.ts
 import { readdirSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { apiSource, type ApiSource } from './api-source.js';
 
@@ -9,6 +9,7 @@ const TESTS_DIR = join(import.meta.dirname, '..', 'tests');
 export interface TestCase {
   id: string;
   name: string;
+  optIn?: 'external' | 'addressBookWrite' | 'preferences';
   readOnly?: boolean;
   apiModule?: string;
   walletGroup?: string;
@@ -116,13 +117,16 @@ function findTestFiles(dir: string, base: string = dir): string[] {
       if (['tests', '__tests__', 'fixtures', 'helpers'].includes(entry)) continue;
       results.push(...findTestFiles(full, base));
     } else if (entry.endsWith('.test.mjs')) {
+      // Flat mobile paths are legacy CLI aliases with the same case IDs.
+      const [platform, wrapper] = relative(base, full).split(sep);
+      if (platform === 'mobile' && wrapper !== 'modules') continue;
       results.push(full);
     }
   }
   return results;
 }
 
-export async function getTestRegistry(only?: 'api' | 'cosmos-preview', source?: ApiSource): Promise<TestGroup[]> {
+export async function getTestRegistry(only?: 'api' | 'mobile' | 'cosmos-preview', source?: ApiSource): Promise<TestGroup[]> {
   // This opt-in module intentionally has no .test.mjs suffix. Discovery, folder
   // runs and desktop "select all" must never add preview cases implicitly.
   if (only === 'cosmos-preview') return [{
@@ -139,10 +143,11 @@ export async function getTestRegistry(only?: 'api' | 'cosmos-preview', source?: 
   }];
   // Some legacy UI modules treat a missing entry filename (stdin / node -e)
   // as permission to start their standalone runner at import time.
-  if (!process.argv[1] && only!=='api') {
+  if (!process.argv[1] && only !== 'api' && only !== 'mobile') {
     throw new Error('全平台注册表需要独立脚本入口。仅查看接口请用 getTestRegistry("api")');
   }
-  const files = findTestFiles(only ? join(TESTS_DIR,only) : TESTS_DIR, TESTS_DIR);
+  const scanDir = only === 'mobile' ? join(TESTS_DIR, 'mobile', 'modules') : only ? join(TESTS_DIR, only) : TESTS_DIR;
+  const files = findTestFiles(scanDir, TESTS_DIR);
   const groups: TestGroup[] = [];
   if (only==='api' && files.length && !source) source=apiSource();
 
@@ -150,7 +155,7 @@ export async function getTestRegistry(only?: 'api' | 'cosmos-preview', source?: 
     try {
       const api=file.startsWith(join(TESTS_DIR,'api') + '/');
       const mod = api && source ? await source.load(file)
-        : await import(`${pathToFileURL(file).href}?t=${api ? statSync(file).mtimeMs : Date.now()}`);
+        : await import(pathToFileURL(file).href + (only === 'mobile' ? '' : `?t=${api ? statSync(file).mtimeMs : Date.now()}`));
       if (!mod.testCases || !Array.isArray(mod.testCases)) continue;
 
       const rel = relative(TESTS_DIR, file);
@@ -164,6 +169,10 @@ export async function getTestRegistry(only?: 'api' | 'cosmos-preview', source?: 
       const WRAPPER_SEGMENTS = new Set(['modules']);
       let pathSegs = isPlatformDir ? parts.slice(1) : [...parts];
       while (pathSegs.length > 0 && WRAPPER_SEGMENTS.has(pathSegs[0])) {
+        pathSegs = pathSegs.slice(1);
+      }
+      // mobile/modules/ios/wallet/test/... belongs under 钱包, not "Ios".
+      if (platform === 'mobile' && ['android', 'ios'].includes(pathSegs[0])) {
         pathSegs = pathSegs.slice(1);
       }
       const moduleSeg = pathSegs[0] ?? '';
@@ -209,6 +218,7 @@ export async function getTestRegistry(only?: 'api' | 'cosmos-preview', source?: 
         cases: mod.testCases.map((c: any) => ({
           id: c.id,
           name: c.name,
+          ...(platform === 'mobile' && c.optIn ? { optIn: c.optIn } : {}),
           ...(platform === 'api' ? { apiModule: swap ? 'swap' : c.apiModule || moduleSeg,
             executable:typeof c.fn==='function',
             ...(c.apiModule==='wallet' ? {walletGroup:c.walletGroup,walletNetwork:c.walletNetwork} : {}),

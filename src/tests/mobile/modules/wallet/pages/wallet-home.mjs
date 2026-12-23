@@ -1,39 +1,107 @@
 import { MobilePage } from '../../../mobile-page.mjs';
+import { clickEnabled, waitVisible } from '../../../helpers/index.mjs';
 
-/**
- * 钱包主页 Page Object
- *
- * 涉及的 UI 元素：
- * - Wallet-Tab-Header  钱包 Tab 顶部栏（账户名、网络等），作为首页就绪标志
- * - moreActions        右上角「更多」操作按钮（展开菜单：地址簿、设置等）
- * - 任意 testid / 文案   assertElementVisible / assertTextVisible 用于场景内断言
- */
+// 手机新版：home-profile-avatar → 个人抽屉；旧版：moreActions → 操作中心。
 export class WalletHomePage extends MobilePage {
-  /** 等待钱包首页顶部栏出现，表示已进入主界面 */
   async waitForReady(opts = {}) {
-    // Wallet-Tab-Header：钱包 Tab 页头容器
-    await this.waitFor('Wallet-Tab-Header', { timeout: opts.timeout ?? 10000 });
-    return 'wallet home ready';
+    await this.waitFor('wallet.home.header', { timeout: opts.timeout ?? 15000 });
+    await this.waitFor('wallet.account.selector.trigger');
+    return '钱包页头和账户选择器可见';
   }
 
-  /** 断言指定 testid 元素可见（不可见则抛错） */
+  async ensureHome() {
+    if (!await this.find('wallet.home.header')) {
+      const tab = await this.findTab(['钱包', 'Wallet']);
+      if (tab) await clickEnabled(tab, '钱包 Tab');
+    }
+    return this.waitForReady();
+  }
+
+  async findTab(labels) {
+    const { height } = await this.driver.getWindowSize();
+    const { findByText } = await this.helpers();
+    // Exclude matching action buttons in the wallet body (e.g. Trade).
+    return findByText(this.driver, labels, async element =>
+      (await element.getLocation()).y >= height * 0.75);
+  }
+
+  async assertTab(labels) {
+    const tab = await waitVisible(this.driver, () => this.findTab(labels), `底部 ${labels[0]}`);
+    if (!await tab.isEnabled()) throw new Error(`${labels[0]} Tab 不可用`);
+    return `${labels[0]} 位于底部且可用`;
+  }
+
   async assertElementVisible(testId) {
-    const visible = await this.isDisplayed(testId);
-    if (!visible) throw new Error(`${testId} not displayed`);
-    return `${testId} visible`;
+    const el = await this.waitFor(testId);
+    if (!await el.isEnabled()) throw new Error(`${testId} 不可用`);
+    return `${testId} 可见且可用`;
   }
 
-  /** 断言指定文案在屏幕上可见 */
-  async assertTextVisible(text) {
-    const visible = await this.isTextVisible(text);
-    if (!visible) throw new Error(`"${text}" not displayed`);
-    return `${text} visible`;
+  async menuTrigger() {
+    return waitVisible(this.driver, async () => {
+      if (await this.find('wallet.home.profile-avatar')) return 'wallet.home.profile-avatar';
+      if (await this.find('wallet.home.more_actions')) return 'wallet.home.more_actions';
+      return null;
+    }, '个人头像或更多');
   }
 
-  /** 点击右上角「更多」按钮 */
-  async openMoreActions() {
-    // moreActions：钱包首页更多操作入口
-    await this.tap('moreActions');
-    return 'moreActions opened';
+  async assertSearch() {
+    const search = await waitVisible(this.driver, async () =>
+      await this.find('global.home-header-search-btn') ?? await this.find('wallet.home.search'), '首页搜索');
+    if (!await search.isEnabled()) throw new Error('首页搜索不可用');
+    return '搜索可见且可用';
+  }
+
+  async assertNotifications() {
+    if (await this.menuTrigger() === 'wallet.home.more_actions') {
+      return this.assertElementVisible('global.header.notification');
+    }
+    const kind = await this.openMore();
+    try {
+      return await this.assertElementVisible('wallet.profile.notifications');
+    } finally {
+      await this.closeMenu(kind);
+    }
+  }
+
+  settingsEntry(kind) {
+    return kind === 'profile'
+      ? this.scrollTo(() => this.find('wallet.profile.settings'), '抽屉设置')
+      : this.scrollToText(['设置', 'Settings']);
+  }
+
+  async openMore() {
+    if (await this.find('wallet.profile.notifications')) return 'profile';
+    if (await this.find('global.action-center-page-body')) return 'more';
+    await this.ensureHome();
+    const trigger = await this.menuTrigger();
+    await this.tap(trigger);
+    const profile = trigger === 'wallet.home.profile-avatar';
+    await this.waitFor(profile ? 'wallet.profile.notifications' : 'global.action-center-page-body');
+    return profile ? 'profile' : 'more';
+  }
+
+  async openSettings() {
+    if (!await this.find('setting-page')) {
+      const entry = await this.settingsEntry(await this.openMore());
+      await clickEnabled(entry, '设置');
+    }
+    await this.waitFor('setting-page');
+    await this.waitForText(['设置', 'Settings']);
+    return '设置首页';
+  }
+
+  async closeMenu(kind) {
+    const profile = kind === 'profile';
+    const marker = profile ? 'wallet.profile.notifications' : 'global.action-center-page-body';
+    if (profile && await this.platform() === 'ios') {
+      await this.driver.execute('mobile: swipe', { direction: 'left' });
+    } else {
+      await this.goBack();
+    }
+    await this.driver.waitUntil(async () => !await this.find(marker), {
+      timeout: 8000, timeoutMsg: '个人菜单未关闭',
+    });
+    return this.waitForReady();
   }
 }

@@ -1,14 +1,14 @@
 {
-  "version": "2.5.26",
-  "lastUpdated": "2026-12-18",
+  "version": "2.5.27",
+  "lastUpdated": "2026-12-23",
   "categoryIndex": {
     "_description": "按类别索引，AI 先看这里快速定位相关条目，不用扫全文",
-    "locator": "K-001,K-017,K-047,K-048,K-050,K-051,K-059,K-072,K-074,K-101,K-106,K-111,K-113,K-115,K-130,K-134,K-141,K-142,K-146,K-164,K-170,K-183,K-186,K-190,K-191,K-194,K-213,K-217,K-223,K-233,K-235,K-244,K-245,K-258,K-262,K-272,K-276,K-281,K-282,K-285,K-286,K-292,K-293,K-297,K-300,K-306,K-314,K-322,K-328,K-361,K-414,K-554,K-557,K-560,K-576,K-595,K-598,K-600,K-601,K-603,K-604,K-610,K-611,K-613,K-614,K-616",
+    "locator": "K-001,K-017,K-047,K-048,K-050,K-051,K-059,K-072,K-074,K-101,K-106,K-111,K-113,K-115,K-130,K-134,K-141,K-142,K-146,K-164,K-170,K-183,K-186,K-190,K-191,K-194,K-213,K-217,K-223,K-233,K-235,K-244,K-245,K-258,K-262,K-272,K-276,K-281,K-282,K-285,K-286,K-292,K-293,K-297,K-300,K-306,K-314,K-322,K-328,K-361,K-414,K-554,K-557,K-560,K-576,K-595,K-598,K-600,K-601,K-603,K-604,K-610,K-611,K-613,K-614,K-616,K-643,K-644,K-646,K-649,K-652,K-654,K-657,K-659,K-660",
     "quirk": "K-002,K-003,K-004,K-005,K-011,K-012,K-013,K-014,K-015,K-016,K-018,K-021,K-022,K-023,K-024,K-025,K-026,K-027,K-028,K-029,K-031,K-033,K-034,K-035,K-036,K-037,K-039,K-040,K-041,K-042,K-043,K-044,K-045,K-046,K-049,K-052,K-053,K-054,K-055,K-060,K-065,K-066,K-079,K-129,K-131,K-137,K-138,K-139,K-140,K-162,K-163,K-165,K-169,K-171,K-172,K-173,K-188,K-189,K-195,K-215,K-224,K-255,K-305,K-542,K-545,K-552,K-561,K-570,K-618",
-    "process": "K-006,K-007,K-032,K-038,K-058,K-061,K-062,K-063,K-068,K-069,K-071,K-073,K-076,K-077,K-078,K-082,K-083,K-086,K-092,K-096,K-097,K-104,K-119,K-121,K-122,K-123,K-124,K-125,K-126,K-127,K-128,K-136,K-143,K-145,K-148,K-157,K-158,K-167,K-168,K-175,K-187,K-192,K-197,K-198,K-199,K-200,K-202,K-203,K-204,K-206,K-207,K-208,K-210,K-214,K-220,K-221,K-222,K-231,K-234,K-236,K-238,K-240,K-241,K-242,K-249,K-251,K-252,K-254,K-256,K-260,K-296,K-299,K-307,K-313,K-325,K-326,K-329,K-334,K-341,K-366,K-398,K-409,K-410,K-422,K-423,K-425,K-427,K-428,K-429,K-430,K-431,K-436,K-437,K-438,K-439,K-440,K-441,K-442,K-443,K-444,K-445,K-446,K-447,K-449,K-450,K-451,K-452,K-453,K-454,K-455,K-456,K-457,K-458,K-459,K-460,K-461,K-464,K-465,K-468,K-469,K-470,K-471,K-472,K-473,K-474,K-475,K-476,K-480,K-485,K-488,K-489,K-492,K-493,K-496,K-497,K-499,K-500,K-501,K-502,K-503,K-506,K-507,K-508,K-510,K-511,K-512,K-518,K-521,K-523,K-525,K-528,K-529,K-531,K-536,K-538,K-539,K-541,K-544,K-546,K-549,K-550,K-551,K-556,K-558,K-564,K-569,K-571,K-585,K-586,K-587,K-588,K-596,K-599,K-605,K-609,K-612,K-617,K-621,K-623,K-624,K-640,K-641",
-    "assertion": "K-008,K-020,K-030,K-056,K-057,K-064,K-067,K-075,K-080,K-084,K-085,K-087,K-088,K-089,K-090,K-091,K-093,K-094,K-095,K-105,K-120,K-132,K-133,K-135,K-147,K-150,K-151,K-152,K-153,K-154,K-155,K-156,K-159,K-160,K-161,K-177,K-178,K-180,K-181,K-182,K-184,K-185,K-193,K-196,K-205,K-209,K-211,K-212,K-216,K-219,K-225,K-228,K-229,K-230,K-237,K-239,K-246,K-247,K-248,K-250,K-253,K-259,K-261,K-263,K-264,K-265,K-271,K-273,K-274,K-277,K-278,K-280,K-283,K-284,K-287,K-288,K-290,K-291,K-294,K-295,K-298,K-301,K-302,K-303,K-308,K-309,K-310,K-311,K-312,K-316,K-317,K-319,K-321,K-324,K-327,K-330,K-331,K-332,K-333,K-335,K-336,K-337,K-338,K-339,K-340,K-342,K-343,K-344,K-345,K-346,K-347,K-348,K-349,K-350,K-351,K-352,K-353,K-354,K-355,K-356,K-357,K-358,K-359,K-360,K-362,K-363,K-364,K-365,K-367,K-368,K-369,K-370,K-371,K-372,K-373,K-374,K-375,K-376,K-377,K-378,K-379,K-380,K-381,K-382,K-383,K-384,K-385,K-386,K-387,K-388,K-389,K-390,K-391,K-392,K-393,K-394,K-395,K-396,K-397,K-399,K-400,K-401,K-402,K-403,K-405,K-407,K-408,K-411,K-412,K-413,K-416,K-418,K-420,K-421,K-424,K-426,K-432,K-433,K-434,K-435,K-448,K-462,K-463,K-466,K-467,K-477,K-478,K-479,K-481,K-482,K-483,K-484,K-486,K-487,K-490,K-491,K-494,K-495,K-498,K-505,K-509,K-513,K-516,K-517,K-519,K-522,K-526,K-527,K-530,K-532,K-533,K-534,K-535,K-537,K-543,K-548,K-559,K-565,K-567,K-568,K-572,K-573,K-575,K-577,K-579,K-581,K-582,K-583,K-584,K-589,K-590,K-591,K-592,K-597,K-607,K-608,K-615,K-619,K-620,K-625,K-626,K-627,K-628,K-629,K-630,K-631,K-632,K-633,K-634,K-635,K-636,K-637,K-638,K-639",
+    "process": "K-006,K-007,K-032,K-038,K-058,K-061,K-062,K-063,K-068,K-069,K-071,K-073,K-076,K-077,K-078,K-082,K-083,K-086,K-092,K-096,K-097,K-104,K-119,K-121,K-122,K-123,K-124,K-125,K-126,K-127,K-128,K-136,K-143,K-145,K-148,K-157,K-158,K-167,K-168,K-175,K-187,K-192,K-197,K-198,K-199,K-200,K-202,K-203,K-204,K-206,K-207,K-208,K-210,K-214,K-220,K-221,K-222,K-231,K-234,K-236,K-238,K-240,K-241,K-242,K-249,K-251,K-252,K-254,K-256,K-260,K-296,K-299,K-307,K-313,K-325,K-326,K-329,K-334,K-341,K-366,K-398,K-409,K-410,K-422,K-423,K-425,K-427,K-428,K-429,K-430,K-431,K-436,K-437,K-438,K-439,K-440,K-441,K-442,K-443,K-444,K-445,K-446,K-447,K-449,K-450,K-451,K-452,K-453,K-454,K-455,K-456,K-457,K-458,K-459,K-460,K-461,K-464,K-465,K-468,K-469,K-470,K-471,K-472,K-473,K-474,K-475,K-476,K-480,K-485,K-488,K-489,K-492,K-493,K-496,K-497,K-499,K-500,K-501,K-502,K-503,K-506,K-507,K-508,K-510,K-511,K-512,K-518,K-521,K-523,K-525,K-528,K-529,K-531,K-536,K-538,K-539,K-541,K-544,K-546,K-549,K-550,K-551,K-556,K-558,K-564,K-569,K-571,K-585,K-586,K-587,K-588,K-596,K-599,K-605,K-609,K-612,K-617,K-621,K-623,K-624,K-640,K-641,K-651,K-655,K-658,K-661",
+    "assertion": "K-008,K-020,K-030,K-056,K-057,K-064,K-067,K-075,K-080,K-084,K-085,K-087,K-088,K-089,K-090,K-091,K-093,K-094,K-095,K-105,K-120,K-132,K-133,K-135,K-147,K-150,K-151,K-152,K-153,K-154,K-155,K-156,K-159,K-160,K-161,K-177,K-178,K-180,K-181,K-182,K-184,K-185,K-193,K-196,K-205,K-209,K-211,K-212,K-216,K-219,K-225,K-228,K-229,K-230,K-237,K-239,K-246,K-247,K-248,K-250,K-253,K-259,K-261,K-263,K-264,K-265,K-271,K-273,K-274,K-277,K-278,K-280,K-283,K-284,K-287,K-288,K-290,K-291,K-294,K-295,K-298,K-301,K-302,K-303,K-308,K-309,K-310,K-311,K-312,K-316,K-317,K-319,K-321,K-324,K-327,K-330,K-331,K-332,K-333,K-335,K-336,K-337,K-338,K-339,K-340,K-342,K-343,K-344,K-345,K-346,K-347,K-348,K-349,K-350,K-351,K-352,K-353,K-354,K-355,K-356,K-357,K-358,K-359,K-360,K-362,K-363,K-364,K-365,K-367,K-368,K-369,K-370,K-371,K-372,K-373,K-374,K-375,K-376,K-377,K-378,K-379,K-380,K-381,K-382,K-383,K-384,K-385,K-386,K-387,K-388,K-389,K-390,K-391,K-392,K-393,K-394,K-395,K-396,K-397,K-399,K-400,K-401,K-402,K-403,K-405,K-407,K-408,K-411,K-412,K-413,K-416,K-418,K-420,K-421,K-424,K-426,K-432,K-433,K-434,K-435,K-448,K-462,K-463,K-466,K-467,K-477,K-478,K-479,K-481,K-482,K-483,K-484,K-486,K-487,K-490,K-491,K-494,K-495,K-498,K-505,K-509,K-513,K-516,K-517,K-519,K-522,K-526,K-527,K-530,K-532,K-533,K-534,K-535,K-537,K-543,K-548,K-559,K-565,K-567,K-568,K-572,K-573,K-575,K-577,K-579,K-581,K-582,K-583,K-584,K-589,K-590,K-591,K-592,K-597,K-607,K-608,K-615,K-619,K-620,K-625,K-626,K-627,K-628,K-629,K-630,K-631,K-632,K-633,K-634,K-635,K-636,K-637,K-638,K-639,K-645,K-648,K-650,K-656,K-662",
     "recording": "K-009,K-010,K-019,K-098,K-099,K-100,K-102,K-103,K-108,K-109,K-116,K-117,K-118,K-419,K-622",
-    "timing": "K-107,K-110,K-112,K-114,K-144,K-149,K-166,K-174,K-176,K-179,K-201,K-218,K-226,K-227,K-232,K-243,K-257,K-266,K-267,K-268,K-269,K-270,K-275,K-279,K-289,K-304,K-315,K-318,K-320,K-323,K-404,K-406,K-415,K-417,K-504,K-514,K-515,K-520,K-524,K-540,K-547,K-553,K-555,K-562,K-563,K-566,K-574,K-578,K-580,K-593,K-594,K-602,K-606"
+    "timing": "K-107,K-110,K-112,K-114,K-144,K-149,K-166,K-174,K-176,K-179,K-201,K-218,K-226,K-227,K-232,K-243,K-257,K-266,K-267,K-268,K-269,K-270,K-275,K-279,K-289,K-304,K-315,K-318,K-320,K-323,K-404,K-406,K-415,K-417,K-504,K-514,K-515,K-520,K-524,K-540,K-547,K-553,K-555,K-562,K-563,K-566,K-574,K-578,K-580,K-593,K-594,K-602,K-606,K-642,K-647,K-653"
   },
   "patterns": [
     {
@@ -1085,16 +1085,16 @@
       "id": "K-136",
       "category": "process",
       "platform": "firmware",
-      "pattern": "OneKey Pro 2 固件 UI 模拟器的构建、LVGL 页面渲染与截图",
-      "details": "本仓库 simulators/pro2-sim/ 的面板为 604×1024，尺寸以 src/main.c 的 SIM_HRES、SIM_VRES 为准。按 simulators/README.md 准备固件及资源，在模拟器目录运行。交互用 --page <id>，无头自检用 --frames N，批量截图用 --snapshot <目录>。按本次 build/generated/page_list.inc 和实际输出核对页面及缺参项。不要沿用旧独立工程的尺寸和页数。",
+      "pattern": "OneKey Pro 2 固件 UI 模拟器：~/workspace/codex-workspace/firmware-pro2-sim，可在 macOS 渲染/截图固件真实 LVGL 页面",
+      "details": "用 firmware-pro2 真实 UI 源码（LVGL 9）在 host 渲染 480×800 RGB565 页面，固件仓库零改动（CMake FIRMWARE_DIR 只读引用 ../firmware-pro2 + lvgl submodule）。三种模式：①交互 `./build/onekey-sim`（默认 demo 总菜单，`--page <id>` 打开 21 个注册表页面之一，传不存在的 id 会列出全部）②无头自检 `--frames N` ③批量截图 `SDL_VIDEODRIVER=dummy ./build/onekey-sim --snapshot out`（21 页 PNG 输出到 out/）。必须在工程根目录运行（lv_conf 的 LV_FS_STDIO_PATH \".\" 把 A: 盘映射到 CWD），错误 CWD 不 crash 但字体/图片缺失降级渲染。构建：gen_fonts.sh → gen_placeholder_images.py → cmake -B build -G Ninja → ninja -C build。详见该仓库 README.md。",
       "confidence": 0.95
     },
     {
       "id": "K-137",
       "category": "quirk",
       "platform": "firmware",
-      "pattern": "Pro 2 模拟器的字体、图片或翻译缺失时核对固件资源与运行目录",
-      "details": "当前 CMake 将固件 utils/resource/output/ 下的资源装配到 simulators/pro2-sim/resroot/resource/。核对当前工作目录、资源链接、字体语言覆盖与固件版本，按 simulators/README.md 重新准备变更的资源并配置构建。旧版 Montserrat 占位字体和灰色 PNG 仅用于历史版本，不能作为现行视觉验收依据。",
+      "pattern": "firmware-pro2 的 UI 资产不在仓库里：运行时从设备 EMMC 的 A: 盘加载，PC 模拟需自行生成字体 bin + 占位 PNG",
+      "details": "固件源码引用 `A:/assets/font/font_montserrat_*.bin`（10 个字号：14/16/20/22/24/26/28/30/32/48，ui_font_manager.c 的 map）和 `A:/assets|res/**.png` 图片，这些文件运行时由 EMMC 提供，仓库中不存在。模拟器方案：①字体用 `npx lv_font_conv@1.5.3`（pin 版本防供应链风险）从 Montserrat TTF 生成 `--format bin --bpp 4 --range 0x20-0x7E`，格式与固件 ui_binfont_loader.c 一致；②图片用 Python 脚本扫固件 .c/.h 源码正则 `A:(/(?:assets|res)/[\\w./-]+?\\.png(?:\\.png)?)` 提取引用路径，逐个生成灰色半透明占位 PNG（文件名 `_NN` 后缀推断尺寸，默认 32×32），已存在文件 SKIP 不覆盖——拿到真机资产直接覆盖即可。注意固件源码存在 `.png.png` 双后缀引用和 `/res/`（非 /assets/）路径两种偶发形态，正则要兼容。",
       "confidence": 0.95
     },
     {
@@ -1102,7 +1102,7 @@
       "category": "quirk",
       "platform": "firmware",
       "pattern": "LVGL 固件 lv_conf.h 移植到 PC 模拟器的 host 化适配 checklist（firmware-pro2 实测 11 处）",
-      "details": "把嵌入式 LVGL 工程的 lv_conf.h 改为 host（macOS/SDL）可用，firmware-pro2 实测需改 11 处：①LV_COLOR_DEPTH 保持 16/RGB565（与真机一致才能复现渲染）②LV_USE_OS 改 LV_OS_PTHREAD ③开 LV_USE_SDL（窗口+输入）④开 LV_USE_FS_STDIO 且 LV_FS_STDIO_PATH \"resroot\"（资源准备见 K-137）⑤LV_MEM_ADR 置 0（用 malloc 堆，不用固定 SRAM 地址）⑥LV_ATTRIBUTE_FAST_MEM 等段属性宏置空（host 无 ITCM/DTCM 段）⑦关 LV_USE_FS_FATFS ⑧SDL include 路径用 `<SDL.h>`（CMake SDL2::SDL2 target 已把 include/SDL2 加进搜索路径，写 `<SDL2/SDL.h>` 反而找不到）⑨LV_DRAW_SW_ASM/ACCELERATED 置 0（关 NEON/汇编加速）⑩关 LV_USE_DRAW_DMA2D（STM32 硬件外设，host 走软件渲染）⑪固件 display.h 依赖改为直接定义 DISPLAY_BPP 2。通用规律：硬件外设宏（DMA2D/GPU/段属性/固定内存地址）全部关掉或置空，文件系统换 STDIO，OS 换 PTHREAD，颜色深度保持与真机一致。",
+      "details": "把嵌入式 LVGL 工程的 lv_conf.h 改为 host（macOS/SDL）可用，firmware-pro2 实测需改 11 处：①LV_COLOR_DEPTH 保持 16/RGB565（与真机一致才能复现渲染）②LV_USE_OS 改 LV_OS_PTHREAD ③开 LV_USE_SDL（窗口+输入）④开 LV_USE_FS_STDIO 且 LV_FS_STDIO_PATH \".\"（A: 盘映射 CWD，替代 EMMC/FATFS）⑤LV_MEM_ADR 置 0（用 malloc 堆，不用固定 SRAM 地址）⑥LV_ATTRIBUTE_FAST_MEM 等段属性宏置空（host 无 ITCM/DTCM 段）⑦关 LV_USE_FS_FATFS ⑧SDL include 路径用 `<SDL.h>`（CMake SDL2::SDL2 target 已把 include/SDL2 加进搜索路径，写 `<SDL2/SDL.h>` 反而找不到）⑨LV_DRAW_SW_ASM/ACCELERATED 置 0（关 NEON/汇编加速）⑩关 LV_USE_DRAW_DMA2D（STM32 硬件外设，host 走软件渲染）⑪固件 display.h 依赖改为直接定义 DISPLAY_BPP 2。通用规律：硬件外设宏（DMA2D/GPU/段属性/固定内存地址）全部关掉或置空，文件系统换 STDIO，OS 换 PTHREAD，颜色深度保持与真机一致。",
       "confidence": 0.9
     },
     {
@@ -2032,7 +2032,7 @@
       "scenario": "perps-negative-assertions",
       "pattern": "Perps Tooltip/统计/搜索的缺失状态必须用反例证明不能通过",
       "details": "触发场景：维护 Perps 盈亏 Tooltip、统计、带词分类搜索或键盘高亮断言。2026-10-29 离线抽取现有实际回调验证：Tooltip null、统计字段全 null、BT 的其他分类仅 ETH/空列表，以及同名不同 DEX 选错项均可被当前脚本判通过。应先断言组件/必需字段存在，再比较值；切图异常不可吞；带词查询验证目标资产身份；键盘用唯一 id/DEX/报价币比较。证据 shared/reports/perps-automation-audit-2026-10-29/counterexamples.json。2026-10-29修复后37条离线回归全部通过；Tooltip/统计新TF实机通过。新增反例覆盖testid重复但报价币不同：按唯一高亮索引及完整行身份验证，不能仅比较名称或重复testid。修复后证据 shared/reports/perps-fixes-coverage-2026-10-29/harness-offline.tap；原反例文件保留历史，不覆盖。",
-      "confidence": 1.0,
+      "confidence": 1,
       "source": "Perps automation audit 2026-10-29",
       "lastVerified": "2026-10-29"
     },
@@ -2043,7 +2043,7 @@
       "scenario": "perps-coverage-accounting",
       "pattern": "Perps 执行通过率不能替代手动场景覆盖率",
       "details": "触发场景：汇总 Perps 自动化覆盖率。2026-10-29 当前手动真源21份1029行，旧19份962行遗漏10-28新增Native存取款40行与分享27行。51个桌面编排组和Web/插件同逻辑注册不等于逐行覆盖；45/51是历史执行通过率。没有手动行→具体断言→平台执行证据映射时，整体场景百分比应标未建立，源码参数化数量和TODO不并入UI覆盖率。 本轮已建立完整逐行台账：shared/reports/perps-fixes-coverage-2026-10-29/coverage-ledger.json，1029行逐项绑定原文哈希、明确已断言/缺口及具体代码锚点。完整13/1029=1.26%，部分250，未覆盖766；其中10完整行含UI断言(0.97%)、3行仅源码组件隔离。涉及263/1029=25.56%不能称完整覆盖率；平台实机结果与实现覆盖分列，TODO不计通过或完整覆盖。生成时核对手动原文哈希，避免文档变更后沿用旧结论。 用户随后明确只统计Desktop，当前展示应改用desktop-coverage-ledger.json：1029原始行中，其他平台专属87、纯跨端对比5、03-12明确被03-20取代的历史文档21行列不适用，当前Desktop有效916行。混合行只评价Desktop分支；任一端连续开关3次(D09-30)已有Desktop完整断言，不能因移动未实现判部分。结果完整14/916=1.53%(含UI11行=1.20%、纯源码3行)，部分244、未覆盖658；已有断言涉及258/916=28.17%。旧13/250/766保留为全端历史，不能再用作Desktop当前指标。其他端未执行不应降低Desktop实现覆盖，实机执行另列。报告HTML章节ID与筛选器ID必须唯一，避免getElementById选到章节导致默认范围错误；离线DOM验收已覆盖唯一ID、916默认范围与113排除项。",
-      "confidence": 1.0,
+      "confidence": 1,
       "source": "Perps automation audit and row-ledger verification 2026-10-29",
       "lastVerified": "2026-10-29"
     },
@@ -2054,7 +2054,7 @@
       "scenario": "perps-portfolio-entry",
       "pattern": "Perps 投资组合入口不得用全局返回按钮清理后台导航栈",
       "details": "Perps 前后台页面可能同时有余额，不能按 y > 50、非零矩形或全局返回按钮判断。幂等进入 Perps 并解锁后点击唯一可操作的余额控件，等待图表类型和弹窗标识。见 src/tests/shared/perps/portfolio.mjs 的 openPortfolioPopup。",
-      "confidence": 1.0,
+      "confidence": 1,
       "lastVerified": "2026-10-29"
     },
     {
@@ -2064,7 +2064,7 @@
       "scenario": "perps-restore-stop-platform",
       "pattern": "Perps恢复失败必须穿透safeStep并停止整个队列；平台连接不可借用Desktop",
       "details": "触发场景：维护Perps各平台CLI、Dashboard或图表故障注入。恢复异常以fatalRestore标记，safeStep记录后仍重新抛出；图表内层finally（配额补丁、默认Volume、绘图/设置/RSI）也必须标记，否则外层成功恢复草稿仍会掩盖内部污染。Dashboard含fn和仅run两种入口、单文件及跨文件CLI都按同一策略停止；剩余条目标明未执行。37条离线实际回调/执行器测试证明普通断言可继续、恢复失败不执行下一例。Web必须精确WEB_URL origin，插件必须ONEKEY_EXT_ID，找不到唯一目标即失败，不启动或借用Desktop。非空12.34草稿在收藏004和图表008实机切币、刷新后均恢复，结束再恢复用户原始空草稿。证据 shared/reports/perps-fixes-coverage-2026-10-29/nonempty-ui.json。",
-      "confidence": 1.0,
+      "confidence": 1,
       "lastVerified": "2026-10-29"
     },
     {
@@ -2074,7 +2074,7 @@
       "scenario": "perps-failure-screenshot",
       "pattern": "失败取证截图必须有独立超时，不能阻塞状态恢复",
       "details": "触发场景：2026-10-29 TF 20261029030，SEARCH-008九个真实列表样本已采完，永续568px、自选/现货524px，正确触发44px失败后停在截图。独立CDP screenshot(timeout:5000)确认为截图超时，不能把等待当测试仍在构造前置或放宽高度断言。通用safeStep目录截图及screenshot helper增加5000ms，截图不可用时保留原断言失败并继续finally。中断首次执行后，按SEARCH-008-before原始收藏/表单快照恢复并独立比较再重跑；不中断用户OneKey。截图超时两条回归及其余合计37条离线通过。证据 shared/reports/perps-fixes-coverage-2026-10-29/screenshot-red.tap 与 search-interrupted-restored.json。 最终005/007重跑均通过；desktop-final-state.json独立读回确认原收藏和完整表单恢复，实机9组8通过1产品高度失败；截图失败不再妨碍恢复。",
-      "confidence": 1.0,
+      "confidence": 1,
       "lastVerified": "2026-10-29"
     },
     {
@@ -2084,7 +2084,7 @@
       "scenario": "perps-selector-full-row-identity",
       "pattern": "Perps同名DEX行的可视检查也要联合testid和完整显示名",
       "details": "触发场景：2026-10-29新TF SEARCH-005跨屏滚动选中AAOI后，名称Locator命中xyz-AAOI和para-AAOI两行，boundingBox抛strict mode violation；不能只修高亮断言而保留后续名称定位。新增selectedRow通过显示名与page.getByTestId(item.id)交集并断言count=1：同名不同DEX靠ID区分，同ID不同现货报价币靠完整显示名区分。实际helper回归在两类重复身份均只返回目标；37条离线通过，实机最终复验另存日志。证据 shared/reports/perps-fixes-coverage-2026-10-29/dex-locator-red.tap。 最终新TF复验SEARCH-005六步骤全部通过，原收藏/表单恢复独立核对；最终证据live-results/SEARCH-005.json。",
-      "confidence": 1.0,
+      "confidence": 1,
       "lastVerified": "2026-10-29"
     },
     {
@@ -2094,7 +2094,7 @@
       "scenario": "perps-keyboard-fixture-precondition",
       "pattern": "BTC搜索结果首行可能是BTCD；固定资产收藏前按完整身份建立高亮",
       "details": "触发场景：2026-10-29新TF SEARCH-007准备永续关键词BTC，默认首项为para-BTCD；旧脚本直接收藏首项后却断言原生BTC存在，误报产品快捷键失败。新增selectFixtureWithKeyboard按id+完整显示名找到唯一索引，先回首项再真实方向键到目标，复核所选身份后才快捷收藏。默认高亮用例仍单独验证首项，不把目标资产强选掩盖默认行为。实际helper反例BTCD/IREN/BTC证明必须导航到第三项，目标缺失即失败。37条离线回归通过；最终实机结果另列。 最终新TF SEARCH-007五步骤全部通过，实际BTC快捷添加/取消及现货/永续隔离通过，结束收藏和完整表单恢复。证据live-results/SEARCH-007.json。",
-      "confidence": 1.0,
+      "confidence": 1,
       "lastVerified": "2026-10-29"
     },
     {
@@ -5242,6 +5242,174 @@
       "confidence": 0.95,
       "pattern": "助记词核对的点击后等待保持固定时长；导出搜索框、路径选项和公钥密码框再最多等 5 秒",
       "details": "2026-12-18 把 01–08 和 common 的点击后等待改成最大 5 秒后，私钥导入重命名报 text not visible 重命名，Akash 在 5 秒内仍停在 Babylon Genesis。用户要求全部恢复。其余等待仍是改动前的固定等待，包括重命名的 400ms、300ms、600ms 和 8 秒落定窗口。同日曾把点账户编辑按钮后的等待提到 450ms，地址复制仍打不开 Polkadot 第 1 个账户的复制菜单，用户看到菜单闪开后马上关闭，要求改回 350ms。04 地址复制含重试、05 私钥导出、06 公钥导出现在都是点完编辑按钮等 350ms。地址复制只点当前视口内该账户行的编辑按钮，坐标用按钮中心。完整按下和松开后若菜单里没有复制地址，不再按 Escape，改为再单点一次把关掉的菜单重新打开。第 1 个账户已在视口内时不再滚动。不要把这些固定等待改回最大等待，账户菜单的 350ms 也不要再加轮询。同日 24 词私钥导出在点开网络选择器后搜索框只查了一帧，弹层仍在转圈，报 chain search box not visible。用户确认在原有固定等待之后补最多 5 秒、出现即继续：05 和 06 点完网络选择器后等搜索框；05、06 以及 03、04 的派生路径在 400ms 后等选项出现；06 公钥复制在 400ms 后等密码框。私钥复制原有最多 8 秒轮询保持不变。"
+    },
+    {
+      "id": "K-642",
+      "category": "timing",
+      "platform": "mobile",
+      "confidence": 1,
+      "pattern": "Appium 等待须覆盖首次查询；关键步骤失败后只做恢复",
+      "details": "旧 Android byTestId 在元素尚未挂载时先抛错，导致 waitForDisplayed 的超时不起作用。使用 MobilePage.waitFor，每轮重新解析可见实例；ID 未登记和驱动错误不可吞掉。strictStep 抛错停止后续操作，safeStep 保持失败返回 false 的旧契约；finally 用 restoreStep 回滚并回读，停止后仍执行，恢复失败标记 fatalRestore 并停止该设备剩余用例；空用例或跳过断言不能返回 passed。离线回归见 scripts/mobile-regression.test.mjs。"
+    },
+    {
+      "id": "K-643",
+      "category": "locator",
+      "platform": "mobile",
+      "confidence": 0.9,
+      "pattern": "手机首页按头像抽屉或更多菜单分流，设置客服须区分初始落点",
+      "details": "app-monorepo cd62297 的 MDHeader 在原生首页显示 home-profile-avatar，通知和设置在 profile-drawer 内；旧布局为 moreActions。复用 WalletHomePage.openSettings，不点抽屉同名客服。手机版本在设置首页底部；客服有未读时可直接进入历史页。需用目标包真机复核，离线驱动验证不算实机通过。"
+    },
+    {
+      "id": "K-644",
+      "category": "locator",
+      "platform": "mobile",
+      "confidence": 0.9,
+      "pattern": "移动端地址簿入口随首页布局变化，网络搜索框的 testID 带前缀",
+      "details": "新版从头像 → 设置 → 钱包 → 地址簿进入，旧版从更多菜单按文案进入，wallet-address-book 是 trackID。复用 AddressBookPage.openFromMore。网络选择器使用 address-book.network.search，SearchBar 会给 testID 添加 nav-header-search- 前缀。OneKey 6.9.0 Android 版已验证新版入口、异步错误提示和保存状态，切链键盘见 K-558。"
+    },
+    {
+      "id": "K-645",
+      "category": "assertion",
+      "platform": "mobile",
+      "confidence": 0.9,
+      "pattern": "首次引导写入用例隔离执行，按钱包类型核对首页和同一账户行",
+      "details": "每条写入用例使用独立空实例和专用测试参数，不记录请求体或敏感页面截图。新建钱包核对未备份引导；首次导入先设置密码，再输入测试助记词，核对首账户和独立预期 Ethereum 地址（全网络列表见 K-560，旧版可切单网络）。观察地址和公钥账户另核对网络及观察警告，同一账户行匹配名称和地址首 6 尾 4，不等同于完整地址验证。"
+    },
+    {
+      "id": "K-646",
+      "category": "locator",
+      "platform": "android",
+      "confidence": 1,
+      "pattern": "设置项 testID 可能落在无文案且不可点击的内层布局",
+      "details": "Pixel 6 / Android 17 / OneKey 6.9.0：官方渠道及关于入口的 testID 节点返回空 text、字符串 null 的 content-desc，且 clickable=false。以已定位行的 resource-id 和实时 bounds 约束全局 XPath，取最近可点击祖先，校验实际可用状态与同一行名称。不可用整个页面出现预期文字替代同一行断言。"
+    },
+    {
+      "id": "K-647",
+      "category": "timing",
+      "platform": "android",
+      "confidence": 1,
+      "pattern": "地址簿网络搜索返回时键盘仍可能遮挡 Memo/Tag 输入框",
+      "details": "Pixel 6 / Android 17 / OneKey 6.9.0：网络名称和保存按钮已出现时，UiAutomator2 可能只看得到 Tag 标题，输入框仍被键盘遮挡。AddressBookPage.selectNetwork 在返回表单后收起键盘并轮询 isKeyboardShown，再核对原输入框 testID。实机复跑 Cosmos、XRP Ledger 均可见，Bitcoin、Ethereum 均隐藏。"
+    },
+    {
+      "id": "K-648",
+      "category": "assertion",
+      "platform": "android",
+      "confidence": 1,
+      "pattern": "首次创建后不要用余额控件是否挂载代替未备份首页判断",
+      "details": "Android 16 模拟器 / OneKey 6.9.0：备份引导和两个备份入口显示时仍可定位 home-total-balance。按 Account 首页规则直接检查交易和充值入口、手机顶部 Banner 均隐藏。多设备连接时首次引导需通过 APPIUM_ANDROID_UDID 绑定独立空实例，不依赖 deviceName。"
+    },
+    {
+      "id": "K-649",
+      "category": "locator",
+      "platform": "android",
+      "confidence": 1,
+      "pattern": "首次导入后的全网络首页可能不挂载单网络切换器",
+      "details": "Android 16 / OneKey 6.9.0：全网络首页有 all-networks-manager-trigger，但没有 account-network-trigger-button。确认首账户后由 account-selector-copy-address-btn 打开地址列表，只匹配 Ethereum 同行地址首 8 尾 6，不取其他 EVM 链的相同地址。观察账户列表则展示首 6 尾 4。Android content-desc 可能为字符串 null，需回退到可见文本。"
+    },
+    {
+      "id": "K-650",
+      "category": "assertion",
+      "platform": "android",
+      "confidence": 1,
+      "pattern": "观察账户 xpub 不等于 Legacy 地址类型",
+      "details": "Android 16 / OneKey 6.9.0：本轮 BTC 公钥表单显示 Taproot，不能按 xpub 前缀直接假定 Legacy。预先提供独立推导的首地址，提交前检查派生类型，提交后核对观察警告和同一账户行的名称与地址首尾；禁止把 App 自身输出作为测试预期。"
+    },
+    {
+      "id": "K-651",
+      "category": "process",
+      "platform": "android",
+      "confidence": 1,
+      "pattern": "ADB 在线、Appium 会话已建立不等于 OneKey 在前台",
+      "details": "Pixel 6 / OneKey 6.9.0：使用 noReset 时 OneKey 进程仍在，但系统焦点停留在 Launcher，等待 wallet.home.header 超时。多设备面板按序列号和独立 systemPort 建立会话，在用例开始前核对前台包，必要时 activateApp 并等待包名匹配；不清数据、不跨设备接替。"
+    },
+    {
+      "id": "K-652",
+      "category": "locator",
+      "platform": "android",
+      "confidence": 1,
+      "pattern": "官方渠道可能打开 Chrome 自定义标签或普通标签，域名不能代替账号路径",
+      "details": "Pixel 6 / Android 17：Chrome CustomTabActivity 的 url_bar 仅显示域名。打开站点信息，等待 page_info_truncated_url，点击展开后从 page_info_url 读取完整路径。退出站点信息后用 close_button 关闭该标签，activateApp 不一定能退出同任务栈页面。普通标签可直接核对地址栏后切回 OneKey。每次都确认官方渠道列表重新可见，不保存第三方页面截图或原始查询参数。"
+    },
+    {
+      "id": "K-653",
+      "category": "timing",
+      "platform": "android",
+      "confidence": 1,
+      "pattern": "新建 Android 模拟器首次会话可能在安装驱动或启动 OneKey 时超时",
+      "details": "Android 16 空实例首次安装 UiAutomator2、am start-activity -W 分别超过 20 秒。这属于会话准备失败，不是钱包导入断言失败。仅一次性实例放宽 uiautomator2ServerInstallTimeout 和 adbExecTimeout，仍须校验设备绑定和空白引导页后才能写入测试钱包。"
+    },
+    {
+      "id": "K-654",
+      "category": "locator",
+      "platform": "android",
+      "confidence": 1,
+      "pattern": "保存后回读地址簿分组不能依赖 UiAutomator2 XPath 2 的 preceding 轴",
+      "details": "Android 16 模拟器已保存并重新进入联系人列表时，preceding::*[...][1] 触发 ListItr 转 NodeType 异常。按显示顺序读取分组标识和目标联系人，使用其最近的展开分组。address-item 对应内层布局，名称和地址在最近有 content-desc 的祖先及其子文本上（同 K-557），按目标行核对，不在全屏搜索。回读失败不代表写入失败，先核实原记录再换未使用的样本重跑。"
+    },
+    {
+      "id": "K-655",
+      "category": "process",
+      "platform": "android",
+      "confidence": 1,
+      "pattern": "重新激活 OneKey 后可能直接回到官方渠道页",
+      "details": "Pixel 6 从 Launcher 激活 noReset 会话后恢复到 Official channels，等待 wallet.home.header 会超时。设置前置先同时确认渠道页标题和官网行，再返回并验证设置首页；不要对未知页面盲按返回。"
+    },
+    {
+      "id": "K-656",
+      "category": "assertion",
+      "platform": "android",
+      "confidence": 1,
+      "pattern": "X 原生落点可能是关注确认问题，不能只等待独立账号标签",
+      "details": "Pixel 6 上英文 OneKey 跳转中文 X 实际显示「你想关注 @OneKeyHQ吗？」。用 OneKey 语言确定预期账号，按原生包名与完整文案核验，区分关注确认和主页，不点击关注。Instagram 原生返回如遇 permissioncontroller，只尝试重新激活 OneKey，不能修改权限。"
+    },
+    {
+      "id": "K-657",
+      "category": "locator",
+      "platform": "android",
+      "confidence": 1,
+      "pattern": "地址簿删除使用专用确认框；列表空白与搜索无结果是两种状态",
+      "details": "Pixel 6 的 Delete Contact 对话框为 address-remove-confirm / address-remove-cancel，不是 dialog-confirm-btn。仅清理本轮保存、且在编辑页复核随机名、网络、完整地址及备注的记录。列表无联系人时显示 No addresses added，有其他记录时用 nav-header-search-address-book-search-bar 搜完整地址验证无匹配，不能将视口不可见当作已删除。"
+    },
+    {
+      "id": "K-658",
+      "category": "process",
+      "platform": "android",
+      "confidence": 1,
+      "pattern": "首次引导需区分六位 PIN 和长密码，公钥导入需核对选中后的派生类型",
+      "details": "OneKey 6.9.0 创建时六位数字用 pass-code、confirm-pass-code 两步自动提交，不能当成长密码。账户级 xpub 不能单靠前缀确定派生类型；用独立预期首地址确定类型，必要时点击 derive-type-input 切换，在表单内回读选中项，再核对同一账户行地址首尾。"
+    },
+    {
+      "id": "K-659",
+      "category": "locator",
+      "platform": "android",
+      "confidence": 1,
+      "pattern": "观察地址选 Ethereum 复用地址簿选链，冷启动首账户行单独等待",
+      "details": "Android 16 空实例直接等待 Ethereum 文本超时。通过 selectFormNetwork 搜索并选择 select-item-evm--1，回读网络、观察提示和同一账户行地址。创建后曾在默认 8 秒内未等到 account-item-index-0；为首行留 30 秒，不重复点击或削弱断言。新隔离实例中两条复测均通过。"
+    },
+    {
+      "id": "K-660",
+      "category": "locator",
+      "platform": "android",
+      "confidence": 1,
+      "pattern": "通用搜索的分类栏和分组标题同名，ETH 等词在多个分类重复",
+      "details": "OneKey 6.9.0 使用 nav-header-search-universal-search-search-bar。仅点击输入框下第一排分类，切换后核对原词、目标分组及同一结果行的字段；不同帧或全屏拼接会把股票、代币、合约混淆。清空输入用 universal-search-search-bar-clear，不点清历史按钮。原生 XML 含账户和历史，仅在内存解析。"
+    },
+    {
+      "id": "K-661",
+      "category": "process",
+      "platform": "android",
+      "confidence": 1,
+      "pattern": "偏好语言切换会重建 Activity，主题弹层仍能看到下层旧值",
+      "details": "Pixel 6 切换英文与简体中文（新加坡）或确认默认货币后可能回到钱包首页，识别页头后需重进偏好。主题选择等待弹层消失再读三行并验证画面。默认货币的 Crypto 中文为「币种」。恢复步骤即使收到面板停止也要执行，且兼容 CLI 无步骤监听器。"
+    },
+    {
+      "id": "K-662",
+      "category": "assertion",
+      "platform": "android",
+      "confidence": 1,
+      "pattern": "通用搜索 Emoji 应以原生输入框 getText 精确比对",
+      "details": "实测 backup😂 和单独 😂，UiAutomator2 XML 解析后分别为 15、9 个 UTF-16 单元，保留数字实体；同帧原生 getText 精确返回 8、2 个单元。256、1024 个 x 两种读取一致。不要丢弃 Emoji 或按实体长度误判产品截断。"
     }
   ],
   "scenarios": {
@@ -6460,6 +6628,32 @@
         "K-043",
         "K-619",
         "K-620"
+      ]
+    },
+    "mobile-appium": {
+      "description": "移动端 Appium 用例：等待与恢复、首页与设置入口、首次引导、地址簿、通用搜索、偏好设置和 Android 多设备执行",
+      "required_knowledge": [
+        "K-642",
+        "K-643",
+        "K-644",
+        "K-645",
+        "K-646",
+        "K-647",
+        "K-648",
+        "K-649",
+        "K-650",
+        "K-651",
+        "K-652",
+        "K-653",
+        "K-654",
+        "K-655",
+        "K-656",
+        "K-657",
+        "K-658",
+        "K-659",
+        "K-660",
+        "K-661",
+        "K-662"
       ]
     }
   }

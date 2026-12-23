@@ -98,7 +98,7 @@ async function fixture(t, {missingStopHook = false} = {}) {
   };
   write('package.json', '{"type":"module"}');
   symlinkSync(new URL('../../node_modules', import.meta.url), join(root, 'node_modules'), 'dir');
-  for (const file of ['cli/run-handler', 'dashboard/test-registry', 'dashboard/test-executor', 'dashboard/server']) {
+  for (const file of ['cli/run-handler', 'dashboard/test-registry', 'dashboard/test-executor', 'dashboard/server', 'dashboard/android', 'dashboard/android-reports', 'dashboard/android-sandbox', 'dashboard/mobile-scope']) {
     write(file + '.js', ts.transpileModule(src(file + '.ts'), {
       compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 },
     }).outputText);

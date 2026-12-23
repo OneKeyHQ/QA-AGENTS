@@ -3,7 +3,6 @@
 export const IOS_HOME_ELEMENTS = [
   'Wallet-Tab-Header',
   'AccountSelectorTriggerBase',
-  'header-right-notification',
 ];
 
 export const IOS_HOME_SMOKE_CASES = [

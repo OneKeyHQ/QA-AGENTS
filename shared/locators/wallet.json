@@ -2,6 +2,18 @@
   "module": "wallet",
   "description": "Locators for wallet module. source_testid values come from app-monorepo React Native source and are shared across all platforms.",
   "elements": {
+    "wallet.home.banner-top": {
+      "primary": "[data-testid=\"home-wallet-banner-stack-top\"]",
+      "source_testid": "home-wallet-banner-stack-top",
+      "ui_display_name": "钱包首页横幅",
+      "description": "手机布局当前最上层的可见横幅卡片，不是余额概览",
+      "page": "wallet-home",
+      "platform": ["android", "ios"],
+      "feature": ["onboarding", "wallet-home"],
+      "source": "packages/kit/src/views/Home/components/WalletBanner/WalletBanner.tsx@cd62297",
+      "last_verified": "2026-12-16",
+      "verification_status": "source-verified-ui-pending"
+    },
     "wallet.account.add_account_button": {
       "primary": "[data-testid=\"add-account-button\"]",
       "source_testid": "add-account-button",
@@ -7361,6 +7373,42 @@
       "feature": [
         "wallet"
       ]
+    },
+    "wallet.home.profile-avatar": {
+      "primary": "[data-testid=\"home-profile-avatar\"]",
+      "source_testid": "home-profile-avatar",
+      "ui_display_name": "个人头像",
+      "description": "手机钱包首页打开个人抽屉",
+      "page": "wallet-home",
+      "platform": ["android", "ios"],
+      "feature": ["wallet-home"],
+      "source": "packages/kit/src/components/ProfileDrawer/ProfileAvatarFrame.tsx@cd62297",
+      "last_verified": "2026-12-16",
+      "verification_status": "source-verified-ui-pending"
+    },
+    "wallet.profile.notifications": {
+      "primary": "[data-testid=\"profile-drawer-notifications\"]",
+      "source_testid": "profile-drawer-notifications",
+      "ui_display_name": "通知",
+      "description": "个人抽屉中的通知入口",
+      "page": "profile-drawer",
+      "platform": ["android", "ios"],
+      "feature": ["wallet-home"],
+      "source": "packages/kit/src/components/ProfileDrawer/ProfileDrawerContent.tsx@cd62297",
+      "last_verified": "2026-12-16",
+      "verification_status": "source-verified-ui-pending"
+    },
+    "wallet.profile.settings": {
+      "primary": "[data-testid=\"profile-drawer-settings\"]",
+      "source_testid": "profile-drawer-settings",
+      "ui_display_name": "设置",
+      "description": "个人抽屉中的设置入口",
+      "page": "profile-drawer",
+      "platform": ["android", "ios"],
+      "feature": ["settings"],
+      "source": "packages/kit/src/components/ProfileDrawer/ProfileDrawerContent.tsx@cd62297",
+      "last_verified": "2026-12-16",
+      "verification_status": "source-verified-ui-pending"
     },
     "wallet.wallet-bound-referral-code-button": {
       "primary": "[data-testid=\"wallet-bound-referral-code-button\"]",

@@ -269,6 +269,10 @@
   }
   .mt-btn:hover { background: rgba(255,255,255,0.08); color: var(--text); }
   .mt-btn.active { background: rgba(74,222,128,0.18); color: var(--green); border-color: rgba(74,222,128,0.35); }
+  .platform-bar:has([data-platform="mobile"].active) { flex-wrap: wrap; }
+  #mobileBatchFrame { flex: 1; min-height: 0; width: 100%; border: 0; }
+  #mobileBatchFrame:not([hidden]) ~ .control-bar,
+  #mobileBatchFrame:not([hidden]) ~ .main { display: none; }
   .checklist-row-name { flex: 1; font-size: 12px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .checklist-row-count { font-size: 10px; color: var(--text2); flex-shrink: 0; }
   .checklist-orphan-badge { font-size: 9px; color: var(--red); background: rgba(248,113,113,0.12); border: 1px solid rgba(248,113,113,0.3); border-radius: 3px; padding: 1px 5px; flex-shrink: 0; cursor: help; }
@@ -475,10 +479,11 @@
       &#9881; 接口
     </button>
   </div>
-  <div id="mobileTargetPicker" data-build="mobile-picker-v2" style="display:flex; margin-left:auto; gap:8px; align-items:center;">
+  <div id="mobileTargetPicker" data-build="mobile-picker-v2" style="display:none; margin-left:auto; gap:8px; align-items:center;">
     <span class="platform-label" style="font-size:12px;">移动端目标</span>
     <button class="mt-btn active" id="mtBtnAndroid" data-mt="android" onclick="setMobileTarget('android')">Android</button>
     <button class="mt-btn" id="mtBtnIos" data-mt="ios" onclick="setMobileTarget('ios')">iOS</button>
+    <button class="mt-btn" id="mtBtnBatch" data-mt="batch" aria-controls="mobileBatchFrame" onclick="showMobileBatch(true)">Android 多设备</button>
   </div>
   <div id="apiShortcuts" hidden>
     <div id="apiEnvironment">
@@ -489,6 +494,8 @@
     <button id="apiDaily" class="header-btn" onclick="startRun('daily')">每日巡检 · 生产</button>
   </div>
 </div>
+
+<iframe id="mobileBatchFrame" title="Android 多设备执行与测试报告" hidden></iframe>
 
 <nav id="apiNav" aria-label="接口模块" hidden>
   <h2>接口用例 · 按模块</h2>
@@ -747,6 +754,7 @@ let timerInterval = null;
 // ---- Platform Switcher ----
 function switchPlatform(platform) {
   if (state === 'running' || runActionPending) return;
+  if (currentPlatform === 'mobile' && platform !== 'mobile') showMobileBatch(false);
   if (apiOnly && platform !== 'api') {
     apiOnly = false;
     void fetchRegistry();
@@ -769,7 +777,6 @@ function displayPlatform(platform) {
     tab.classList.toggle('active', tab.dataset.platform === platform);
   });
   // Show/hide mobile-target picker — only meaningful when on mobile tab.
-  // Default is visible (flex). Hide on non-mobile tabs.
   const picker = document.getElementById('mobileTargetPicker');
   if (picker) {
     picker.style.display = platform === 'mobile' ? 'flex' : 'none';
@@ -785,10 +792,33 @@ function displayPlatform(platform) {
   if (isApi()) void syncApiCatalog();
 }
 
+// Multi-device is a view, not a new Appium platform. Preserve the single-device target.
+let singleMobileTarget = 'android';
+function showMobileBatch(show) {
+  if (show && (currentPlatform !== 'mobile' || state === 'running')) return;
+  const frame = document.getElementById('mobileBatchFrame');
+  frame.hidden = !show;
+  if (show && !frame.hasAttribute('src')) frame.src = '/android';
+  if (!show) frame.removeAttribute('src');
+  document.querySelectorAll('#mobileTargetPicker [data-mt]').forEach(button => {
+    const active = button.dataset.mt === (show ? 'batch' : singleMobileTarget);
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
+}
+
+function dropUnselectableMobileCases() {
+  if (currentPlatform !== 'mobile') return;
+  for (const c of registry.flatMap(g => g.cases || [])) if (!selectable(c)) selected.delete(c.id);
+  renderTree();
+  renderControls();
+}
+
 async function setMobileTarget(target) {
   if (state === 'running') return;
-  document.getElementById('mtBtnAndroid').classList.toggle('active', target === 'android');
-  document.getElementById('mtBtnIos').classList.toggle('active', target === 'ios');
+  singleMobileTarget = target;
+  showMobileBatch(false);
+  dropUnselectableMobileCases();
   try {
     await fetch('/api/mobile-target', {
       method: 'POST',
@@ -798,12 +828,27 @@ async function setMobileTarget(target) {
   } catch (e) { console.error('setMobileTarget failed:', e); }
 }
 
+// Returns undefined when nothing writes, null when the user declines.
+function confirmMobileWrites(ids) {
+  if (currentPlatform !== 'mobile') return undefined;
+  const wanted = new Set(ids);
+  const writes = registry.flatMap(g => g.cases || [])
+    .filter(c => wanted.has(c.id) && mobileWriteAction(c))
+    .map(c => ({ id: c.id, action: mobileWriteAction(c) }));
+  if (!writes.length) return undefined;
+  const device = singleMobileTarget === 'ios' ? 'iOS（APPIUM_IOS_UDID 指定的设备）' : 'Android（当前 Appium 连接的设备）';
+  const lines = writes.map(w => `· ${w.id}：${w.action}`).join('\n');
+  const ok = confirm(`将在 ${device} 执行以下写入动作：\n${lines}\n\n断连或强制退出可能需要人工恢复。确认该设备仅用于测试？`);
+  return ok ? { platform: singleMobileTarget, cases: writes.map(w => w.id) } : null;
+}
+
 async function loadMobileTarget() {
   try {
     const r = await fetch('/api/mobile-target');
     const { platform } = await r.json();
-    document.getElementById('mtBtnAndroid').classList.toggle('active', platform === 'android');
-    document.getElementById('mtBtnIos').classList.toggle('active', platform === 'ios');
+    singleMobileTarget = platform;
+    if (document.getElementById('mobileBatchFrame').hidden) showMobileBatch(false);
+    dropUnselectableMobileCases();
   } catch {}
 }
 
@@ -913,7 +958,27 @@ function setApiEnvironment(environment) {
   refreshApiSelection();
 }
 
+// Keep in sync with src/dashboard/mobile-scope.ts.
+function mobileFile(c) {
+  return registry.find(g => (g.cases || []).includes(c))?.file || '';
+}
+function mobileScope(c) {
+  const file = mobileFile(c);
+  if (file.startsWith('mobile/modules/ios/') || c.id.startsWith('IOS-')) return 'ios';
+  if (file.startsWith('mobile/modules/android/') || c.id.startsWith('ANDROID-')) return 'android';
+  return 'both';
+}
+function mobileWriteAction(c) {
+  if (mobileFile(c).startsWith('mobile/modules/onboarding/')) return '在一次性空实例写入测试钱包';
+  return { addressBookWrite: '保存并清理测试联系人', preferences: '临时修改并恢复偏好设置' }[c.optIn];
+}
+// Select-all covers daily read-only cases; opt-in and first-run cases stay manual.
+function bulkSelectable(c) {
+  return selectable(c) && !(currentPlatform === 'mobile' && (c.optIn || mobileWriteAction(c)));
+}
+
 function selectable(c) {
+  if (currentPlatform === 'mobile') return ['both', singleMobileTarget].includes(mobileScope(c));
   return !isApi() || (!(c.productionOnly || c.perpsAction) || apiEnvironment === 'production');
 }
 
@@ -1578,6 +1643,8 @@ function toggleGroupSelect(groupKey, checked) {
 
 function toggleCase(id) {
   if (isApi() && (apiLocked() || !registry.some(g => g.cases.some(c => c.id === id && selectable(c))))) return;
+  if (currentPlatform === 'mobile' && !selected.has(id) &&
+    !registry.some(g => g.cases.some(c => c.id === id && selectable(c)))) return;
   if (selected.has(id)) selected.delete(id);
   else selected.add(id);
   renderTree();
@@ -1586,7 +1653,7 @@ function toggleCase(id) {
 
 function toggleSelectAll() {
   if (isApi() && apiLocked()) return;
-  const allCases = registry.flatMap(g => g.cases || []).filter(selectable);
+  const allCases = registry.flatMap(g => g.cases || []).filter(bulkSelectable);
   if (allSelected) {
     selected.clear();
     allSelected = false;
@@ -1599,7 +1666,7 @@ function toggleSelectAll() {
 }
 
 function updateToggleAllBtn() {
-  const allCases = registry.flatMap(g => g.cases || []).filter(selectable);
+  const allCases = registry.flatMap(g => g.cases || []).filter(bulkSelectable);
   allSelected = allCases.length > 0 && allCases.every(c => selected.has(c.id));
   byId('toggleAllBtn').disabled = isApi() && (apiLocked() || !allCases.length);
   document.getElementById('toggleAllBtn').textContent = allSelected ? '取消全选' : '全选';
@@ -1941,16 +2008,19 @@ function stopTimer() {
 // ---- API Actions ----
 async function requestRun(action, ids) {
   if (apiLocked() || isApi()) return false;
+  const mobileWrites = ids ? confirmMobileWrites(ids) : undefined;
+  if (mobileWrites === null) return false;
   runActionPending = true;
   try {
     const options = { method: 'POST' };
     if (ids) {
       options.headers = { 'Content-Type': 'application/json' };
-      options.body = JSON.stringify({ cases: ids });
+      options.body = JSON.stringify({ cases: ids, ...(mobileWrites ? { mobileWrites } : {}) });
     }
     const res = await fetch('/api/' + action, options);
     if (res.ok) return true;
-    alert('服务器拒绝了执行请求，请刷新后核对用例与运行状态。');
+    const { error } = await res.json().catch(() => ({}));
+    alert(error || '服务器拒绝了执行请求，请刷新后核对用例与运行状态。');
   } catch {
     alert('请求发送失败，执行状态未确认。请刷新面板检查当前队列。');
   } finally {

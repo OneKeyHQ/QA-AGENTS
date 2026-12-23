@@ -634,6 +634,29 @@
 | 废弃钱包 | 废弃钱包可直接修改名称，不提示补充数据 |
 | 名称同步 | 同账户名称同步依赖 xfp 数据，补齐后按 `9.4 账户展示与命名规则` 执行 |
 
+### 9.7 Find Address（BTC 查找地址）
+
+> 需求来源：`docs/qa/requirements/Account-Find Address.md`  
+> v1 范围：仅 BTC 接收分支（change=0）；支持 HD 钱包、OneKey HW 钱包（USB / 蓝牙）、OneKey QR 钱包；排除 Ledger / 第三方硬件。
+
+| 规则项 | 规则描述 |
+|-------|---------|
+| 功能定位 | 在当前 BTC 账户 xpub 下按 address index N 派生接收地址 `m/{type}'/0'/{account}'/0/N`；地址级查找，不建账户、不动多网络 indexedAccount |
+| 入口 | BTC 收款页地址列表（接收方向）头部 `⋮` →「查找地址」 |
+| 路径变量 | `type` = 外层列表当前地址类型（purpose'）；`account'` = 当前账户；`change` = 0（固定）；唯一可输入变量为 address index N（0 ~ 2^31-1） |
+| dialog 约束 | 账户名 / 路径、地址类型只读；dialog 内不可切换地址类型；完整路径随序号实时预览；顶部常驻路径记忆 warning |
+| 认领存储 | 本地字段 `findAddresses`（不复用 v4 `customAddresses`）；认领身份 = (deriveType, index)；不上 Cloud Sync |
+| 分区展示 | 「手动找回」置顶分区，非空才显示；严格限当前账户 + 当前地址类型；余额走独立单地址查询，三态 loading / 有值 / 出错 |
+| 总额隔离 | 首页 / 组合总额不含认领余额（后端 gap 限定 balance）；认领余额仅在「手动找回」分区展示 |
+| UTXO 门控 | 认领 UTXO 默认不进自动选币 / 余额 / 发送池；仅「选币 opt-in 展示 → 用户勾选 → 构建签名」时纳入；普通发送与 Send Max 绝不能自动花掉认领 UTXO |
+| 可用额联动 | 未开选币：可用额 = 普通 UTXO 池；已选币：可用额 / Max = 所选 UTXO 之和（`selectedUtxoTotalValue`），非「余额 + 所选」 |
+| gap 拦截 | 仅 off-gap 序号有效；序号落在 gap 已发现集 → 不创建条目，提示已在账户中并定位 |
+| 碰撞去重 | 认领地址后来被 gap 自动发现 → 按地址去重为一行，归入「已使用」，移出「手动找回」 |
+| 移除 | 二次确认；移除 = 重新隐藏，需凭序号重新查找；行内不提供发送快捷入口 |
+| 设备核对 | 收款侧：OneKey HW 用 `btcGetAddress({ showOnOneKey:true })`；QR 用双向扫码核对自定义完整路径 |
+| 签名路径 | 被选中的认领 UTXO 须从 `findAddresses` 兜底解析 relPath；OneKey HW PSBT 分支须读 `addressToPath`，不可写死 `0/0` |
+| 非目标 | 不做 change=1、EVM / Solana 等单地址链、密码学级隐藏（Passphrase 钱包）、导出路径 UI、行内发送、Ledger / 第三方硬件 |
+
 ---
 
 ## 10. 通用规则
@@ -684,6 +707,7 @@
 | 2026-12-02 | 澄清 §3.10 Keyless Wallet 与 OneKey Cloud 同步的关系：Keyless Wallet 是开启/恢复同步的登录凭据，自身账户/地址数据不作为多端同步对象，消除“不参与 OneKey Cloud 同步”与 `Prime-OneKeyCloud.md` 的口径冲突 |
 | 2026-12-01 | 新增 3.10.2 Keyless 删除与重新注册规则：后端专属删除链接、Google / Apple + Email OTP 双认证、链接刷新失效、删除后重注册、已登录钱包不受影响、未登出 PIN 重置不成功及新账号隔离 |
 | 2026-10-29 | 补充移动端云备份密码保存、生物识别验证、云备份下载验证回退及缓存生命周期；补充 KeyTag 点阵图输入、单面 12 词翻面、未备份钱包验证和异常校验规则 |
+| 2026-06-25 | 新增 §9.7 Find Address（BTC 查找地址）规则：入口、路径形态、findAddresses 持久化、UTXO 门控、余额隔离、gap 拦截、设备核对与签名路径；来源 `Account-Find Address` 需求文档 |
 | 2026-06-04 | 补充 §2.4 All networks 添加账户验证口径：创建地址必须校验账户增量、新账户选中、默认地址集合完整；复制地址列表仍出现「创建地址」时必须补建，补建失败则用例失败；修正 all-networks 复制地址弹窗不要求 BTC Nested / Native / Taproot 标签 |
 | 2026-05-08 | 新增 §2.5 当前网络派生路径选择清单：EVM（BIP44 标准 / Ledger Live / Ledger Legacy）、Bitcoin（Taproot / Nested SegWit / Native SegWit / Legacy）、Litecoin（Nested SegWit / Native SegWit / Legacy）、Solana（BIP44 标准 / Ledger Live）、Kaspa（Onekey / Official）；并收敛 §2.4 不再单列 EVM-Ledger Legacy 规则 |
 | 2026-04-17 | §9.1 创建钱包表格修正：头像规则由「支持选择/自定义头像」改为「由系统在创建时生成；创建后不支持修改」，与 `wallet-rules.md` §5.05 头像一致性规则保持同口径 |

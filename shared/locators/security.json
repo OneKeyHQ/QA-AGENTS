@@ -2,6 +2,24 @@
   "module": "security",
   "description": "Locators for security module. source_testid values come from app-monorepo React Native source and are shared across all platforms.",
   "elements": {
+    "security.setup-pin": {
+      "primary": "[data-testid=\"pass-code\"]",
+      "source_testid": "pass-code",
+      "description": "首次设置六位 PIN",
+      "page": "password-setup",
+      "platform": ["android", "ios"],
+      "feature": ["security", "password"],
+      "last_verified": "2026-12-17"
+    },
+    "security.confirm-pin": {
+      "primary": "[data-testid=\"confirm-pass-code\"]",
+      "source_testid": "confirm-pass-code",
+      "description": "首次设置时再次输入六位 PIN",
+      "page": "password-setup",
+      "platform": ["android", "ios"],
+      "feature": ["security", "password"],
+      "last_verified": "2026-12-17"
+    },
     "security.password.confirm_input": {
       "primary": "[data-testid=\"confirm-password\"]",
       "source_testid": "confirm-password",
