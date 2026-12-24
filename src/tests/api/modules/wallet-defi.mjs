@@ -6,6 +6,7 @@ import { delistedB2 } from './wallet-networks.mjs';
 
 export const chainsPath = '/wallet/v1/portfolio/chains';
 export const positionsPath = '/wallet/v1/portfolio/positions';
+export const portfolioKey = 'defi:networks';
 const accountAddress = ACCOUNTS.evm;
 const singles = [
   ['ethereum', 'Ethereum'], ['base', 'Base'], ['arbitrum', 'Arbitrum'],
@@ -71,7 +72,8 @@ for (let start = 0; start < allNetworks.length; start += 10) {
 const unique = ids => Array.isArray(ids) && ids.every(text) && new Set(ids).size === ids.length;
 if (!unique(allNetworks)) throw new Error('钱包 DeFi 单链样本重复或缺少网络编号');
 
-function chains(data) {
+function chains(data, _query, environment) {
+  if (data.success === false || data.error) return failed('持仓支持目录查询未成功');
   const listed = data.networkIds;
   if (!unique(listed) || !listed.length || listed.some(id => !/^[a-z0-9-]{1,24}--[a-z0-9._-]{1,32}$/i.test(id))) {
     return failed('支持网络 networkIds 为空、重复或格式错误');
@@ -79,6 +81,15 @@ function chains(data) {
   const ids = listed.filter(id => id !== delistedB2);
   const missing = allNetworks.filter(id => !ids.includes(id));
   const added = ids.filter(id => !allNetworks.includes(id));
+  if (environment === 'production') {
+    // Intersect with local samples. An API response cannot introduce a new request target.
+    const portfolioNetworks = allNetworks.filter(id => ids.includes(id));
+    if (!portfolioNetworks.length) return failed('生产持仓目录没有可核对的已登记网络');
+    const reason = '生产持仓目录已匹配 ' + portfolioNetworks.length + ' 条链' +
+      (missing.length ? '，已过滤 ' + missing.length + ' 条未上架网络' : '');
+    const result = added.length ? empty(reason + '，新增网络尚未覆盖 ' + added.slice(0,20).join('、')) : passed(reason);
+    return {...result, portfolioNetworks};
+  }
   const changes = [];
   if (missing.length) changes.push('目录缺少已登记网络 ' + missing.join('、'));
   if (added.length) changes.push('新增网络尚未覆盖 ' + added.slice(0,20).join('、') +
@@ -86,6 +97,16 @@ function chains(data) {
   if (changes.length) return failed(changes.join('，'));
   return passed('已核对支持目录中 ' + ids.length + ' 个有效网络' +
     (listed.length === ids.length ? '' : '，已排除下架的 B² Mainnet'));
+}
+
+// Never widen a registered query. Keep the original batch boundaries and account.
+export function positionQuery(query, portfolioNetworks) {
+  if (!portfolioNetworks) return null;
+  const original = [query.networkId].flat();
+  const ids = original.filter(id => portfolioNetworks.includes(id));
+  if (!ids.length) return null;
+  if (ids.length === original.length) return query;
+  return Object.freeze({...query, networkId: ids.length === 1 ? ids[0] : Object.freeze(ids)});
 }
 
 const isDeBank = provider => provider.toLowerCase() === 'debank';
@@ -232,12 +253,17 @@ function sample(id, name, networkId, {isForceRefresh = false, allNetworkBatch = 
   samples.set(id, query);
   const tc = define(id, 'defi', '钱包 DeFi · DeBank ' + name, positionsPath, query, null,
     (result, snapshot) => positions(result, snapshot, allNetworkBatch));
-  return { ...tc, method: 'POST', query, check(body) {
-    if (Array.isArray(networkId)) {
+  return { ...tc, method: 'POST', query, check(body, snapshot = query) {
+    if (Array.isArray(snapshot.networkId)) {
       if (body?.code === 40115) return failed('服务拒绝多链组合，code=40115，客户端会改为逐链查询');
       if (body?.code === 13004) return failed('批量请求超出服务限制，code=13004，客户端会拆分查询');
     }
-    return tc.check(body, query);
+    const result = tc.check(body, snapshot);
+    const size = [snapshot.networkId].flat().length;
+    if (!Array.isArray(networkId) || size === networkId.length || result.status === 'failed') return result;
+    const reason = '本轮已上架 ' + size + '/' + networkId.length + ' 条链，' + result.reason;
+    // The fixed two- and ten-chain boundary checks cannot pass at a smaller size.
+    return allNetworkBatch ? {...result, reason} : empty('未覆盖原组合，' + reason);
   } };
 }
 

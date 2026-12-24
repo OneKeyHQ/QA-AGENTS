@@ -2054,6 +2054,45 @@
         "wallet"
       ]
     },
+    "wallet.token-selector-search-empty": {
+      "primary": "[data-testid=\"TokenSelector-Search-Empty\"]",
+      "source_testid": "TokenSelector-Search-Empty",
+      "source": "app-monorepo",
+      "page": "asset-selector",
+      "platform": [
+        "desktop",
+        "ext"
+      ],
+      "feature": [
+        "receive-from-exchange"
+      ]
+    },
+    "wallet.token-selector-search-error": {
+      "primary": "[data-testid=\"TokenSelector-Search-Error\"]",
+      "source_testid": "TokenSelector-Search-Error",
+      "source": "app-monorepo",
+      "page": "asset-selector",
+      "platform": [
+        "desktop",
+        "ext"
+      ],
+      "feature": [
+        "receive-from-exchange"
+      ]
+    },
+    "wallet.token-selector-search-retry": {
+      "primary": "[data-testid=\"TokenSelector-CrossNetworkSearch-InlineRetry\"]",
+      "source_testid": "TokenSelector-CrossNetworkSearch-InlineRetry",
+      "source": "app-monorepo",
+      "page": "asset-selector",
+      "platform": [
+        "desktop",
+        "ext"
+      ],
+      "feature": [
+        "receive-from-exchange"
+      ]
+    },
     "wallet.asset-selector-aggregate-token-list": {
       "primary": "[data-testid=\"asset-selector-aggregate-token-list\"]",
       "source_testid": "asset-selector-aggregate-token-list",

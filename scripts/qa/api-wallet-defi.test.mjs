@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ACCOUNTS } from '../../src/tests/api/swap/data/fixtures.mjs';
 import { cases, requestFor, runCase } from '../../src/tests/api/modules/index.mjs';
+import { portfolioKey } from '../../src/tests/api/modules/wallet-defi.mjs';
 import { createReader, runDaily } from '../../src/tests/api/daily.mjs';
 import { loadFailures } from '../../src/tests/api/failure-evidence.mjs';
 import { expectedResult } from '../../src/tests/api/report-visual.mjs';
@@ -70,14 +71,16 @@ test('Wallet DeFi retains the reviewed 54 reads and full single and batch direct
 
 for (const environment of ['test','production']) {
   test(environment + ' uses fixed wallet JSON bodies, string vs sorted array and a single force refresh', async t => {
-    const calls = [], timeouts = [];
+    const calls = [], timeouts = [], stopped = new Map();
     const timeout = AbortSignal.timeout.bind(AbortSignal);
     t.mock.method(AbortSignal, 'timeout', ms => { timeouts.push(ms); return timeout(ms); });
     const read = createReader(async (url, init) => {
       calls.push([url,init]);
-      return Response.json({code:0});
-    }, environment);
-    for (const n of [5,...positionNumbers]) await read(ids(n));
+      return Response.json({code:0,data:{networkIds:all}});
+    }, environment, stopped);
+    if (environment === 'production') await assert.rejects(read(ids(6)),{code:'PARAMS'});
+    assert.equal((await runCase(tc(5),read,stopped,undefined,environment)).status,'passed');
+    for (const n of positionNumbers) await read(ids(n));
     assert.equal(calls.length,54);
     assert.deepEqual(timeouts, Array(54).fill(30000));
     for (const [i, [url, init]] of calls.entries()) {
@@ -144,6 +147,96 @@ test('compare the whole support directory in either order, without authorizing n
   assert.match(delta.reason,/evm--99901/);
   assert.match(delta.reason,/evm--77777/);
   assert.equal(requestFor(ids(60)),undefined);
+});
+
+test('同一轮刷新持仓目录时先清除旧范围，失败后阻止查询，恢复后仅允许当前交集', async () => {
+  const stopped = new Map();
+  for (const [networkIds, expected] of [
+    [[base,eth], [eth,base]],
+    [[eth,eth], undefined],
+    [[base], [base]],
+  ]) {
+    const read = async () => ({status:200, body:{code:0,data:{networkIds}}});
+    const directory = await runCase(tc(5), read, stopped, undefined, 'production');
+    assert.equal(directory.status, expected ? 'passed' : 'failed');
+    assert.deepEqual(stopped.get(portfolioKey), expected);
+    if (expected?.includes(eth)) continue;
+    let calls = 0;
+    const result = await runCase(tc(6), () => { calls++; }, stopped, undefined, 'production');
+    assert.equal(calls, 0);
+    assert.equal(result.status, expected ? 'skipped' : 'blocked');
+  }
+});
+
+async function productionPortfolio(t) {
+  const dir = await mkdtemp(join(tmpdir(),'portfolio-directory-'));
+  t.after(() => rm(dir,{recursive:true,force:true}));
+  return async (directory, respond = chains => payload(chains)) => {
+    const sent = [];
+    const report = await runDaily('defi',{dir,environment:'production',pauseEarn:true,fetchImpl:async (url,init) => {
+      if (url.pathname.endsWith('/chains')) return Response.json(directory);
+      const {networkId,isForceRefresh} = JSON.parse(init.body);
+      sent.push({networkId,isForceRefresh});
+      return Response.json(respond([networkId].flat()));
+    }});
+    const row = n => report.rows.find(r=>r.id===ids(n));
+    assert.deepEqual(report.rows.map(r=>r.id),group.map(c=>c.id));
+    assert.deepEqual(report.requests.map(q=>q.route),report.rows.filter(r=>r.attempts).map(r=>r.id));
+    assert.equal(report.requests[0].route,ids(5));
+    return {row,sent};
+  };
+}
+
+test('生产按本轮支持目录裁剪单链和所有批次，不扩展样本，网络恢复后自动重新查询', async t => {
+  const run = await productionPortfolio(t);
+  const removed = ['evm--1313161554','evm--30','evm--7560'];
+  const active = id => !removed.includes(id);
+  const networkIds = [...all.filter(active).reverse(),'evm--100','evm--223'];
+  const {row,sent} = await run({code:0,data:{networkIds}});
+  assert.equal(row(5).status,'skipped');
+  assert.match(row(5).reason,/evm--100/);
+  for (const n of positionNumbers) {
+    const r = row(n);
+    const unavailable = [20,33,48].includes(n);
+    assert.deepEqual([r.status,r.attempts],unavailable ? ['skipped',0] : ['passed',1],r.id);
+  }
+  const expected = [...single,[eth,base],ten,eth,...extra.filter(active),...batches.map(batch=>batch.filter(active))];
+  assert.deepEqual(sent.map(r=>r.networkId),expected);
+  assert.deepEqual(sent.filter(r=>r.isForceRefresh).map(r=>r.networkId),[eth]);
+  const restored = await run({code:0,data:{networkIds:all}});
+  assert.deepEqual(restored.sent.map(r=>r.networkId),inputs);
+  assert.equal(restored.row(5).status,'passed');
+  assert.equal(restored.row(20).status,'passed');
+});
+
+test('生产过滤后仅剩一条网络传字符串，整批空跳过，双链及十链未满足完整场景', async t => {
+  const run = await productionPortfolio(t);
+  const {row,sent} = await run({code:0,data:{networkIds:[base]}});
+  assert.deepEqual(sent.map(r=>r.networkId),[base,base,base,base]);
+  assert.ok(sent.every(r=>!r.isForceRefresh));
+  for (const n of [6,14,55,56,57,58]) assert.deepEqual([row(n).status,row(n).attempts],['skipped',0]);
+  for (const n of [12,13]) assert.deepEqual([row(n).status,row(n).attempts],['skipped',1]);
+  assert.equal(row(59).status,'passed');
+});
+
+test('生产目录不可用时阻止持仓请求，仍在架的网络漏查继续失败', async t => {
+  const run = await productionPortfolio(t);
+  const listed = all.filter(id=>id!=='evm--30');
+  const {row} = await run({code:0,data:{networkIds:listed}}, chains => {
+    const body = payload(chains);
+    if (chains.includes('evm--42161')) body.data.meta.queriedNetworkIds = chains.filter(id=>id!=='evm--42161');
+    return body;
+  });
+  assert.equal(row(5).status,'passed');
+  assert.equal(row(57).status,'failed');
+  assert.match(row(57).reason,/evm--42161/);
+  for (const directory of [{code:1,data:{networkIds:all}}, {code:0,data:{success:false,networkIds:all}},
+    ...[[],[eth,eth],[eth,'invalid'],['evm--223','evm--100']].map(networkIds=>({code:0,data:{networkIds}}))]) {
+    const invalid = await run(directory);
+    assert.equal(invalid.row(5).status,'failed');
+    assert.equal(invalid.sent.length,0);
+    for (const n of positionNumbers) assert.deepEqual([invalid.row(n).status,invalid.row(n).attempts],['blocked',0]);
+  }
 });
 
 test('all position requests validate content, distinguish cache and attribute DeBank to actual rows', () => {
@@ -327,11 +420,13 @@ test('valid totals cannot mask a protocol, network or position count mismatch in
   }
 });
 
+const runTestCase = (n,read,stopped) => runCase(tc(n),read,stopped,undefined,'test');
+
 test('timeouts while waiting for response headers or body are classified as TIMEOUT in traces', async () => {
   for (const code of ['UND_ERR_HEADERS_TIMEOUT','UND_ERR_BODY_TIMEOUT']) {
     const read = createReader(async () => { throw new Error('transport',{cause:{code}}); });
     await assert.rejects(read(ids(12)),{code:'TIMEOUT'});
-    const result = await runCase(tc(12),read);
+    const result = await runTestCase(12,read);
     assert.equal(result.status,'blocked');
     assert.match(result.reason,/超时/);
   }
@@ -362,13 +457,13 @@ test('batch rejections and service errors remain visible. Never silently fall ba
     [502,0,/502/],[504,0,/504/],[200,17,/code=17/]]) {
     let sent = 0;
     const read = createReader(async () => { sent++; return Response.json({...payload(),code},{status}); });
-    const result = await runCase(tc(12),read);
+    const result = await runTestCase(12,read);
     assert.equal(sent,1);
     assert.equal(result.status,'failed');
     assert.match(result.reason,pattern);
   }
   for (const text of ['','<html>error</html>','{"code":0,']) {
-    const result = await runCase(tc(12),createReader(async () => new Response(text)));
+    const result = await runTestCase(12,createReader(async () => new Response(text)));
     assert.equal(result.status,'failed');
   }
 });
@@ -383,14 +478,14 @@ test('DNS, socket, timeout and denials block the wallet host only until the next
       if (typeof cause === 'string') throw Object.assign(new Error('sensitive'),{cause:{code:cause}});
       return cause === 20344 ? Response.json({code:cause}) : new Response('',{status:cause});
     });
-    const first = await runCase(tc(6),read,stopped);
+    const first = await runTestCase(6,read,stopped);
     assert.equal(first.status,'blocked');
     assert.match(first.reason,pattern);
     assert.doesNotMatch(first.reason,/sensitive|untrusted/);
-    for (const n of [5,12,14]) assert.equal((await runCase(tc(n),read,stopped)).attempts,0);
-    await runCase(tc(1),read,stopped);
+    for (const n of [5,12,14]) assert.equal((await runTestCase(n,read,stopped)).attempts,0);
+    await runTestCase(1,read,stopped);
     assert.deepEqual(hosts,['wallet.onekeytest.com','earn.onekeytest.com']);
-    assert.equal((await runCase(tc(6),createReader(async () => Response.json(payload())))).status,'passed');
+    assert.equal((await runTestCase(6,createReader(async () => Response.json(payload())))).status,'passed');
   }
 });
 

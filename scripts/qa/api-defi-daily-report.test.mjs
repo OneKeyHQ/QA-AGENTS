@@ -85,6 +85,39 @@ test('缺组、独立复测覆盖、错批和倒序不混入 DeFi 日报，其�
   }
 });
 
+test('生产 DeFi 仅允许本轮目录证明的跳过，校验实际批次，拒绝伪造目录或替换网络',async t=>{
+  const {run,save,render}=await fixture(t);
+  const active=singleNetworks.filter(n=>!['evm--1313161554','evm--30','evm--7560'].includes(n));
+  const batch=await run({fetchImpl:async url=>url.pathname.endsWith('/chains')
+    ? Response.json({code:0,data:{networkIds:active}})
+    : Response.json({},{status:503})});
+  const skipped=batch.rows.filter(r=>r.status==='skipped');
+  assert.deepEqual(skipped.map(r=>r.id),['API-DEFI-020','API-DEFI-033','API-DEFI-048']);
+  assert.ok(skipped.every(r=>r.attempts===0));
+  assert.deepEqual((await render()).missing,unrelated);
+  const directory=r=>r.rows.find(x=>x.id==='API-DEFI-005');
+  const firstBatch=r=>r.requests.find(x=>x.route==='API-DEFI-055');
+  for (const change of [
+    r=>{delete directory(r).portfolioNetworks;},
+    r=>directory(r).portfolioNetworks.push('evm--1313161554'),
+    r=>directory(r).portfolioNetworks.push('evm--223'),
+    r=>directory(r).portfolioNetworks.push(active[0]),
+    r=>{firstBatch(r).portfolioNetworks[0]='evm--1313161554';},
+    r=>firstBatch(r).portfolioNetworks.pop(),
+    r=>{delete firstBatch(r).portfolioNetworks;},
+    r=>{const row=r.rows.find(x=>x.id==='API-DEFI-006');row.status='skipped';row.attempts=0;
+      r.requests=r.requests.filter(q=>q.route!==row.id);r.summary.failed--;r.summary.skipped++;},
+  ]) {
+    const altered=structuredClone(batch);
+    change(altered);
+    await save(altered);
+    assert.deepEqual((await render()).missing,[...unrelated,'production-defi']);
+  }
+  const invalid=await run({fetchImpl:async()=>Response.json({},{status:503})});
+  assert.equal(invalid.summary.blocked,portfolio.length);
+  assert.deepEqual((await render()).missing,unrelated);
+});
+
 test('Earn 和 Wallet 的暂停各自生效，拒绝漏项、错序、重复请求、错误方法与伪造未执行',async t=>{
   const {run,save,render}=await fixture(t);
   for(const [pauseEarn,pauseWallet] of [[false,true],[true,false],[true,true],[false,false]]) {
@@ -94,9 +127,10 @@ test('Earn 和 Wallet 的暂停各自生效，拒绝漏项、错序、重复请�
     assert.deepEqual(out.missing,unrelated);
     assert.equal(out.counts.blocked,defi.length);
   }
-  const batch=await run({fetchImpl:async()=>Response.json({},{status:503})});
+  const batch=await run({fetchImpl:async url=>url.pathname.endsWith('/chains')
+    ? Response.json({code:0,data:{networkIds:singleNetworks}}) : Response.json({},{status:503})});
   assert.equal(batch.requests.length,defi.length);
-  assert.equal((await render()).counts.failed,defi.length);
+  assert.equal((await render()).counts.failed,defi.length-1);
   for(const change of [
     r=>{r.rows.pop();r.requests.pop();r.summary.failed--;},
     r=>{r.rows[0].id=r.rows[1].id;},

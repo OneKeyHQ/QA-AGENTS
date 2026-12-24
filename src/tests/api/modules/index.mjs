@@ -1,7 +1,7 @@
 import { cases as wallet } from './account.mjs';
 import { cases as walletQueries, walletRequest, walletChain, walletSkipReason, unavailableKey, walletBatchQuery, applyWalletDirectory } from './wallet-queries.mjs';
 import { cases as earn } from './earn.mjs';
-import { cases as portfolio, chainsPath, positionsPath, positionRequest } from './wallet-defi.mjs';
+import { cases as portfolio, chainsPath, positionsPath, positionRequest, portfolioKey, positionQuery } from './wallet-defi.mjs';
 import { cases as utility } from './utility.mjs';
 import { panelTokens } from './market-panel-tokens.mjs';
 
@@ -121,7 +121,19 @@ export async function runCase(tc, get, stopped = new Map(), shouldStop, environm
   const chain=walletChain(tc);
   const skip=walletSkipReason(chain);
   if (skip) return {id,status:'skipped',attempts:0,reason:skip};
+  if (path===chainsPath) stopped.delete(portfolioKey);
+  let position;
+  if (path===positionsPath && environment==='production') {
+    const networks=stopped.get(portfolioKey);
+    if (networks) {
+      position=positionQuery(tc.query,networks);
+      if (!position) return {id,status:'skipped',attempts:0,reason:'生产持仓目录未上架本项网络，未发送请求'};
+    }
+  }
   if (stopped.has(service)) return block('同一服务已暂停，' + stopped.get(service), 0);
+  if (path===positionsPath && environment==='production' && !position) {
+    return block('生产持仓目录不可用，未确认查询范围，未发送请求',0);
+  }
   if (tc===directoryCase && environment==='production') {
     stopped.set('wallet:directory-invalid','生产网络目录不可用，未确认查询范围，未发送请求');
   }
@@ -166,7 +178,11 @@ export async function runCase(tc, get, stopped = new Map(), shouldStop, environm
     return {id, status: 'failed', reason: Number.isInteger(status) ? '响应异常 HTTP ' + status : '响应状态缺失', attempts: 1};
   }
   try {
-    const result = tc.module==='wallet'?tc.check(body,query,environment):tc.check(body,query);
+    const result = tc.module==='wallet' || path===chainsPath ? tc.check(body,query,environment) : tc.check(body,position??query);
+    if (path===chainsPath && result.portfolioNetworks) {
+      stopped.set(portfolioKey,result.portfolioNetworks);
+      return {id,...result,attempts:1};
+    }
     if (tc===directoryCase && (result.directoryValid || ['passed','skipped'].includes(result.status))) {
       applyWalletDirectory(stopped,result,environment);
       return {id,...result,attempts:1};

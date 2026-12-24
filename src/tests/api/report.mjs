@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { cases } from './modules/index.mjs';
 import { walletGroup, walletChain, walletSkipReason, walletBatchQuery, unavailableKey } from './modules/wallet-queries.mjs';
 import { networks } from './modules/wallet-networks.mjs';
+import { chainsPath, positionsPath, positionQuery } from './modules/wallet-defi.mjs';
 import { depositCases, receiptCases, scheduledChecks, perpsActions } from './perps-deposit.mjs';
 import { CHANNELS } from './swap/data/channels.mjs';
 import { renderOverview, capturePreview, swapScope, swapBreakdown, perpsActionSummary } from './report-visual.mjs';
@@ -21,6 +22,7 @@ const marketCases = cases.filter(c=>c.module==='market');
 const marketPerpsCases = [...marketCases,...cases.filter(c=>c.module==='perps')];
 const walletCases = new Map(cases.filter(c=>c.module==='wallet').map(c=>[c.id,c]));
 const defiCases = cases.filter(c=>c.module==='defi');
+const portfolioIds = new Set(defiCases.filter(c=>c.path===positionsPath).flatMap(c=>c.query.networkId));
 const walletNetworkIds = new Set(networks.map(n=>n.networkId));
 const walletChains = new Set(Array.from(walletCases.values(),walletChain));
 const directoryOnlyLightning = networks.filter(n=>n.networkId.startsWith('lightning') && !walletChains.has(n.networkId)).length;
@@ -129,12 +131,23 @@ function validDefiQueue(rows,requests) {
   if (rows.length!==defiCases.length) return false;
   // Earn and Wallet can pause independently, including before the first call.
   const stopped=new Set();
-  let offset=0;
+  let offset=0, active;
   for (const [i,row] of rows.entries()) {
     const tc=defiCases[i];
     if (row.id!==tc.id || row.scope!=='defi' || ![0,1].includes(row.attempts)) return false;
     const service=tc.service??tc.path.split('/')[1];
+    const directory=tc.path===chainsPath;
+    const position=tc.path===positionsPath;
+    const target=position && positionQuery(tc.query,active);
+    if (Object.hasOwn(row,'portfolioNetworks') &&
+        (!directory || !row.attempts || !['passed','skipped'].includes(row.status))) return false;
     if (!row.attempts) {
+      // A skipped POST needs a validated directory from this run. A partial
+      // batch still has a target and must carry its own request trace.
+      if (position && active && !target) {
+        if (row.status!=='skipped') return false;
+        continue;
+      }
       if (row.status!=='blocked') return false;
       stopped.add(service);
       continue;
@@ -143,6 +156,14 @@ function validDefiQueue(rows,requests) {
     if (stopped.has(service) || request?.route!==tc.id || Object.hasOwn(request,'id') || request.walletProbe ||
         (request.method??'GET')!==(tc.method??'GET') ||
         (['passed','skipped'].includes(row.status) && request.status!==200)) return false;
+    if (directory && ['passed','skipped'].includes(row.status)) {
+      active=row.portfolioNetworks;
+      if (!Array.isArray(active) || !active.length || new Set(active).size!==active.length ||
+          !active.every(id=>portfolioIds.has(id))) return false;
+    }
+    if (position) {
+      if (!target || JSON.stringify(request.portfolioNetworks)!==JSON.stringify([target.networkId].flat())) return false;
+    } else if (Object.hasOwn(request,'portfolioNetworks')) return false;
     if (['NETWORK','TIMEOUT',401,403,429].includes(request.status)) {
       if (row.status!=='blocked') return false;
       stopped.add(service);
@@ -264,6 +285,7 @@ async function currentGroup(dir, key, since, withPerpsActions, file='latest-'+ke
       const sent=actionIds.has(row.id) ? trace.some(q=>q.route===row.id && q.method==='POST')
         : trace.some(q=>q.route==='build-tx');
       return {...row,environment,failureTraces:failureData.get(row.id),sent,
+        portfolioNetworks:last?.portfolioNetworks,
         walletGroup:scope==='wallet' ? walletGroup(walletCases.get(row.id)) : undefined,
         http:last?.status, lastRoute:last?.route, ms:trace.length ? trace.reduce((n,r)=>n+r.ms,0) : '—'};
     });

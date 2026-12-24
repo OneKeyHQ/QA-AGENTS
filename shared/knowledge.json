@@ -1,5 +1,5 @@
 {
-  "version": "2.5.27",
+  "version": "2.5.28",
   "lastUpdated": "2026-12-23",
   "categoryIndex": {
     "_description": "按类别索引，AI 先看这里快速定位相关条目，不用扫全文",
@@ -111,8 +111,8 @@
       "id": "K-013",
       "category": "quirk",
       "platform": "desktop",
-      "pattern": "Binance 接收跳转是系统浏览器打开，弹窗会回退",
-      "details": "桌面端选择代币后，OneKey 用系统默认浏览器打开 Binance 链接。弹窗自动从「选择币种」回退到「接收」首页。DOM 中不会残留 Binance 的 href 或跳转文字。断言方式：验证弹窗从代币列表回退到接收首页即可。",
+      "pattern": "Desktop 的 Binance 接收须分别核对弹窗回退、外跳与提币结果",
+      "details": "只读停在点击代币前，选币可能创建地址或预订单。在隔离回放中，预订单回传地址缺失或与本次收款地址不符时不得外跳。popToTop 仅能佐证导航回退，外跳须有独立打开证据，代币与提币结果各自核实。缺证据标未验证。依据 x 30db31f869 的 ReceiveSelector.handleBinancePress 和 Wallet §7.2。",
       "confidence": 0.9
     },
     {
@@ -135,8 +135,8 @@
       "id": "K-016",
       "category": "quirk",
       "platform": "desktop",
-      "pattern": "多网络模式 Binance 接收流程为 代币→网络（与单网络相反）",
-      "details": "单网络模式：点击 Binance → 直接显示代币列表 → 选代币 → 跳转。多网络模式：点击 Binance → 代币列表(带'多链'标签) → 选代币 → 出现'选择网络'页 → 选网络 → 跳转。脚本需要兼容两种流程。",
+      "pattern": "Binance 接收先选代币，所有网络按聚合成员决定是否再选网络",
+      "details": "Desktop 单网络直接选币。所有网络用可区分的普通币、单成员聚合币、多成员聚合币核对。合并后有多个成员时通常再选网络。若账户聚合列表含多个成员、全局候选为空且只有一项法币估值为正，可直接选中该项。按 Wallet §7.2 核对最终网络可提现性。原稿 §2.1 的顺序差异单列。只读止于选币前。依据 x 30db31f869 的 ReceiveSelector、TokenSelector 和 tokenUtils。",
       "confidence": 0.95
     },
     {
@@ -720,8 +720,8 @@
       "id": "K-091",
       "category": "assertion",
       "platform": "all",
-      "pattern": "跨钱包类型（HD/HW/观察）最近转账一致性只抽查 LNURL 地址字符串",
-      "details": "同一闪电网络账户在 HD 钱包 / HW 钱包 / 观察地址下导入时，最近转账列表**不**要求条数、顺序、memo、tag 完全一致（数据源、缓存、本地历史可能存在差异）。**只抽查**：同一对手的 LNURL 地址字符串完全一致（字符、长度、大小写一致，未截断，未退化为原始 pubkey）。源规则：`docs/qa/requirements/Wallet-最近转账.md` §3 跨钱包类型一致性 + 用例 §9。",
+      "pattern": "闪电网络仅接受 BOLT11 发票，隐藏最近转账、我的账户和地址簿快捷列表",
+      "details": "适用于已合入 OneKeyHQ/app-monorepo#15233 的 Lightning 发送页。即使有旧收款记录，也不显示「最近」「账户」「地址簿」三个快捷列表。保留发票输入、粘贴及支持端的扫码入口。LNURL 和闪电地址（LN Address）不能进入付款确认，取消跨钱包类型（HD/HW/观察）的 LNURL 地址一致性抽查。一次性发票不保存为最近收款人，交易历史仍按原规则展示，不能据此推断旧记录已删除。切回非闪电网络后，按原网络和账户核对收款人列表。依据见 `docs/qa/requirements/Wallet-最近转账.md` §2.1 和 `docs/qa/testcases/cases/wallet/2026-04-03_Wallet-发送-最近转账.md` §9。",
       "confidence": 0.95
     },
     {
@@ -1085,16 +1085,16 @@
       "id": "K-136",
       "category": "process",
       "platform": "firmware",
-      "pattern": "OneKey Pro 2 固件 UI 模拟器：~/workspace/codex-workspace/firmware-pro2-sim，可在 macOS 渲染/截图固件真实 LVGL 页面",
-      "details": "用 firmware-pro2 真实 UI 源码（LVGL 9）在 host 渲染 480×800 RGB565 页面，固件仓库零改动（CMake FIRMWARE_DIR 只读引用 ../firmware-pro2 + lvgl submodule）。三种模式：①交互 `./build/onekey-sim`（默认 demo 总菜单，`--page <id>` 打开 21 个注册表页面之一，传不存在的 id 会列出全部）②无头自检 `--frames N` ③批量截图 `SDL_VIDEODRIVER=dummy ./build/onekey-sim --snapshot out`（21 页 PNG 输出到 out/）。必须在工程根目录运行（lv_conf 的 LV_FS_STDIO_PATH \".\" 把 A: 盘映射到 CWD），错误 CWD 不 crash 但字体/图片缺失降级渲染。构建：gen_fonts.sh → gen_placeholder_images.py → cmake -B build -G Ninja → ninja -C build。详见该仓库 README.md。",
+      "pattern": "OneKey Pro 2 固件 UI 模拟器的构建、LVGL 页面渲染与截图",
+      "details": "本仓库 simulators/pro2-sim/ 的面板为 604×1024，尺寸以 src/main.c 的 SIM_HRES、SIM_VRES 为准。按 simulators/README.md 准备固件及资源，在模拟器目录运行。交互用 --page <id>，无头自检用 --frames N，批量截图用 --snapshot <目录>。按本次 build/generated/page_list.inc 和实际输出核对页面及缺参项。不要沿用旧独立工程的尺寸和页数。",
       "confidence": 0.95
     },
     {
       "id": "K-137",
       "category": "quirk",
       "platform": "firmware",
-      "pattern": "firmware-pro2 的 UI 资产不在仓库里：运行时从设备 EMMC 的 A: 盘加载，PC 模拟需自行生成字体 bin + 占位 PNG",
-      "details": "固件源码引用 `A:/assets/font/font_montserrat_*.bin`（10 个字号：14/16/20/22/24/26/28/30/32/48，ui_font_manager.c 的 map）和 `A:/assets|res/**.png` 图片，这些文件运行时由 EMMC 提供，仓库中不存在。模拟器方案：①字体用 `npx lv_font_conv@1.5.3`（pin 版本防供应链风险）从 Montserrat TTF 生成 `--format bin --bpp 4 --range 0x20-0x7E`，格式与固件 ui_binfont_loader.c 一致；②图片用 Python 脚本扫固件 .c/.h 源码正则 `A:(/(?:assets|res)/[\\w./-]+?\\.png(?:\\.png)?)` 提取引用路径，逐个生成灰色半透明占位 PNG（文件名 `_NN` 后缀推断尺寸，默认 32×32），已存在文件 SKIP 不覆盖——拿到真机资产直接覆盖即可。注意固件源码存在 `.png.png` 双后缀引用和 `/res/`（非 /assets/）路径两种偶发形态，正则要兼容。",
+      "pattern": "Pro 2 模拟器的字体、图片或翻译缺失时核对固件资源与运行目录",
+      "details": "当前 CMake 将固件 utils/resource/output/ 下的资源装配到 simulators/pro2-sim/resroot/resource/。核对当前工作目录、资源链接、字体语言覆盖与固件版本，按 simulators/README.md 重新准备变更的资源并配置构建。旧版 Montserrat 占位字体和灰色 PNG 仅用于历史版本，不能作为现行视觉验收依据。",
       "confidence": 0.95
     },
     {
@@ -1102,7 +1102,7 @@
       "category": "quirk",
       "platform": "firmware",
       "pattern": "LVGL 固件 lv_conf.h 移植到 PC 模拟器的 host 化适配 checklist（firmware-pro2 实测 11 处）",
-      "details": "把嵌入式 LVGL 工程的 lv_conf.h 改为 host（macOS/SDL）可用，firmware-pro2 实测需改 11 处：①LV_COLOR_DEPTH 保持 16/RGB565（与真机一致才能复现渲染）②LV_USE_OS 改 LV_OS_PTHREAD ③开 LV_USE_SDL（窗口+输入）④开 LV_USE_FS_STDIO 且 LV_FS_STDIO_PATH \".\"（A: 盘映射 CWD，替代 EMMC/FATFS）⑤LV_MEM_ADR 置 0（用 malloc 堆，不用固定 SRAM 地址）⑥LV_ATTRIBUTE_FAST_MEM 等段属性宏置空（host 无 ITCM/DTCM 段）⑦关 LV_USE_FS_FATFS ⑧SDL include 路径用 `<SDL.h>`（CMake SDL2::SDL2 target 已把 include/SDL2 加进搜索路径，写 `<SDL2/SDL.h>` 反而找不到）⑨LV_DRAW_SW_ASM/ACCELERATED 置 0（关 NEON/汇编加速）⑩关 LV_USE_DRAW_DMA2D（STM32 硬件外设，host 走软件渲染）⑪固件 display.h 依赖改为直接定义 DISPLAY_BPP 2。通用规律：硬件外设宏（DMA2D/GPU/段属性/固定内存地址）全部关掉或置空，文件系统换 STDIO，OS 换 PTHREAD，颜色深度保持与真机一致。",
+      "details": "把嵌入式 LVGL 工程的 lv_conf.h 改为 host（macOS/SDL）可用，firmware-pro2 实测需改 11 处：①LV_COLOR_DEPTH 保持 16/RGB565（与真机一致才能复现渲染）②LV_USE_OS 改 LV_OS_PTHREAD ③开 LV_USE_SDL（窗口+输入）④开 LV_USE_FS_STDIO 且 LV_FS_STDIO_PATH \"resroot\"（资源准备见 K-137）⑤LV_MEM_ADR 置 0（用 malloc 堆，不用固定 SRAM 地址）⑥LV_ATTRIBUTE_FAST_MEM 等段属性宏置空（host 无 ITCM/DTCM 段）⑦关 LV_USE_FS_FATFS ⑧SDL include 路径用 `<SDL.h>`（CMake SDL2::SDL2 target 已把 include/SDL2 加进搜索路径，写 `<SDL2/SDL.h>` 反而找不到）⑨LV_DRAW_SW_ASM/ACCELERATED 置 0（关 NEON/汇编加速）⑩关 LV_USE_DRAW_DMA2D（STM32 硬件外设，host 走软件渲染）⑪固件 display.h 依赖改为直接定义 DISPLAY_BPP 2。通用规律：硬件外设宏（DMA2D/GPU/段属性/固定内存地址）全部关掉或置空，文件系统换 STDIO，OS 换 PTHREAD，颜色深度保持与真机一致。",
       "confidence": 0.9
     },
     {
@@ -5874,7 +5874,7 @@
       ]
     },
     "wallet-receive": {
-      "description": "Wallet 多网络接收、Binance 跳转与网络选择",
+      "description": "Wallet 所有网络接收、Binance 选币分支与跳转证据",
       "required_knowledge": [
         "K-012",
         "K-013",

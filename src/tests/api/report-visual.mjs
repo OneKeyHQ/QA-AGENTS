@@ -2,6 +2,7 @@
 import { readFile } from 'node:fs/promises';
 import { needsEvidence } from './failure-evidence.mjs';
 import { positionRequest } from './modules/wallet-defi.mjs';
+import { issueGroups } from './report-issues.mjs';
 
 const escape = value => String(value ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;')
   .replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
@@ -128,36 +129,22 @@ function skipChart(rows) {
     ? `<ul>${bars.join('')}</ul>` : `<p>${rows.length?'本轮无跳过项':'无有效结果'}</p>`}</section>`;
 }
 
-// Keep a small number of distinct actionable reasons visible even on a mass failure.
-function issues(rows,{modules,names,channelName,statuses,envLabel},mixed) {
+function issues(rows,helpers,mixed) {
   const content=[];
-  const walletPrefix=rows.every(r=>r.walletGroup)?'':'Wallet · ';
+  const standaloneWallet=rows.every(r=>r.walletGroup);
   for (const state of ['failed','blocked']) {
     const records=rows.filter(r=>r.status===state);
     if (!records.length) continue;
-    if (state==='blocked' && records.every(r=>r.walletGroup)) {
-      const groups=rank(records,r=>{
-        if (!r.attempts) return '未发送';
-        if (r.http==='TIMEOUT' || r.failureTraces?.[0]?.status==='TIMEOUT') return '已发出后超时';
-        return reason(r);
-      });
-      const summary=groups.map(g=>escape(g.label)+' '+g.n+' 项').join(' · ');
-      content.push(`<section class="notice blocked"><b>阻塞 ${records.length} 项</b><div>${walletPrefix}${summary}</div></section>`);
-      continue;
-    }
-    const grouped=rank(records,r=>{
-      if (r.walletGroup) return walletPrefix+reason(r);
-      if (r.scope==='defi' && !r.attempts) return 'DeFi · '+reason(r);
-      const label=r.channel ? channelName(r.channel) : names.get(r.id);
-      const source=[mixed && envLabel(r.environment),modules[r.scope],label].filter(Boolean).join(' · ');
-      const message=r.id==='API-WALLET-004' && r.http===200 &&
-        r.reason==='账户详情缺少客户端要求的 address，无法核对账户身份'
-        ? '请求成功，响应未返回客户端类型要求的 address' : reason(r);
-      return source+'　'+message;
-    });
-    const lines=grouped.slice(0,2).map(({label,n})=>escape(label)+(n>1?' × '+n:''));
-    if (grouped.length>2) lines.push('另有 '+(grouped.length-2)+' 组，详见报告汇总');
-    content.push(`<section class="notice ${state}"><b>${statuses[state]} ${records.length} 项</b><div>${lines.join('<br>')}</div></section>`);
+    const groups=issueGroups(records,helpers,mixed,standaloneWallet);
+    const lines=groups.map(({networks,title,endpoint,cause,outcome,count})=>
+      `<div class="issue-row">
+        <strong>${escape([...networks].join('、'))}${count>1?' × '+count:''}</strong>
+        <div>${escape(title)}<code>${escape(endpoint || '接口待核实')}</code></div>
+        <div>${escape(cause)}<small>${escape(outcome)}</small></div>
+      </div>`);
+    content.push(`<section class="notice ${state}"><b>${helpers.statuses[state]} ${records.length} 项</b>
+      <div class="issue-list"><div class="issue-head"><span>网络</span><span>接口</span><span>原因</span></div>
+      ${lines.join('')}</div></section>`);
   }
   return content.join('');
 }
@@ -191,7 +178,7 @@ export function expectedResult(row) {
   if (row.expected) return row.expected;
   if (row.id==='API-PERPS-020') return 'HTTP 200、业务码 0，收款账户与目标一致，支持目录中的各来源链均能匹配有效充值地址';
   if (row.id==='API-PERPS-021') return 'HTTP 200、业务码 0，报价资产、金额、渠道与构建交易结构有效，不签名或提交交易';
-  if (row.id === 'API-DEFI-005') return 'HTTP 200、业务码 0，支持网络目录与已登记的单链和所有网络分批范围一致';
+  if (row.id === 'API-DEFI-005') return 'HTTP 200、业务码 0，支持网络目录有效且无重复，生产仅查询本轮目录内已登记的网络';
   if (positionRequest(row.id)) {
     return 'HTTP 200、业务码 0，持仓查询成功、无降级或漏查。核对网络、账户、资产金额、协议汇总和 DeBank 来源';
   }
