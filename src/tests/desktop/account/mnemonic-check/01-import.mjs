@@ -92,12 +92,28 @@ async function fillPhrase(page, sleep, phrase) {
 async function passPasswordIfPresent(page, sleep) {
   const pwd = page.locator('[data-testid="password"]').locator('visible=true').first();
   if (!(await pwd.isVisible().catch(() => false))) return;
+
+  const touchId = page.locator('[data-testid="biology-auth-switch"]').locator('visible=true').first();
+  if (await touchId.count().catch(() => 0)
+    && await touchId.getAttribute('aria-checked').catch(() => null) === 'true') {
+    await touchId.click({ force: true });
+    const disabled = await waitUntil(
+      page,
+      async () => await touchId.getAttribute('aria-checked').catch(() => null) !== 'true',
+      2000,
+    );
+    if (!disabled) throw new Error('touch id switch stayed enabled');
+    console.log('touch id disabled');
+  }
+
   const password = walletPassword();
   await typeIntoVisible(page, pwd, password);
   const confirm = page.locator('[data-testid="confirm-password"]').locator('visible=true').first();
   await typeIntoVisible(page, confirm, password);
   await clickVisible(page, 'set-password');
   await waitForGone(page, 'password', 3000).catch(() => {});
+  const opened = await waitUntil(page, () => isVisible(page, 'phrase-input-index0'), 10000);
+  if (!opened) throw new Error('phrase page did not open after setting password');
   console.log('password set');
 }
 

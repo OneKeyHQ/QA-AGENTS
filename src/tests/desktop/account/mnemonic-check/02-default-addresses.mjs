@@ -102,6 +102,9 @@ async function createMissingAccountsAttempt(page, label, present) {
   const created = Date.now() + 20000;
   let finished = false;
   while (Date.now() < created) {
+    if (await ignoreWordLengthToast(page)) {
+      throw new Error(`wallet ${label} cannot create accounts on ${await currentHomeNetwork(page)}`);
+    }
     const added = await page.getByText('个地址已添加', { exact: false }).locator('visible=true').count().catch(() => 0);
     const done = page.locator('[data-testid="process-dialog-confirm-button"]').locator('visible=true').last();
     const footer = page.locator('[data-testid="page-footer-confirm"]').locator('visible=true').last();
@@ -140,6 +143,7 @@ async function createMissingAccounts(page, label) {
     if (!isPolkadotFamilyNetwork(selectedNetwork)) throw error;
     console.log(label, `batch account creation failed on ${selectedNetwork}; switching to ETH for initialization`);
     await escapeToHome(page);
+    await ignoreWordLengthToast(page).catch(() => false);
     await selectHomeNetwork(page, CHAINS.ETH);
     const initNetwork = await currentHomeNetwork(page);
     if (!/ethereum|\beth\b/i.test(initNetwork)) {
@@ -147,7 +151,14 @@ async function createMissingAccounts(page, label) {
     }
     present = await accountsPresent(page, label);
     if (present.has20 && present.has50) return;
-    await createMissingAccountsAttempt(page, label, present);
+    try {
+      await createMissingAccountsAttempt(page, label, present);
+    } catch (retryError) {
+      throw new Error(
+        `ETH initialization failed after ${selectedNetwork}: ${retryError.message || retryError}; `
+        + `original: ${error.message || error}`,
+      );
+    }
   }
 }
 
@@ -344,6 +355,18 @@ export async function runDefault(page, cases) {
     }
     results.push({ label: item.label, status: 'default-ready' });
     console.log('default ready', item.label);
+  }
+  return results;
+}
+
+export async function runAccountIndexes(page, cases) {
+  const results = [];
+  for (const item of cases) {
+    console.log('start account indexes', item.label);
+    await focusWallet(page, item.name);
+    await createMissingAccounts(page, item.label);
+    results.push({ label: item.label, status: 'accounts-ready' });
+    console.log('account indexes ready', item.label);
   }
   return results;
 }

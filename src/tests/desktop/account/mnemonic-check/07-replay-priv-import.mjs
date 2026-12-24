@@ -5,7 +5,7 @@
 // 同一网络有多条派生规则时，账户名称为「网络 派生规则」，例如 LTC Legacy；否则用网络名称。
 // 导入后按该名称重命名，搜索并点中，再核对地址；有公钥时先导出公钥，然后导出私钥。
 import {
-  clickVisible, connectPage, copyWithSentinel, escapeToHome, evaluateCopiedValue,
+  clickPopoverText, clickVisible, connectPage, copyAddressFromPopover, escapeToHome, evaluateCopiedValue,
   fillVerifiedInput, isVisible, submitAppPassword, typeIntoVisible, waitForGone,
   waitForVisible, waitUntil,
 } from './common.mjs';
@@ -110,13 +110,6 @@ function sameKey(copied, expected) {
   return Boolean(wrapped && wrapped[1].toLowerCase() === expected.toLowerCase());
 }
 
-async function clickText(page, exact) {
-  const popover = page.locator('[data-testid="TMPopover-ScrollView"]').locator('visible=true').last();
-  const target = popover.getByText(exact, { exact: true }).last();
-  if (!await target.count()) throw new Error(`text not visible ${exact}`);
-  await target.click({ timeout: 5000 });
-}
-
 async function waitForImportEntry(page) {
   const entry = await waitUntil(page, async () => {
     if (await isVisible(page, 'onboarding-import-wallet-button')) return 'import';
@@ -128,7 +121,7 @@ async function waitForImportEntry(page) {
   return entry;
 }
 
-async function openImport(page) {
+async function openImportOnce(page) {
   await escapeToHome(page);
   if (await isVisible(page, 'account-selector-accountList')) {
     await page.keyboard.press('Escape');
@@ -149,18 +142,111 @@ async function openImport(page) {
   const ready = await waitUntil(page, async () => (
     await isVisible(page, 'onboarding-import-private-key-tab')
     || await isVisible(page, 'password-input')
+    || await isVisible(page, 'onboarding-import-private-key-input')
   ), 5000);
   if (!ready) throw new Error('private key import page did not open');
   if (await isVisible(page, 'password-input')) await submitAppPassword(page);
-  await clickVisible(page, 'onboarding-import-private-key-tab');
-  await waitForVisible(page, 'onboarding-import-private-key-input');
+  if (!await isVisible(page, 'onboarding-import-private-key-input')) {
+    await clickVisible(page, 'onboarding-import-private-key-tab');
+  }
+  const step = await waitUntil(page, async () => {
+    if (await isVisible(page, 'password-input')) return 'password';
+    if (await isVisible(page, 'onboarding-import-private-key-input')) return 'input';
+    return false;
+  }, 8000);
+  if (step === 'password') {
+    await submitAppPassword(page);
+    await waitForVisible(page, 'onboarding-import-private-key-input', 12000);
+  } else if (step !== 'input') {
+    throw new Error('private key import input did not mount');
+  }
 }
 
-async function fillPrivateKey(page, secret) {
-  const input = page.locator('[data-testid="onboarding-import-private-key-input"]').locator('visible=true').first();
-  await input.waitFor({ timeout: 8000 });
-  await typeIntoVisible(page, input, secret);
-  await clickVisible(page, 'onboarding-import-phrase-confirm-btn');
+async function openImport(page) {
+  let lastError = null;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      await openImportOnce(page);
+      return;
+    } catch (error) {
+      lastError = error;
+      if (attempt === 0) {
+        console.log('retry private key import page', String(error.message).split('\n')[0]);
+        await escapeToHome(page).catch(() => {});
+        await page.keyboard.press('Escape').catch(() => {});
+        await page.waitForTimeout(200);
+      }
+    }
+  }
+  throw lastError || new Error('private key import page failed');
+}
+
+async function waitForPrivateKeyImportInput(page, timeout = 12000) {
+  const deadline = Date.now() + timeout;
+  while (Date.now() < deadline) {
+    if (await isVisible(page, 'password-input')) {
+      await submitAppPassword(page);
+      continue;
+    }
+    const input = page.locator('[data-testid="onboarding-import-private-key-input"]')
+      .locator('visible=true')
+      .first();
+    if (await input.isVisible().catch(() => false)
+      && await input.isEditable({ timeout: 500 }).catch(() => false)) {
+      return input;
+    }
+    await page.waitForTimeout(75);
+  }
+  throw new Error('private key import input not editable');
+}
+
+async function preparePrivateKey(page, secret) {
+  let lastError = null;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      if (attempt > 0) await openImport(page);
+      const input = await waitForPrivateKeyImportInput(page);
+      await typeIntoVisible(page, input, secret);
+      const ready = await waitUntil(page, async () => {
+        if (await isVisible(page, 'password-input')) {
+          await submitAppPassword(page);
+          return false;
+        }
+        return await isVisible(page, 'onboarding-import-phrase-confirm-btn');
+      }, 15000);
+      if (!ready) throw new Error('private key confirm button did not mount');
+      return;
+    } catch (error) {
+      lastError = error;
+      if (attempt === 0) {
+        console.log('retry private key input', String(error.message).split('\n')[0]);
+        await escapeToHome(page).catch(() => {});
+        await page.keyboard.press('Escape').catch(() => {});
+        await page.waitForTimeout(200);
+      }
+    }
+  }
+  throw lastError || new Error('private key import input failed');
+}
+
+async function submitPrivateKey(page) {
+  const deadline = Date.now() + 12000;
+  while (Date.now() < deadline) {
+    if (await isVisible(page, 'password-input')) {
+      await submitAppPassword(page);
+      continue;
+    }
+    if (await isVisible(page, 'onboarding-import-phrase-confirm-btn')) {
+      await clickVisible(
+        page,
+        'onboarding-import-phrase-confirm-btn',
+        Math.max(250, deadline - Date.now()),
+      );
+      return;
+    }
+    await page.waitForTimeout(75);
+  }
+  throw new Error('not visible onboarding-import-phrase-confirm-btn');
 }
 
 async function chooseCosmos(page) {
@@ -359,12 +445,18 @@ async function accountName(page) {
   return (await loc.innerText()).replace(/\s+/g, ' ').trim();
 }
 
+async function closeAddressMenu(page) {
+  if (!await isVisible(page, 'TMPopover-ScrollView')) return;
+  await page.keyboard.press('Escape');
+  await waitUntil(page, async () => !(await isVisible(page, 'TMPopover-ScrollView')), 1000);
+}
+
 async function copyAddress(page, name) {
-  await openAccountMenu(page, name);
-  return copyWithSentinel(page, async () => {
-    await clickText(page, '复制地址');
-    return true;
-  }, 4000);
+  return copyAddressFromPopover(
+    page,
+    () => openAccountMenu(page, name),
+    { closeMenu: () => closeAddressMenu(page), timeout: 4000 },
+  );
 }
 
 async function exportPrivateKey(page, name) {
@@ -442,7 +534,7 @@ async function renameImportedAccount(page, network) {
   const current = await accountName(page);
   if (current === network) return network;
   await openAccountMenu(page, current);
-  await clickText(page, '重命名');
+  await clickPopoverText(page, '重命名');
   const input = await waitForVisible(page, 'account-manager-account-rename-input', 8000);
   await replaceInput(page, input, network);
   await clickVisible(page, 'account-manager-account-rename-confirm');
@@ -698,7 +790,8 @@ async function importOne(page, row) {
   const ui = uiCandidates(row.network)[0];
   console.log('import', row.sourceLabel, row.network, row.path);
   await openImport(page);
-  await fillPrivateKey(page, row.priv);
+  await preparePrivateKey(page, row.priv);
+  await submitPrivateKey(page);
   const phase = await waitAfterKey(page);
   if (phase === 'choose') await selectImportTarget(page, row);
   await waitForImportedAccount(page, ui);

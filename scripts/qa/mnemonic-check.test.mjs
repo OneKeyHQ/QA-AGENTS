@@ -252,6 +252,216 @@ test('non-12/24 mnemonic wallets switch to ETH before key export', async () => {
   }
 });
 
+test('network matching does not treat AssetHub as ETH', async () => {
+  const { networkMatches } = await import(pathToFileURL(join(MODULE_DIR, 'common.mjs')));
+  const { CHAINS } = await import(pathToFileURL(join(MODULE_DIR, 'rows.mjs')));
+  assert.equal(networkMatches('Polkadot AssetHub', CHAINS.ETH), false);
+  assert.equal(networkMatches('KUSAMA AssetHub', CHAINS.ETH), false);
+  assert.equal(networkMatches('Ethereum', CHAINS.ETH), true);
+  assert.equal(networkMatches('Polkadot AssetHub', CHAINS['Polkadot AssetHub']), true);
+  assert.equal(networkMatches('KUSAMA AssetHub', CHAINS['KUSAMA AssetHub']), true);
+});
+
+test('address-added confirmation is dismissed before returning home', async () => {
+  const { dismissAddressAddedDialog } = await import(
+    pathToFileURL(join(MODULE_DIR, 'common.mjs'))
+  );
+  let messageCount = 1;
+  let buttonCount = 1;
+  let clicks = 0;
+  const page = {
+    waitForTimeout: async () => {},
+    getByText: () => ({
+      locator: () => ({
+        count: async () => messageCount,
+      }),
+    }),
+    locator: (selector) => {
+      assert.equal(selector, '[data-testid="process-dialog-confirm-button"]');
+      return {
+        locator: () => ({
+          last: () => ({
+            count: async () => buttonCount,
+            evaluate: async (fn) => {
+              fn({
+                click: () => {
+                  clicks += 1;
+                  buttonCount = 0;
+                  messageCount = 0;
+                },
+              });
+            },
+          }),
+        }),
+      };
+    },
+  };
+  assert.equal(await dismissAddressAddedDialog(page), true);
+  assert.equal(clicks, 1);
+  assert.equal(await dismissAddressAddedDialog(page), false);
+  assert.equal(clicks, 1);
+});
+
+test('address settle wait is limited to unsupported Polkadot-family rows', async () => {
+  const [{ shouldWaitForAddressSettle }, { loadRows }] = await Promise.all([
+    import(pathToFileURL(join(MODULE_DIR, '04-replay-copy.mjs'))),
+    import(pathToFileURL(join(MODULE_DIR, 'rows.mjs'))),
+  ]);
+  const polkadot = loadRows('24').find((row) => row.network === 'Polkadot AssetHub');
+  assert.ok(polkadot);
+  for (const label of ['15', '18', '21']) {
+    assert.equal(shouldWaitForAddressSettle({ label }, polkadot), true, label);
+  }
+  for (const label of ['12', '24']) {
+    assert.equal(shouldWaitForAddressSettle({ label }, polkadot), false, label);
+  }
+  const ethereum = loadRows('15').find((row) => row.network === 'ETH');
+  assert.equal(shouldWaitForAddressSettle({ label: '15' }, ethereum), false);
+});
+
+test('missing-address creation clicks the native-list plus with a real pointer click', async () => {
+  const { clickMissingAddressPlus } = await import(
+    pathToFileURL(join(MODULE_DIR, '04-replay-copy.mjs'))
+  );
+  let clicked = 0;
+  let clickOptions = null;
+  const plus = {
+    count: async () => 1,
+    click: async (options) => {
+      clicked += 1;
+      clickOptions = options;
+    },
+  };
+  const page = {
+    locator: (selector) => {
+      assert.equal(selector, '[data-testid^="account-item-index-"]');
+      return {
+        filter: ({ hasText }) => {
+          assert.equal(hasText, 'Account #20');
+          return {
+            locator: (visibleSelector) => {
+              assert.equal(visibleSelector, 'visible=true');
+              return {
+                first: () => ({
+                  locator: (plusSelector) => {
+                    assert.equal(plusSelector, '[data-testid="account-manager-plus-button-icon-btn"]');
+                    return plus;
+                  },
+                }),
+              };
+            },
+          };
+        },
+      };
+    },
+  };
+  assert.equal(await clickMissingAddressPlus(page, 'Account #20'), true);
+  assert.equal(clicked, 1);
+  assert.equal(clickOptions?.force, true);
+
+  plus.count = async () => 0;
+  assert.equal(await clickMissingAddressPlus(page, 'Account #20'), false);
+  assert.equal(clicked, 1);
+
+  plus.count = async () => 1;
+  plus.click = async () => {
+    throw new Error('element detached during rerender');
+  };
+  assert.equal(await clickMissingAddressPlus(page, 'Account #20'), false);
+});
+
+test('popover text waits for the menu item to mount before clicking', async () => {
+  const { clickPopoverText } = await import(pathToFileURL(join(MODULE_DIR, 'common.mjs')));
+  let counts = 0;
+  let clicks = 0;
+  const target = {
+    count: async () => (counts++ >= 2 ? 1 : 0),
+    click: async () => {
+      clicks += 1;
+    },
+  };
+  const visible = {
+    getByText: (exact, options) => {
+      assert.equal(exact, '重命名');
+      assert.deepEqual(options, { exact: true });
+      return { last: () => target };
+    },
+  };
+  const page = {
+    waitForTimeout: async () => {},
+    locator: (selector) => {
+      assert.equal(selector, '[data-testid="TMPopover-ScrollView"]');
+      return { locator: () => visible };
+    },
+  };
+  await clickPopoverText(page, '重命名', 500);
+  assert.equal(clicks, 1);
+  assert.equal(counts, 3);
+});
+
+test('popover text does not fail when the click action detaches the menu', async () => {
+  const { clickPopoverText } = await import(pathToFileURL(join(MODULE_DIR, 'common.mjs')));
+  let present = true;
+  const target = {
+    count: async () => (present ? 1 : 0),
+    click: async () => {
+      present = false;
+      throw new Error('element detached');
+    },
+  };
+  const visible = {
+    getByText: () => ({ last: () => target }),
+  };
+  const page = {
+    waitForTimeout: async () => {},
+    locator: () => ({ locator: () => visible }),
+  };
+  await clickPopoverText(page, '复制地址', 50);
+  assert.equal(present, false);
+});
+
+test('visible clicks retry when the page is rerendered between polls', async () => {
+  const { clickVisible } = await import(pathToFileURL(join(MODULE_DIR, 'common.mjs')));
+  let attempts = 0;
+  const page = {
+    waitForTimeout: async () => {},
+    evaluate: async () => {
+      attempts += 1;
+      if (attempts === 1) throw new Error('execution context destroyed');
+      return true;
+    },
+  };
+  await clickVisible(page, 'dialog-cancel-btn', 500);
+  assert.equal(attempts, 2);
+});
+
+test('editable input clearing uses a bounded locator timeout', async () => {
+  const { fillVerifiedInput } = await import(pathToFileURL(join(MODULE_DIR, 'common.mjs')));
+  let evaluateOptions = null;
+  const locator = {
+    waitFor: async () => {},
+    isVisible: async () => true,
+    isEditable: async () => true,
+    boundingBox: async () => ({ x: 10, y: 20, width: 120, height: 24 }),
+    evaluate: async (fn, arg, options) => {
+      assert.equal(arg, undefined);
+      evaluateOptions = options;
+      fn({ focus: () => {}, select: () => {} });
+      return true;
+    },
+    fill: async () => {},
+    inputValue: async () => 'secret',
+    pressSequentially: async () => {},
+  };
+  const page = {
+    waitForTimeout: async () => {},
+    mouse: { click: async () => {} },
+    keyboard: { press: async () => {} },
+  };
+  await fillVerifiedInput(page, locator, 'secret', { timeout: 500 });
+  assert.equal(evaluateOptions?.timeout, 500);
+});
+
 test('clipboard matching requires this copy action to change the sentinel', async () => {
   const { copyWithSentinel, evaluateCopiedValue } = await import(
     pathToFileURL(join(MODULE_DIR, 'common.mjs'))
@@ -317,6 +527,66 @@ test('clipboard matching requires this copy action to change the sentinel', asyn
     },
   );
   assert.deepEqual(unavailable, { ok: false, status: 'clipboard-unavailable', value: '' });
+});
+
+test('address popover copy retries once when the first click leaves the clipboard unchanged', async () => {
+  const { copyAddressFromPopover } = await import(
+    pathToFileURL(join(MODULE_DIR, 'common.mjs'))
+  );
+  let clipboardValue = '';
+  let menuOpens = 0;
+  let menuCloses = 0;
+  const clipboard = {
+    read: () => clipboardValue,
+    write: (value) => {
+      clipboardValue = value;
+    },
+    clear: () => {
+      clipboardValue = '';
+    },
+  };
+  const target = {
+    count: async () => 1,
+    click: async () => {
+      if (menuOpens === 2) clipboardValue = 'expected-address';
+    },
+  };
+  const page = {
+    waitForTimeout: async () => {},
+    locator: (selector) => {
+      assert.equal(selector, '[data-testid="TMPopover-ScrollView"]');
+      return {
+        locator: () => ({
+          getByText: (text, options) => {
+            assert.equal(text, '复制地址');
+            assert.deepEqual(options, { exact: true });
+            return { last: () => target };
+          },
+        }),
+      };
+    },
+  };
+  const copy = await copyAddressFromPopover(
+    page,
+    async () => {
+      menuOpens += 1;
+    },
+    {
+      closeMenu: async () => {
+        menuCloses += 1;
+      },
+      copyOptions: { clipboard, timeout: 0, wait: async () => {} },
+      retryDelay: 0,
+    },
+  );
+  assert.deepEqual(copy, {
+    ok: true,
+    status: 'copied',
+    value: 'expected-address',
+  });
+  assert.equal(menuOpens, 2);
+  assert.equal(menuCloses, 2);
+  assert.equal(clipboardValue, '');
 });
 
 test('wallet identity only accepts the selected wallet header', async () => {

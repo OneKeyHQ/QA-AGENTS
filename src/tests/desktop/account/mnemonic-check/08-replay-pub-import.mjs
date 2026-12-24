@@ -4,7 +4,7 @@
 // 导入页直接命名：多派生规则为「网络 派生规则」，例如 BTC Legacy；只有一条时用网络名称。
 // 确认后按名称搜索。结果只保留一条且位于首位，在该行打开菜单，复制地址，再导出公钥。不滚动，不在导入后再重命名。
 import {
-  clickVisible, connectPage, copyWithSentinel, escapeToHome, evaluateCopiedValue,
+  clickVisible, connectPage, copyAddressFromPopover, copyWithSentinel, escapeToHome, evaluateCopiedValue,
   fillVerifiedInput, isVisible, waitForVisible, waitUntil,
 } from './common.mjs';
 import { CHAINS, loadRows, matchPathOption } from './rows.mjs';
@@ -70,13 +70,6 @@ async function clickExact(page, exact) {
   }, exact);
   if (!point) throw new Error(`text not visible ${exact}`);
   await page.mouse.click(point.x, point.y);
-}
-
-async function clickMenuText(page, exact) {
-  const popover = page.locator('[data-testid="TMPopover-ScrollView"]').locator('visible=true').last();
-  const target = popover.getByText(exact, { exact: true }).last();
-  if (!await target.count()) throw new Error(`text not visible ${exact}`);
-  await target.click({ timeout: 5000 });
 }
 
 async function replaceInput(page, locator, value, options = {}) {
@@ -311,29 +304,27 @@ async function openNamedMenu(page, name, address) {
   await waitForVisible(page, 'TMPopover-ScrollView', 3000);
 }
 
+async function closeAddressMenu(page) {
+  if (!await isVisible(page, 'TMPopover-ScrollView')) return;
+  await page.keyboard.press('Escape');
+  await waitUntil(page, async () => !(await isVisible(page, 'TMPopover-ScrollView')), 1000);
+}
+
 async function copyAddress(page, address) {
   const name = await accountName(page);
-  await openNamedMenu(page, name, address);
-  let copy;
-  try {
-    copy = await copyWithSentinel(page, async () => {
-      await clickMenuText(page, '复制地址');
-      return true;
-    }, 4000);
-  } finally {
-    if (await isVisible(page, 'TMPopover-ScrollView')) {
-      await page.keyboard.press('Escape');
-      await waitUntil(page, async () => !(await isVisible(page, 'TMPopover-ScrollView')), 1000);
-    }
-  }
-  return copy;
+  return copyAddressFromPopover(
+    page,
+    () => openNamedMenu(page, name, address),
+    { closeMenu: () => closeAddressMenu(page), timeout: 4000 },
+  );
 }
 
 async function exportPublicKey(page, address) {
   const name = await accountName(page);
   await openNamedMenu(page, name, address);
-  const popover = await waitForVisible(page, `popover-export-public-key-${name}`, 5000);
-  await popover.click({ timeout: 5000 });
+  const popoverId = `popover-export-public-key-${name}`;
+  await waitForVisible(page, popoverId, 5000);
+  await clickVisible(page, popoverId, 5000);
   await waitForVisible(page, 'account-key-copy-btn');
   let copy;
   try {

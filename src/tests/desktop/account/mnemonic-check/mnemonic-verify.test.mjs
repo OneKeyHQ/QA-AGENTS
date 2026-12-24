@@ -5,8 +5,7 @@
 import { resolve } from 'node:path';
 import { createStepTracker, safeStep } from '../../../helpers/components.mjs';
 import { runImport } from './01-import.mjs';
-import { runDefault } from './02-default-addresses.mjs';
-import { runPaths } from './03-path-addresses.mjs';
+import { runAccountIndexes } from './02-default-addresses.mjs';
 import { replayAddresses } from './04-replay-copy.mjs';
 import { replayPrivateKeys } from './05-replay-privkey.mjs';
 import { replayPublicKeys } from './06-replay-pubkey.mjs';
@@ -52,22 +51,11 @@ async function prepareWallets(page, t, bundle) {
   }, null);
   if (!imported) return false;
 
-  const defaults = await safeStep(page, t, '默认地址', async () => {
-    const results = await runDefault(page, bundle.wallets);
+  return safeStep(page, t, '账号 20/50', async () => {
+    const results = await runAccountIndexes(page, bundle.wallets);
     const detail = results.map((item) => `${item.label} ${item.status}`).join('、');
-    if (results.length !== bundle.wallets.length) throw new Error(detail || '默认地址没有结果');
+    if (results.length !== bundle.wallets.length) throw new Error(detail || '账号准备没有结果');
     return detail;
-  }, SCREENSHOT_DIR);
-  if (!defaults) return false;
-
-  return safeStep(page, t, '派生路径', async () => {
-    const results = await runPaths(page, bundle.mainWallets);
-    const failed = results.filter((item) => item.error);
-    if (failed.length) {
-      const sample = failed.slice(0, 3).map((item) => `${item.label} ${item.network} ${item.path}`).join('、');
-      throw new Error(failed.length > 3 ? `${sample} 等 ${failed.length} 条` : sample);
-    }
-    return `${results.length} 条`;
   }, SCREENSHOT_DIR);
 }
 
@@ -141,7 +129,7 @@ function createVerificationCase(id, name, verify) {
       }
       let bundle;
       let plan;
-      const planned = await safeStep(page, t, '固定样本计划', async () => {
+      const planned = await safeStep(page, t, '本轮样本计划', async () => {
         plan = loadOrCreateVerificationPlan({ refresh: id === 'MNEMONIC-CHECK-001' });
         bundle = buildVerificationWallets(plan);
         return verificationPlanSummary(plan);
@@ -163,7 +151,7 @@ export const testCases = [
   createVerificationCase('MNEMONIC-CHECK-002', '核对全部地址', async (page, t, bundle, plan) => {
     const addresses = await verifyAddresses(page, t, bundle.wallets);
     if (!addresses.passed) return;
-    await safeStep(page, t, '固定本轮地址核对结果', async () => {
+    await safeStep(page, t, '记录本轮地址核对结果', async () => {
       const gate = writeAddressVerificationGate({
         plan,
         bundle,
