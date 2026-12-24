@@ -99,7 +99,10 @@ async function observe(r, { op, market, response }) {
     row = await r.checks.markets();
   } else if (op === 'reserves') {
     [row] = await r.checks.reserves();
-  } else row = await runCase(api[op], read, r.stopped);
+  } else {
+    // This model checks complete test directories. Production filters by the live directory.
+    row = await runCase(api[op], read, r.stopped, undefined, 'test');
+  }
   return { status: row.status, attempts: row.attempts, calls: r.calls,
     earnPaused: r.stopped.has('earn'), walletPaused: r.stopped.has('wallet') };
 }

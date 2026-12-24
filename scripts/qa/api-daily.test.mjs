@@ -176,6 +176,8 @@ test('Borrow 和 Wallet 分别向 DeFi 传递真实暂停状态，业务失败�
   const dailySince=new Date().toISOString();
   const production={dir,environment:'production'};
   const defi=cases.filter(c=>c.module==='defi');
+  const networkIds=defi.filter(c=>typeof c.query.networkId==='string' && c.method==='POST' && !c.query.isForceRefresh)
+    .map(c=>c.query.networkId);
   for (const [earnStatus,walletStatus] of [[403,429],[200,403],[429,200],[200,200]]) {
     const borrow=await runDaily('borrow',{...production,fetchImpl:async()=>Response.json({code:1},{status:earnStatus})});
     const wallet=await runDaily('wallet',{...production,dailySince,fetchImpl:async()=>Response.json({code:1},{status:walletStatus})});
@@ -185,6 +187,7 @@ test('Borrow 和 Wallet 分别向 DeFi 传递真实暂停状态，业务失败�
     const result=await runDaily('defi',{...production,dailySince,pauseWallet:wallet.walletPaused,pauseEarn:borrow.earnPaused,
       fetchImpl:async (url,init)=>{
         calls.push([url.hostname,init.method,url.pathname]);
+        if (url.pathname.endsWith('/portfolio/chains')) return Response.json({code:0,data:{networkIds}});
         return Response.json({code:1});
       }});
     const expected=defi.filter(c=>c.path.startsWith('/earn/') ? !borrow.earnPaused : !wallet.walletPaused);
@@ -195,7 +198,7 @@ test('Borrow 和 Wallet 分别向 DeFi 传递真实暂停状态，业务失败�
     assert.deepEqual(result.rows.map(r=>r.id),defi.map(c=>c.id));
     assert.deepEqual(result.requests.map(r=>r.route),expected.map(c=>c.id));
     assert.equal(result.summary.blocked,defi.length-calls.length);
-    assert.equal(result.summary.failed,calls.length);
+    assert.equal(result.summary.failed,calls.length-Number(!wallet.walletPaused));
     assert.equal(result.dailySince,dailySince);
     assert.ok(result.rows.filter(r=>!r.attempts).every(r=>r.status==='blocked' && r.reason.includes('暂停')));
   }

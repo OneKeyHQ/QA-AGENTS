@@ -1,6 +1,6 @@
 {
   "version": "1.2.0",
-  "lastUpdated": "2026-12-23T04:07:36.153Z",
+  "lastUpdated": "2026-12-23T12:02:01.258Z",
   "description": "Generated from shared/locators/*.json. Edit module files, not this one. Run scripts/build-locator-map.mjs to rebuild.",
   "elements": {
     "address-book.delete-confirm": {
@@ -21648,6 +21648,45 @@
       ],
       "feature": [
         "wallet"
+      ]
+    },
+    "wallet.token-selector-search-empty": {
+      "primary": "[data-testid=\"TokenSelector-Search-Empty\"]",
+      "source_testid": "TokenSelector-Search-Empty",
+      "source": "app-monorepo",
+      "page": "asset-selector",
+      "platform": [
+        "desktop",
+        "ext"
+      ],
+      "feature": [
+        "receive-from-exchange"
+      ]
+    },
+    "wallet.token-selector-search-error": {
+      "primary": "[data-testid=\"TokenSelector-Search-Error\"]",
+      "source_testid": "TokenSelector-Search-Error",
+      "source": "app-monorepo",
+      "page": "asset-selector",
+      "platform": [
+        "desktop",
+        "ext"
+      ],
+      "feature": [
+        "receive-from-exchange"
+      ]
+    },
+    "wallet.token-selector-search-retry": {
+      "primary": "[data-testid=\"TokenSelector-CrossNetworkSearch-InlineRetry\"]",
+      "source_testid": "TokenSelector-CrossNetworkSearch-InlineRetry",
+      "source": "app-monorepo",
+      "page": "asset-selector",
+      "platform": [
+        "desktop",
+        "ext"
+      ],
+      "feature": [
+        "receive-from-exchange"
       ]
     },
     "wallet.asset-selector-aggregate-token-list": {

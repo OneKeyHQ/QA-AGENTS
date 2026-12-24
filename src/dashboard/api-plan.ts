@@ -56,7 +56,7 @@ const modes = new Set(['standard','readonly','daily','manual','quotes']);
 
 export async function createApiPlanner(groups:TestGroup[], source=apiSource()) {
   const api = join(import.meta.dirname,'../tests/api');
-  const [catalog,{walletDirectoryPrecheck,runDashboard}] = await Promise.all([
+  const [catalog,{directoryPrechecks,runDashboard}] = await Promise.all([
     source.load(join(api,'dashboard-catalog.mjs')),
     source.load(join(api,'dashboard-run.mjs')),
     source.load(join(api,'dashboard-queries.mjs')),
@@ -125,10 +125,11 @@ export async function createApiPlanner(groups:TestGroup[], source=apiSource()) {
     const notes:string[]=[];
     const actions=pending.filter(tc=>manual.has(tc.id));
     for (const tc of actions) notes.push('Perps · '+manual.get(tc.id)!.description);
-    const directory=walletDirectoryPrecheck(pending,environment);
-    if (directory) notes.push(directory.selected
-      ? '先执行已选的生产网络目录 API-WALLET-011，后续复用结果，过滤未上架网络。'
-      : '查询前额外只读核对一次生产网络目录 API-WALLET-011，过滤未上架网络，不新增用例。');
+    for (const {id,label,selected} of directoryPrechecks(pending,environment)) {
+      notes.push(selected
+        ? `先执行已选的${label} ${id}，后续复用结果，过滤未上架网络。`
+        : `查询前额外只读核对一次${label} ${id}，过滤未上架网络，不新增用例。`);
+    }
     if (mode!=='quotes' && pending.some(tc=>tc.apiModule==='swap' && !tc.skipBuild)) notes.push(environment==='production'
       ? 'Swap 条件构建可能生成真实待支付订单，同日不重复构建。'
       : '本轮仅使用测试环境。');

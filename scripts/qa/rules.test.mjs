@@ -191,9 +191,13 @@ test('every requirement is discoverable by module, even without a filename prefi
 });
 
 test('retired cases are excluded from counts and searches unless history is explicitly requested', () => {
-  const { excluded_files } = JSON.parse(read('docs/qa/jira-test-mapping.json'));
+  const { mappings, excluded_files } = JSON.parse(read('docs/qa/jira-test-mapping.json'));
   assert.ok(excluded_files.length);
   for (const { file, replacement_file } of excluded_files) {
+    const activeRows = mappings.filter(row => row.file === replacement_file);
+    assert.equal(activeRows.length, 1, replacement_file);
+    assert.equal(mappings.filter(row => row.issue_key === activeRows[0].issue_key).length, 1);
+    assert.ok(!mappings.some(row => row.file === file), file);
     const module = file.split('/')[4];
     const args = ['--kind', 'testcases', '--module', module, '--headings'];
     const active = lookup(...args);

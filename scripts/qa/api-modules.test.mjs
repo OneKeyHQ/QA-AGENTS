@@ -53,23 +53,27 @@ test(environment+' modules run once in sequence without using environment overri
   const dir = await directory(t);
   const calls = [];
   let pending = 0, peak = 0;
-  const get = createReader(async (url, options) => {
+  const fetchImpl = async (url, options) => {
     calls.push({url, options});
     peak = Math.max(peak, ++pending);
     await Promise.resolve();
     pending--;
     if (url.pathname.endsWith('/network/list/all')) return Response.json({code:0,
       data:networks.map(n=>({id:n.networkId,name:n.name,status:'LISTED',isTestnet:false}))});
+    if (url.pathname.endsWith('/portfolio/chains')) return Response.json({code:0,data:{
+      networkIds:cases.filter(c=>portfolioIds.has(c.id) && typeof c.query.networkId==='string' && !c.query.isForceRefresh)
+        .map(c=>c.query.networkId),
+    }});
     return Response.json({code: -1, message: 'private-response'});
-  }, environment);
-  const report = await runDaily('modules', {dir, environment, get});
+  };
+  const report = await runDaily('modules', {dir, environment, fetchImpl});
   assert.equal(peak, 1);
   assert.equal(report.exitCode, 1);
   const expectedSkips=policySkips.length;
   const attempted=report.rows.filter(row=>row.attempts);
   assert.deepEqual(report.rows.filter(row=>row.status==='skipped').map(row=>row.id),policySkips);
-  assert.equal(report.summary.passed,1);
-  assert.equal(report.summary.failed,cases.length-expectedSkips-1);
+  assert.equal(report.summary.passed,2);
+  assert.equal(report.summary.failed,cases.length-expectedSkips-2);
   assert.equal(report.requests.length,cases.length-expectedSkips);
   assert.equal(calls.length,cases.length-expectedSkips);
   assert.deepEqual(new Set(report.rows.map(r => r.scope)), new Set(scopes));

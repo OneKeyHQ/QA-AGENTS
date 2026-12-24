@@ -55,6 +55,13 @@ ul { list-style: none; padding: 0; display: grid }
 .notice, .alert { border-radius: 10px; padding: 15px 18px; background: color-mix(in srgb,var(--color,var(--amber)) 9%,transparent) }
 .alert, .notice + .notice { margin-top: 14px }
 .notice b { flex-shrink: 0; color: color-mix(in srgb,var(--color) 68%,var(--ink)) }
+.issue-list { flex: 1; min-width: 0; width: 100% }
+.issue-head, .issue-row { display: grid; grid-template-columns: 1fr 2.3fr 1.7fr; gap: 18px }
+.issue-head, .issue-row small, .issue-row code { color: var(--dim); font-size: 13px }
+.issue-head { margin-bottom: 4px }
+.issue-row code, .issue-row small { display: block; margin-top: 2px }
+.issue-row code { font: 12px/1.6 ui-monospace, Menlo, monospace }
+.issue-row + .issue-row { border-top: 1px solid color-mix(in srgb,var(--color) 18%,transparent); margin-top: 10px; padding-top: 10px }
 footer { margin-top: 20px; justify-content: center; gap: 4px 0 }
 footer span + span::before { content: '·'; padding: 0 14px }
 details { margin: 0 40px; border-top: 1px solid var(--line); font-size: 14px }
@@ -95,6 +102,8 @@ h3 { margin: 20px 0 6px; font-size: 15px }
   .brand { font-size: 16px }
   .env, .meta, footer { font-size: 12px }
   .meta, .notice, footer { align-items: flex-start; flex-direction: column; gap: 5px }
+  .issue-head { display: none }
+  .issue-row { grid-template-columns: 1fr; gap: 4px }
   .charts { grid-template-columns: 1fr; gap: 24px; padding: 20px 0 }
   .distribution { justify-content: space-evenly; gap: 10px }
   .legend { min-width: 136px; max-width: 185px }

@@ -681,6 +681,15 @@ test('dashboard manual writes are isolated, single-use, and share daily duplicat
   assert.doesNotMatch(JSON.stringify(first),/0x[a-f0-9]{40}|wallet-id|fixture-session/i);
 });
 
+test('两个独立执行器同时使用同一授权时只有一项能发送',async t=>{
+  const id='API-PERPS-021';
+  const {create,calls}=await manualFixture(t);
+  const rows=await Promise.all([create(id,'parallel')(id),create(id,'parallel')(id)]);
+  assert.deepEqual(rows.map(row=>row.status).sort(),['blocked','passed']);
+  assert.match(rows.find(row=>row.status==='blocked').reason,/授权已使用/);
+  assert.equal(calls.filter(c=>c.path===quote).length,1);
+});
+
 test('failed prerequisites consume the dashboard approval, even if the same request is restarted', async t=>{
   const id='API-PERPS-021';
   const {create,calls}=await manualFixture(t,c=>c.params.type==='userAbstraction'?Response.json('bad-mode'):undefined);

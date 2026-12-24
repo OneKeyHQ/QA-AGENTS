@@ -8,6 +8,7 @@ import { createTraceProjection, safeText } from './failure-evidence.mjs';
 import { expectedResult } from './report-visual.mjs';
 import { cases, runCase } from './modules/index.mjs';
 import { seedWalletTestSubset, walletChain, walletSkipReason } from './modules/wallet-queries.mjs';
+import { positionsPath } from './modules/wallet-defi.mjs';
 import { testCases as borrow } from './modules/borrow.test.mjs';
 import { testCases as perpsHistory } from './modules/perps-history.test.mjs';
 import { createPerpsActionQueue, perpsActions } from './perps-deposit.mjs';
@@ -16,22 +17,28 @@ const regular = new Map(cases.map(c=>[c.id,c]));
 const selectedQueries = new Map([...borrow,...perpsHistory].map(c=>[c.id,c]));
 const allowed = new Set([...regular.keys(),'quote','markets','reserves']);
 const statuses = new Set(['passed','failed','skipped','blocked']);
-const directory = regular.get('API-WALLET-011');
 const actionIds = new Set(perpsActions.map(tc=>tc.id));
+
+const directories = [
+  {id:'API-WALLET-011',key:'walletDirectory',label:'生产网络目录',needed(tc) {
+    if (tc?.module!=='wallet') return false;
+    const chain=walletChain(tc);
+    return (chain && !walletSkipReason(chain)) || tc.query.networkIdList || tc.query.allNetworkAccounts;
+  }},
+  {id:'API-DEFI-005',key:'defiDirectory',label:'生产 DeFi 持仓支持目录',needed:tc=>tc?.path===positionsPath},
+];
 
 // The preview and the runner use the same pending segment. A resume needs a
 // fresh directory even if the completed part of the queue already checked it.
-export function walletDirectoryPrecheck(pending,environment) {
-  if (environment!=='production') return;
-  for (const {id} of pending) {
-    if (id===directory.id) return;
-    const tc=regular.get(id);
-    if (tc?.module!=='wallet') continue;
-    const chain=walletChain(tc);
-    if ((chain && !walletSkipReason(chain)) || tc.query.networkIdList || tc.query.allNetworkAccounts) {
-      return {beforeId:id,selected:pending.some(item=>item.id===directory.id)};
-    }
+export function directoryPrechecks(pending,environment) {
+  if (environment!=='production') return [];
+  const checks=[];
+  for (const {id,key,label,needed} of directories) {
+    const first=pending.find(tc=>tc.id===id || needed(regular.get(tc.id)));
+    if (!first || first.id===id) continue;
+    checks.push({id,key,label,beforeId:first.id,selected:pending.some(tc=>tc.id===id)});
   }
+  return checks;
 }
 
 // Include only public case metadata and the runner's verdict. A result can
@@ -98,8 +105,7 @@ export async function runDashboard(plan, {
       session.perpsQueue ??= createPerpsActionQueue(context,actions);
     }
     context.perpsQueue=session.perpsQueue;
-    const precheck=walletDirectoryPrecheck(pending,environment);
-    let directoryRow, directoryTraces;
+    const prechecks=directoryPrechecks(pending,environment);
     async function runOne(tc,swap) {
       if (mode==='quotes') {
         session.quotes ??= await runDailyQuotes(read,shouldStop);
@@ -117,24 +123,27 @@ export async function runDashboard(plan, {
     await withDashboardSwap(context, async swap=>{
       for (const tc of pending) {
         if (shouldStop()) break;
-        if (tc.id===precheck?.beforeId && !stopped.has('wallet')) {
+        const precheck=prechecks.find(check=>check.beforeId===tc.id);
+        if (precheck && !stopped.has('wallet')) {
           const start=requests.length;
-          const result=await runCase(directory,read,stopped,shouldStop,environment);
+          const prerequisite=regular.get(precheck.id);
+          const result=await runCase(prerequisite,read,stopped,shouldStop,environment);
           const current=requests.slice(start);
           if (result.status==='failed' || result.status==='blocked') {
-            directoryTraces=current.map(r=>projectTrace(r,snapshots));
+            precheck.traces=current.map(r=>projectTrace(r,snapshots));
           }
-          directoryRow=present(directory,result,current,directoryTraces);
+          precheck.row=present(prerequisite,result,current,precheck.traces);
           for (const request of current) snapshots.delete(request);
           if (shouldStop()) break;
         }
         const start=requests.length;
         onStart(tc.id);
-        if (tc.id===directory.id && directoryRow) {
+        const directory=prechecks.find(check=>check.id===tc.id && check.row);
+        if (directory) {
           // Keep the originally selected ID, order, verdict and request count.
-          if (directoryTraces?.length) evidence.set(tc.id,directoryTraces);
-          rows.push(directoryRow);
-          onResult(directoryRow);
+          if (directory.traces?.length) evidence.set(tc.id,directory.traces);
+          rows.push(directory.row);
+          onResult(directory.row);
           continue;
         }
         let output;
@@ -175,11 +184,11 @@ export async function runDashboard(plan, {
         for (const request of requests.slice(start)) {
           if (!['API-PERPS-018','markets'].includes(request.route) && mode!=='quotes') snapshots.delete(request);
         }
-        if (tc.id===precheck?.beforeId && !precheck.selected && directoryRow) {
+        if (precheck?.row && !precheck.selected) {
           // A separate prerequisite must not look like an RPC to a skipped chain.
-          output.steps[0].detail=safeText('前置 '+directory.id+' · '+directoryRow.reason+'。'+output.steps[0].detail);
-          if (directoryTraces?.length) {
-            evidence.set(tc.id,[...directoryTraces,...(evidence.get(tc.id)??[])]);
+          output.steps[0].detail=safeText('前置 '+precheck.id+' · '+precheck.row.reason+'。'+output.steps[0].detail);
+          if (precheck.traces?.length) {
+            evidence.set(tc.id,[...precheck.traces,...(evidence.get(tc.id)??[])]);
             output.evidence=true;
           }
         }
@@ -189,12 +198,13 @@ export async function runDashboard(plan, {
     });
 
     // A resumed segment has a separate file. Never replace the CLI's latest files.
-    if (!rows.length && !directoryRow) return {rows,evidence};
     const extra={};
-    if (directoryRow && !rows.includes(directoryRow)) {
-      const interrupted=precheck.selected || !rows.some(row=>row.id===precheck.beforeId);
-      extra.walletDirectory=interrupted ? {...directoryRow,traces:directoryTraces} : directoryRow;
+    for (const {row,traces,selected,key,beforeId} of prechecks) {
+      if (!row || rows.includes(row)) continue;
+      const interrupted=selected || !rows.some(r=>r.id===beforeId);
+      extra[key]=interrupted ? {...row,traces} : row;
     }
+    if (!rows.length && !Object.keys(extra).length) return {rows,evidence};
     const dest=join(dir,'dashboard');
     // Stopping during the precheck leaves the cursor unchanged. Save its
     // evidence separately so resuming can still publish the original segment.

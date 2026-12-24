@@ -15,13 +15,13 @@ export function define(id, module, name, path, query, sourceId, validate) {
   return {
     id, module, name, path, sourceIds: sourceId == null ? [] : [sourceId],
     get query() { return readQuery(); },
-    check(body, snapshot = readQuery()) {
+    check(body, snapshot = readQuery(), environment) {
       if (Number.isSafeInteger(body?.code) && body.code !== 0) return failed('接口业务码异常，code=' + body.code);
       if (!object(body) || body.code !== 0 || body.error || body.success === false ||
           (!object(body.data) && !Array.isArray(body.data))) {
         return failed('业务码或响应数据结构异常');
       }
-      return validate(body.data, snapshot);
+      return validate(body.data, snapshot, environment);
     },
   };
 }

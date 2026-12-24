@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { publicHeaders } from './public-headers.mjs';
 import { saveFailures } from './failure-evidence.mjs';
 import { pairCases } from './swap/data/channels.mjs';
+import { positionsPath, portfolioKey, positionQuery } from './modules/wallet-defi.mjs';
 
 const endpoints = new Map([
   ['test', 'onekeytest.com'],
@@ -164,7 +165,11 @@ export function createReader(fetchImpl = globalThis.fetch, environment = 'test',
     const [service, path] = route;
     const url = new URL(`https://${service}.${domain}${path}`);
     const headers = publicHeaders();
-    const portfolio = service === 'wallet' && path === '/wallet/v1/portfolio/positions';
+    const portfolio = service === 'wallet' && path === positionsPath;
+    if (portfolio && environment==='production') {
+      params=positionQuery(params,stopped?.get(portfolioKey));
+      if (!params) throw invalid();
+    }
     if (method === 'GET' && !portfolio) url.search = new URLSearchParams(params).toString();
     else if (method === 'POST' && (portfolio || walletJson)) headers['content-type'] = 'application/json';
     else throw invalid();
@@ -208,13 +213,14 @@ async function collect(scope, runner, get) {
     const results = await runner(get);
     if (!Array.isArray(results) || !results.length) throw new Error();
     const seen = new Set();
-    return results.map(({id, status, reason, attempts, firstReason, walletHealth, delisted, missingInTest, missingInProduction, directoryValid}) => {
+    return results.map(({id, status, reason, attempts, firstReason, walletHealth, delisted, missingInTest, missingInProduction, directoryValid, portfolioNetworks}) => {
       if (typeof id !== 'string' || !/^[\w.-]{1,96}$/.test(id) || seen.has(id) ||
         !statuses.includes(status) || ![0,1,2].includes(attempts) ||
         (status === 'passed' && !attempts) || !reason || typeof reason !== 'string' ||
         (firstReason !== undefined && typeof firstReason !== 'string')) throw new Error();
       seen.add(id);
       return { scope, id, status, reason, attempts, ...(firstReason ? {firstReason} : {}),
+        ...(scope==='defi' && id==='API-DEFI-005' && portfolioNetworks ? {portfolioNetworks} : {}),
         ...(scope==='wallet' && walletHealth ? {walletHealth} : {}),
         ...(scope==='wallet' && id==='API-WALLET-011' && directoryValid ? {directoryValid} : {}),
         ...(scope==='wallet' && id==='API-WALLET-011' && missingInProduction ? {missingInProduction} : {}),
@@ -261,6 +267,7 @@ export function tracedReader(get, requests, snapshots, allowedIds) {
       const request={ route: allowedIds.has(route) ? route : 'invalid',
         ...(route==='API-WALLET-001' && allowedIds.has(walletProbeFor) ? {id:walletProbeFor,walletProbe:true} : {}),
         ...(snapshot?.method === 'POST' ? {method:'POST'} : {}),
+        ...(snapshot?.path===positionsPath ? {portfolioNetworks:[snapshot.query.networkId].flat()} : {}),
         status, ms: Math.round(performance.now() - start) };
       requests.push(request);
       if (snapshot) snapshots.set(request,snapshot);
