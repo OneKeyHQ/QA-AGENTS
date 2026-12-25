@@ -3,8 +3,12 @@ import { ACCOUNTS, NETWORKS } from '../swap/data/fixtures.mjs';
 
 const ethereum = { networkId: NETWORKS.ethereum.id, accountAddress: ACCOUNTS.evm };
 const solana = { networkId: NETWORKS.solana.id, accountAddress: ACCOUNTS.sol };
-const evmPool = new Set(['ethereum', 'bsc', 'polygon', 'arbitrum', 'avalanche', 'optimism', 'base']
-  .map(key => NETWORKS[key].id));
+// Wallet-最近转账 §2.1: source networks for the shared Ethereum query.
+const evmPool = new Set([
+  ethereum.networkId, NETWORKS.bsc.id, NETWORKS.polygon.id, NETWORKS.arbitrum.id,
+  NETWORKS.avalanche.id, NETWORKS.optimism.id, NETWORKS.base.id,
+  'evm--4663', // Robinhood
+]);
 const passed = reason => ({ status: 'passed', reason });
 const failed = reason => ({ status: 'failed', reason });
 const text = value => typeof value === 'string' && !!value.trim();

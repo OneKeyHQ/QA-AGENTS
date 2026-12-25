@@ -61,7 +61,7 @@
 
 ### 金额转账测试规则（通用规则）
 
-所有涉及金额转账的用例必须覆盖最大值、最小值以及中间值。
+所有涉及金额转账的用例必须覆盖最大值、最小正金额以及中间值。支持 0 的组合另按[零金额转账汇总](#零金额转账汇总)执行。
 
 **最大值规则**：
 - 按当次可用余额与专项限制确定 Max。核实冻结、锁定及最低保留额是否已扣除。仅扣除由当前发送资产承担且未预留的费用。其他资产付费时独立验证该资产余额，赞助或免 Gas 时按实际适用条件处理。
@@ -75,12 +75,67 @@
 
 ### 硬件钱包转账测试规则
 
+#### 零金额转账汇总
+
+**硬件钱包**（2026-12-24 用户确认）。以下 17 组在普通发送中输入 0，必须覆盖预览、设备确认、广播和链上成功。账户1有足够费用，账户2已具备收款条件。先填正数再改为 0，核对实际请求的资产与数量。明文核对零值，盲签核对对应请求的签名者、数据或摘要。接收方净增为 0，付款方仅承担实付费用。历史列表若过滤零额，按哈希查详情和浏览器回执。缺少可核验的链上结果不判通过。
+
+| 网络 | 资产 | 参数或核对重点 | Jira Test |
+| --- | --- | --- | --- |
+| OCTA | OCTA | 金额 0 | [OK-23887](https://onekeyhq.atlassian.net/browse/OK-23887) |
+| OCTA | PAC | 按 PAC 合约核对 | [OK-23888](https://onekeyhq.atlassian.net/browse/OK-23888) |
+| Polygon | POL | 金额 0 | [OK-23797](https://onekeyhq.atlassian.net/browse/OK-23797) |
+| Polygon | USDC | 按 USDC 合约核对 | [OK-23884](https://onekeyhq.atlassian.net/browse/OK-23884) |
+| Optimism | ETH | 费用含 L1 与 L2 | [OK-23886](https://onekeyhq.atlassian.net/browse/OK-23886) |
+| Solana | SOL | 金额 0 | [OK-23812](https://onekeyhq.atlassian.net/browse/OK-23812) |
+| NEAR | NEAR | 金额 0 | [OK-23893](https://onekeyhq.atlassian.net/browse/OK-23893) |
+| Sui | SUI | 金额 0 | [OK-23921](https://onekeyhq.atlassian.net/browse/OK-23921) |
+| Sui | USDC | 金额 0 | [OK-28265](https://onekeyhq.atlassian.net/browse/OK-28265) |
+| Conflux Core | CFX | 金额 0 | [OK-23996](https://onekeyhq.atlassian.net/browse/OK-23996) |
+| Conflux Core | cMOON | 按 cMOON 合约核对 | [OK-28264](https://onekeyhq.atlassian.net/browse/OK-28264) |
+| Aptos | APT | 含 Classic Pure | [OK-23945](https://onekeyhq.atlassian.net/browse/OK-23945) |
+| Aptos | USDC | 金额 0 | [OK-28273](https://onekeyhq.atlassian.net/browse/OK-28273) |
+| Algorand | ALGO | Note 为 `123456789` | [OK-24021](https://onekeyhq.atlassian.net/browse/OK-24021) |
+| Algorand | USDC | Note 为 `123456789` | [OK-28271](https://onekeyhq.atlassian.net/browse/OK-28271) |
+| Filecoin | FIL | 金额 0 | [OK-23906](https://onekeyhq.atlassian.net/browse/OK-23906) |
+| Polkadot Asset Hub | DOT | Asset Hub 普通发送 | [OK-24149](https://onekeyhq.atlassian.net/browse/OK-24149) |
+
+**软件钱包 / HD**。下列各自用例仍按 0 拦截，纠正为有效金额后重新预览。不同网络、资产或账户类型不得互推。未列出的组合先核对对应专项。
+
+| 范围 | 金额 0 的拦截组 |
+| --- | --- |
+| EVM | [BNB、USDT](../testcases/cases/transfer/2026-05-08_Transfer-EVM普通转账-软件钱包.md)、[Polygon MATIC（POL）、USDC](../testcases/cases/transfer/2026-05-08_Transfer-EVM1559转账-软件钱包.md)、[Optimism 的 OP 代币](../testcases/cases/transfer/2026-05-08_Transfer-EVML2转账-软件钱包.md) |
+| Solana、Aptos、Kaspa | [SOL、USDT](../testcases/cases/transfer/2026-05-20_Transfer-Solana转账-HD钱包.md)、[APT](../testcases/cases/transfer/2026-05-20_Transfer-Aptos转账-HD钱包.md)、[KAS、SILVER](../testcases/cases/transfer/2026-05-20_Transfer-Kaspa转账-HD钱包.md) |
+| 其他已有专项 | [TRX](../testcases/cases/transfer/2026-05-08_Transfer-Tron转账-软件钱包.md)、[BFC、LONG](../testcases/cases/transfer/2026-05-08_Transfer-BenFen转账-软件钱包.md)、下文 Polkadot / Kusama 和 Cosmos 软件钱包组 |
+
+输入 0、发送方余额为 0、合约调用的原生 Value 为 0、开放金额发票分开判定。零金额组独立于最小正金额、中间值与 Max。表中新网络按具体资产、账户类型和已有依据追加。
+
+#### 硬件机型与签名差异
+
+- **Pro2**。受测固件支持相同网络与交易类型时，Pro2 独立执行 Pro 的明文或盲签组，核对同样的签名字段。记录机型与固件，不能用 Pro 的结果替代 Pro2，也不能因未写 Pro2 就漏测。已明确的机型专项优先，例如 EIP-7702 和 KAS。
+- **版本例外**。[OK-63877](https://onekeyhq.atlassian.net/browse/OK-63877) 的 Pro2 / Neo 早期回归明确移除 Alephium、BenFen、Neo、Nervos、Nexa、SCDO、Stellar 和 Neurai，闪电网络另列。后续版本按当前支持清单核实，不把旧版排除项当作永久限制。
+- **Kaspa**。KAS 按机型和固件预先区分明文组与盲签组。前者核金额和收款地址，包括实现 [OK-63869](https://onekeyhq.atlassian.net/browse/OK-63869) 的 Pro2 固件。后者核未知格式、签名者和可展开的数据。SILVER 继续作为硬件回归代币，按 0.2 SILVER 验证下限。KRC-20 两笔均盲签，逐笔对照各自数据与结果。第二笔拒绝时先查第一笔是否已上链。
+- **BTC / Babylon**。Touch、Pro、Classic 1S 逐台核对交易输出、授权地址、金额与费用、奖励绑定消息及注册账户，签署 PSBT 与实际质押分别验收。见 [OK-31513](https://onekeyhq.atlassian.net/browse/OK-31513)。
+- **Safe**。Polygon 主币与任意有余额的 ERC-20 使用同一条参数化双签用例，两次签署与执行均需完整解析，代币按所选合约与精度核对 transfer，区分内部 To、Value、Data 和实际收款人。同一提案两次签名的 SafeTxHash 一致，签名达到门槛与执行上链分别判定。
+
+**硬件转账专项参数**（2026-12-24）。下表仅适用于对应硬件用例。Nexa、Neurai、SCDO、Alephium 和 BenFen 仅支持 Classic 1S、Pro。Nervos 按已支持该链的设备执行。各链测试资产标识及 dApp 入口见[网络用例索引](../requirements/Transfer-硬件钱包转账与dApp.md#网络入口)。
+
+| 网络 | 转账参数 | 设备核对与例外 |
+| --- | --- | --- |
+| Nervos · OK-26474 | CKB 取 61 和 Max，`TEST_1ST_` 取 0.00000546 和 Max。两组均不另加中间值。 | 主币、代币均盲签。显示未知、签名者地址，交易数据非空且匹配请求，查看、翻页及返回不卡死。 |
+| Nexa · OK-23927 | NEXA 主币按用例取值。 | 仅盲签，核对项同 Nervos。 |
+| Neurai · OK-26475 | XNA 仅测最小值 0.00000546、中间值 0.1、Max。 | 明文核对交易金额、币名、接收方地址、交易费和总金额。 |
+| SCDO · OK-31778 | 主币和所选代币的最小值均为 0.0000001。日常使用 [SCDO Demo](https://demo.scdo.org/)，Sign Transaction 确认后自动广播一次，拒签不广播。不得再调用 Send Transaction 重发。 | 核链名 SCDO、双方地址、交易费。主币显示 SCDO 和实际金额。代币显示 UNKN，Classic 1S 金额为 Unknown token value，Pro 为输入金额 × 1,000,000。Classic 1S 两类转账均核对 Send。 |
+| Alephium · OK-32117 | ALPH、USDC 最小值均为 0.001。ALPH Max 保留 0.001 ALPH，USDC 输出另携带 0.001 ALPH。 | 核对金额、接收方及交易费，Pro 另核发送方。主币显示 ALPH，USDC 核 Token ID 和输入金额 × 1,000,000。Classic 1S 输入上限 16 个，15、16 个可确认，17 个拦截。 |
+| BenFen · OK-34345 | BFC、BUSD、BF_USDC 和 BenPay 交易沿用原资产及入口，本批不验手续费。 | 交易仅盲签，核对项同 Nervos。连接站点的消息签名单独核对。 |
+| Neo N3 · OK-36367 | Classic 1S、Pro 转账仅测 NEO 和 GAS。 | 核金额、币名、收发地址和交易费。Classic 1S 数量和币名粘连判失败，见 [OK-36681](https://onekeyhq.atlassian.net/browse/OK-36681)。界面加载上限 2 秒，链上确认另计。 |
+
 #### 硬件钱包签名流程验证规则（强制）
 
 在硬件钱包主币转账、代币转账以及 DAPP 签名时，必须验证设备上显示的签名详情：
 
 **盲签处理**：
 - 盲签用例在预期中列出实际可见的请求确认字段，例如 **请求类型、发送地址、链名、费用、数据哈希**，按当前链及设备支持确定。设备未解析的交易字段按对应需求处理。
+- **Data 字节显示**。设备查看原始 Data 时，中文、Emoji 和特殊字符按对应字节核对，检查内容、顺序与末尾是否完整。按请求实际编码构造样本，App 输入、长度限制和链上备注另行核对。专用摘要页按相应网络的摘要规则验收。
 
 **非盲签链验证项**（按链和设备已确认的解析能力逐项核对）：
 - (a) From 地址与 To 地址
@@ -140,6 +195,12 @@
 - 使用组合入参形式（金额 × Memo）进行测试，提高测试覆盖率
 
 #### 硬件转账用例生成规则（强制）
+
+**最小金额去重**（2026-12-24）。同一网络、资产、路径和收款条件下，固定样本与最小金额共用一行，金额相同只执行一次。硬件钱包 DOGE 最小转账金额为 **0.01 DOGE**，在这一行核对切换费率、找零和到账。BTC 测试链、BCH、LTC 按输出类型核实下限，固定样本与下限不同时分别验证，低于下限的样本只验拦截。资产、路径、备注或预期结果不同的场景保留各自的检查。
+
+**正文开头**（2026-12-24 用户确认）。前置条件前最多保留一行「支持的设备：Mini、Classic、Classic 1S、Touch、Pro、Pro2/Neo」，按本网络实际支持的机型填写，清单未确认时省略。Jira 不展示文档头的测试端、Pro2 通用说明、范围和边界。仅影响特定操作的机型、平台及金额条件写在对应步骤或前置条件中。
+
+**标题按硬件端的实际测试范围命名**（2026-12-24 用户确认）。不支持 dApp 或仅覆盖转账时，仓库和 Jira 标题统一为「网络 - 转账 - 硬件钱包」。同时覆盖转账和 dApp 时使用「网络 - 转账/dApp - 硬件钱包」。根据用例中的具体交互判断，不能仅凭网络名称或软件钱包能力添加 dApp。
 
 使用本链支持的资产和参数。仅在主币和代币均可转、没有其他专项组合要求时，按每类 3 档合计 6 条主流程编写。只支持主币时不补代币。Zcash、Monero 等按下方专项，不能用固定条数代替覆盖。独立的设备拒签、授权和恢复分支另按适用性保留。
 
@@ -351,6 +412,7 @@
 #### EVM L2（Optimism / Base / Arbitrum 等）
 
 - **主币**：均为 **ETH**（Gas 也以 ETH 结算）。
+- **硬件钱包 L2 转账**。USDC 是转账资产。设备核对 App 最终下发的金额、收款方、费用字段与单位，支付币种和报价由 App 决定。不能根据旧设备表中的「ETH/USDC」推定存在 USDC 付费开关。
 - **网络费用模型**：L2 网络费 = **L2 执行费 + L1 数据费（calldata 上链费用）**。
   - L1 数据费随 L1（Ethereum 主网）实时 Gas 波动，可能短时变化较大；
   - 确认页应显示**预估总费用**；如产品提供 breakdown，需正确拆分 L1 / L2。
@@ -360,6 +422,8 @@
 ---
 
 #### BNB Chain — Paymaster 免 Gas（链特有）
+
+- **适用范围**。USD1、USDT 免 Gas 均支持硬件钱包。下列金额门槛、笔数和费用计算由 App 判断。硬件只核对下发的代币、金额、收款地址和费用数据，不能把用户免付费等同于设备交易费上限为零。
 
 - **USDT 免 Gas**：每个账户**每天前两笔** USDT 转账免 Gas（手续费显示 **0 BNB**），生效条件为**转账金额 > 0.1 USDT**。
   - 第 3 笔及之后：恢复正常 BNB 手续费
@@ -380,6 +444,8 @@
 - **转账给自己拦截**：发送方与接收方为同一地址时，前端必须拦截，提示「不能转账给自己」类错误。
 
 #### 资源模型（Energy + Bandwidth）
+
+- **硬件质押与解除质押**。通过 TronLink 连接 [Tronscan 主网资源页](https://tronscan.org/#/wallet/resources)，分别核对能量和带宽，网络或账户不符时停止。
 
 - **Bandwidth（带宽）**：每笔交易体积消耗；账户每天免费 **≈ 1500 带宽**。
 - **Energy（能量）**：执行智能合约时消耗（如 USDT-TRC20 转账触发合约调用）。
@@ -442,7 +508,7 @@
 
 - **最大值**：钱包余额上限（须预留 Gas + ED，参考上一节）。
 - **最小值**：链支持的最小精度单位（由各链 decimals 决定，但实际可发送的最小值不应低于 ED 对应数量级）。
-- **禁止 0**：金额 = 0 时禁止提交。
+- **零金额**：软件钱包禁止提交。硬件钱包 Polkadot Asset Hub 的 DOT 按[零金额转账汇总](#零金额转账汇总)执行，其他链和资产按各自支持范围核实。
 - **代币转账**（适用 AssetHub / Hydration 等支持 Assets pallet 的链）：
   - AssetHub 系（Polkadot / Kusama AssetHub）支持 USDT / USDC 等 Assets pallet 资产；
   - Hydration、Astar 等支持其原生代币 / LP 代币；
@@ -463,7 +529,7 @@
 
 - ✅ 主币转账：支持
 - ✅ AssetHub Assets pallet 代币转账：支持（具体以产品列表为准）
-- ❌ DApp 交易：暂不支持（具体以产品列表为准；不输出 DApp 用例时按规则简化）
+- ✅ **dApp 交易**：[OK-27608](https://onekeyhq.atlassian.net/browse/OK-27608) 支持 Polkadot.js 自转 0.0001 DOT 和 Astar Portal 增质押、解押各 1 ASTR。自转核对同一签名者与收款人，本金净变动为零，另付实付费。Astar 按盲签核对签名者及可见数据，再核实仓位变化和解锁状态。普通转账仍用账户1与账户2。
 
 ---
 
@@ -518,7 +584,7 @@
 3. **设备解析**：每笔在 HW 核对 Monero、收款地址、XMR 发送金额及网络费；最小值不得被取整显示为 0。设备确认后实际签名、广播并核对到账。
 4. **同步与记录**：隐私同步到最新区块作为前置；入账后同步核对双方余额及本地历史，接收方自己的收款地址不隐藏，无法识别的对手方显示「隐私」，不要求区块浏览器查询。不同步复制 HD 的管理或输入边界场景。
 5. **拒签重发**：以 0.01 XMR 验证设备拒绝后未广播、未扣款；重新发起并在设备确认后仅到账一次、扣费一次。主转账及拒签四条各执行 Touch / Pro 两组，另补待验证资金的设备说明、取消及确认，不展开型号 × 多路径组合。
-6. **Jira**：OK-23939（Test id 34684）对应本批 HW 用例，保留原标题；本地Markdown验证后按同步规则处理授权，不将软件钱包的 OK-24808 作为目标。
+6. 硬件钱包用例对应 OK-23939（Test id 34684），按[硬件转账用例生成规则](#硬件转账用例生成规则强制)使用仅转账标题。本地 Markdown 验证后按同步规则处理授权，软件钱包的 OK-24808 不在范围内。
 
 ---
 
@@ -558,6 +624,12 @@
 ---
 
 ## 📅 变更记录
+
+### 2026-12-24
+
+- 更新硬件钱包的 L2 费用显示、BNB 免 Gas、Safe 完整解析、TRON 主网质押、SILVER、SCDO 自动广播和 Data 字节核对规则。
+- 根据用户提供的参数和 Xray 截图，补充[硬件机型与签名差异](#硬件机型与签名差异)中 Nervos 等七条链的金额、设备字段及适用范围。
+- 按用户确认补充[零金额转账汇总](#零金额转账汇总)与[硬件机型与签名差异](#硬件机型与签名差异)，恢复 Polkadot.js 和 Astar 的硬件 dApp 正向验收。
 
 ### 2026-12-17
 - 按 [#15233](https://github.com/OneKeyHQ/app-monorepo/pull/15233) 更新托管闪电发票、扫码、收款人快捷列表、WebLN 与硬件签名前拦截。按 OK-21757 区分未指定金额付款上限与开票边界。按本批确认补充正整数 sats 和完整发票的两种前缀。
