@@ -22,11 +22,11 @@
 下列数据来源、过滤、交互和跨钱包比对仅适用于提供最近转账的网络。按是否支持 `transfer-recipient` 分两条**互不回退**的路径。
 
 1. **API 路径（服务端过滤）** —— 支持 indexer 的链：
-   - EVM：Ethereum / BSC / Polygon / Arbitrum / Avalanche / Optimism / Base
+   - EVM 支持 Ethereum、BSC、Polygon、Arbitrum、Avalanche、Optimism、Base 和 Robinhood（`evm--4663`）
    - UTXO：Bitcoin / Litecoin / Dogecoin / Bitcoin Cash
    - Tron
    - **Solana**（已接入，与其它 API 支持链口径一致；服务端 `transfer-recipient` 返回 `supported=true`）
-   - EVM 链统一以 `evm--1` 作为 API 读取维度
+   - EVM 统一用 `evm--1` 查询。收款记录中的 `networkId` 表示最近一次转账的来源链，可以与查询网络不同。
    - **服务端过滤**：合约交互地址（包括 Solana 的 Program 调用如 Jupiter / Raydium / Orca 等 dApp）、中心化 Swap 渠道订单（Changelly / ChangeHero / Exodus / Houdini）、诈骗地址、**0 金额转账记录**
    - API 返回为空即显示空态，**不**回退本地历史；API 异常保持不白屏
 2. **本地历史路径（客户端过滤）** —— 不支持 indexer 的链（Aptos / Sui / Cardano 等）：
@@ -38,7 +38,7 @@
 
 不同链类型按不同维度聚合，决定"一个账户的最近转账"范围：
 
-- **EVM 链（ETH / BSC / Polygon / Arbitrum / Avalanche / Optimism / Base）**
+- **[已接入的 EVM 链](#21-数据来源策略)**
   - 按共享 `evm` 存储键聚合，跨 EVM 链共享最近转账池
   - 同一地址在不同 EVM 链有记录时，按最近时间保留
   - 地址按 lowercase 归一化，避免 checksum 大小写差异导致重复
@@ -98,11 +98,11 @@
 | 规则项 | 规则描述 |
 |-------|---------|
 | 数据源分发 | 仅适用于提供最近转账的网络。支持 indexer 的链走 API，其余走本地历史，两者**不互为回退** |
-| API 支持链 | EVM（ETH / BSC / Polygon / Arbitrum / Avalanche / Optimism / Base）+ UTXO（BTC / LTC / DOGE / BCH）+ Tron + **Solana** |
+| API 支持链 | 见 [§2.1 数据来源策略](#21-数据来源策略) |
 | 本地历史链 | 支持最近转账但未接入 API 的链（Aptos / Sui / Cardano 等），托管闪电网络按 §2.1 排除 |
 | 条数上限 | 列表最多 20 条 |
 | 排序 | 按最近转账时间倒序 |
-| EVM 聚合 | 所有 EVM 链共享最近转账池，按最近时间去重 |
+| EVM 聚合 | 已接入的 EVM 链共享最近转账池，按最近时间去重 |
 | EVM 去重 | 地址 lowercase 后去重 |
 | BTC / LTC 聚合 | 按**扩展公钥（xpub）**聚合：所有派生路径（Taproot / Native SegWit / Nested SegWit / Legacy）+ 历史旧地址产生的转账都计入 |
 | DOGE / BCH / Tron / Solana 聚合 | 按单一地址聚合（不走 xpub） |
@@ -153,3 +153,4 @@
 | 2026-04-17 | v2.8 | 更正 0 金额过滤口径：**API 服务端 + 本地历史客户端双端都过滤** 0 金额转账记录；**撤销** v2.4 "客户端不应额外过滤 0 金额" / v2.6 "API 不过滤 0 金额" 的错误描述。"转给自己"仍允许展示。 |
 | 2026-04-24 | v2.9 | **Solana 接入 API 路径**：服务端 `transfer-recipient` 对 Solana（`sol--101`）返回 `supported=true`，最近转账从本地历史路径迁移至 API 路径；聚合维度为单一地址（与 DOGE / BCH / Tron 一致）；dApp（Jupiter / Raydium / Orca 等）的 Program 调用由服务端统一过滤，客户端不再处理 Solana 本地历史路径。 |
 | 2026-12-23 | [#15233](https://github.com/OneKeyHQ/app-monorepo/pull/15233) / 钱包规则 §5.06 | 排除托管闪电网络，明确短地址、完整地址的显示及带入规则。 |
+| 2026-12-25 | 用户确认 | §2.1 补充 Robinhood，区分 EVM 查询网络和收款记录来源链。 |

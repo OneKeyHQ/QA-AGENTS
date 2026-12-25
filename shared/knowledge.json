@@ -1,6 +1,6 @@
 {
-  "version": "2.5.28",
-  "lastUpdated": "2026-12-23",
+  "version": "2.5.29",
+  "lastUpdated": "2026-12-25",
   "categoryIndex": {
     "_description": "按类别索引，AI 先看这里快速定位相关条目，不用扫全文",
     "locator": "K-001,K-017,K-047,K-048,K-050,K-051,K-059,K-072,K-074,K-101,K-106,K-111,K-113,K-115,K-130,K-134,K-141,K-142,K-146,K-164,K-170,K-183,K-186,K-190,K-191,K-194,K-213,K-217,K-223,K-233,K-235,K-244,K-245,K-258,K-262,K-272,K-276,K-281,K-282,K-285,K-286,K-292,K-293,K-297,K-300,K-306,K-314,K-322,K-328,K-361,K-414,K-554,K-557,K-560,K-576,K-595,K-598,K-600,K-601,K-603,K-604,K-610,K-611,K-613,K-614,K-616,K-643,K-644,K-646,K-649,K-652,K-654,K-657,K-659,K-660",
@@ -737,7 +737,7 @@
       "category": "assertion",
       "platform": "all",
       "pattern": "最近转账数据源：API vs 本地历史，互不回退；0 金额双端都过滤",
-      "details": "发送页「最近转账」按链分发。EVM 七条、BTC / LTC / DOGE / BCH、Tron、Solana 查询 transfer-recipient，接口为空直接显示空态。Aptos / Sui / Cardano 等未接入链只查当前账户本地历史，两条路径不互相回退。两端都过滤零金额、合约交互，允许转给自己。按需求，服务端还应过滤合约地址、诈骗、中心化 Swap 和失败或已丢弃记录。客户端 useRecentRecipientsData.ts 会在生成最近列表前过滤 isContract 或 isScam 标记为 true 的条目，须独立检查原始 API 返回与 UI 结果。依据 docs/qa/requirements/Wallet-最近转账.md §2.1、§2.3（v2.9）和 docs/qa/rules/wallet-rules.md §5.0。测试环境 2026-12-14 的 Solana 接口返回 supported=true。 2026-12-14 测试环境 EVM 同一响应的 20 条经 app-monorepo 428cbae14a 的过滤函数回放剩 17 条。比较截图时还应核对账户、环境、请求参数和取数时间。 按 2026-12-14 用户确认的接口巡检口径，最近转账收款人 isContract=true 不单独判失败，其余地址、网络、交易与风险标记逐行核验。",
+      "details": "发送页「最近转账」按 docs/qa/requirements/Wallet-最近转账.md §2.1–2.3 和 docs/qa/rules/wallet-rules.md §5.0 分发。提供最近列表的网络中，已接入链查 transfer-recipient，接口为空显示空态。未接入链只查当前账户本地历史，两条路径互不回退。API-WALLET-005、007 用 evm--1 聚合查询。响应回显的请求网络须匹配原请求，每条记录如带 networkId 则按最近转账支持范围核验，允许 Robinhood（evm--4663，2026-12-25 用户确认），未知来源仍报错。006 的 Solana 记录如带网络须与请求一致，地址区分大小写。两条路径都过滤零金额与合约交互，允许自转。接口路径最终列表还过滤合约地址、诈骗、中心化 Swap 和失败或已丢弃记录。客户端 useRecentRecipientsData.ts 过滤 isContract 或 isScam 为 true 的记录。按 2026-12-14 用户确认，接口巡检对 isContract 只校验布尔类型，仍逐行核对地址、网络、交易与风险标记。当天测试环境 Solana 返回 supported=true，EVM 响应经 app-monorepo 428cbae14a 的过滤函数回放由 20 条变为 17 条。对比接口与截图前核对账户、环境、参数和取数时间。",
       "confidence": 0.97
     },
     {

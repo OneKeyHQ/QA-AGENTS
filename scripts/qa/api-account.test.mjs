@@ -154,6 +154,16 @@ test('recent recipients use the nested client contract, EVM cross-chain pool and
   check(wallet(7), recent(row, recipient(ACCOUNTS.evm, 50)));
 });
 
+test('Robinhood is a valid source for both Ethereum recent recipient limits', () => {
+  const latest = { ...recipient(eth), networkId: 'evm--4663' };
+  const older = { ...recipient(ACCOUNTS.evm, 50), networkId: 'evm--56' };
+  check(wallet(5), recent(latest, older), 'passed');
+  check(wallet(7), recent(latest), 'passed');
+  check(wallet(5), recent(latest, { ...older, networkId: 'evm--999999999' }));
+  check(wallet(7), { ...recent(latest), networkId: latest.networkId });
+  check(wallet(6), recent({ ...recipient(sol), networkId: latest.networkId }));
+});
+
 test('Solana recipient addresses are case-sensitive and cannot be replaced by EVM addresses', () => {
   const item = wallet(6);
   check(item, recent(recipient(sol), recipient(sol.toLowerCase())), 'passed');
