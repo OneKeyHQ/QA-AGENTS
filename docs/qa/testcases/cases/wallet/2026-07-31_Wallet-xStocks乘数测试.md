@@ -2,14 +2,15 @@
 
 > 需求文档：`docs/qa/requirements/Wallet-xStocksMultiplier.md`
 > 规则文档：`docs/qa/rules/wallet-rules.md`、`docs/qa/rules/transfer-chain-rules.md`、`docs/qa/rules/swap-rules.md`
-> 测试端：Android / iOS / Desktop / Extension / Web（以产品支持为准）
-> 说明：乘数为 1.0 时无法有效覆盖本需求；分红/拆股用例使用可控链上 fixture 或 multiplier API mock。
+> 测试端：Android / iOS / Desktop / Extension / Web，按各端已有的发送和兑换入口执行。
+> 关联任务：[OK-58046](https://onekeyhq.atlassian.net/browse/OK-58046) 支持 xStocks 乘数机制，沉淀通用 rebase 组件 · [OK-58844](https://onekeyhq.atlassian.net/browse/OK-58844) 测试 QA
+> Jira Test：[OK-33695](https://onekeyhq.atlassian.net/browse/OK-33695) xStocks 乘数测试
 
 ## 前置条件与测试数据
 
-1. 已准备有余额和 Gas 的 HD 钱包账户 A、账户 B；Solana、TON、EVM 均可正常访问。
-2. 测试环境可注入 raw balance、current/pending multiplier 与 activation timestamp；钱包可读取链上 metadata / 合约状态。
-3. AAPL 示例资产（执行前通过 Backed Assets API 校验 symbol 与 network，不能仅凭 ticker 或地址推断）：Solana mint `XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp`；EVM contract `0x9d275685dc284c8eb1c79f6aba7a63dc75ec890a`。TON 使用支持 TEP-0526 的测试 Jetton。
+1. 使用隔离 HD 钱包账户 A、B，主币足够支付费用。用受控样本模拟分红、拆股和反向拆分，只有乘数 1 的样本不能覆盖本次换算。
+2. 固定测试时钟，以 UTC 秒记录生效时刻 T。注入余额、当前和待生效乘数。raw 数量指按代币精度还原的链上数量，u = 10⁻ᵈ，d 为该币精度。只在获准环境提交，结果不明先核对原交易。
+3. AAPL 示例资产（执行前通过 Backed Assets API 校验 symbol 与 network，不能仅凭 ticker 或地址推断）：Solana mint `XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp`；EVM contract `0x9d275685dc284c8eb1c79f6aba7a63dc75ec890a`。TON 仅使用支持 TEP-0526 的模拟 Jetton，不依赖线上持仓。
 
 | 参数组 | 链与 raw balance | 当前乘数 | 待生效乘数 | 覆盖目的 |
 | --- | --- | --- | --- | --- |
@@ -23,49 +24,49 @@
 
 | 优先级 | 场景 | 操作步骤 | 预期结果 |
 | --- | --- | --- | --- |
-| ❗️❗️P0❗️❗️ | 1. Solana / TON xStocks 使用参数组 B<br>2. 链上 raw balance 为 10 | 1. 打开钱包首页、资产详情与发送页<br>2. 查询 Solana mint 扩展 / TON `get_display_multiplier`<br>3. 对比各页面余额 | 1. 三处均显示 11 个代币或等价格式<br>2. 链上 raw balance 仍为 10<br>3. 显示金额等于 raw × multiplier，页面之间无数量差异 |
+| ❗️❗️P0❗️❗️ | 1. Solana / TON xStocks 使用参数组 A、B<br>2. 链上 raw balance 为 10 | 1. 打开钱包首页、资产详情与发送页<br>2. 查询 Solana mint 扩展 / TON `get_display_multiplier`<br>3. 对比各页面余额 | 1. 参数组 A 在三处均显示 **10**，参数组 B 均显示 **11**<br>2. 链上 raw balance 仍为 10<br>3. 显示金额等于 raw × multiplier，页面之间无数量差异 |
 | P1 | 1. EVM xStocks 的 `balanceOf()` 为 11<br>2. 合约当前 multiplier 为 1.10 | 1. 打开 EVM xStocks 资产详情<br>2. 对比钱包余额与 `balanceOf()` | 1. 钱包显示 11<br>2. 不将 `balanceOf()` 再乘 1.10，不显示为 12.1 |
-| P1 | 1. Solana 代币不含 Scaled UI Amount 扩展 / TON Jetton 不支持 TEP-0526 | 1. 打开普通代币资产详情<br>2. 查看余额与发送页 | 1. 按普通代币 raw amount 显示<br>2. 不请求或套用其他 xStocks 的 multiplier |
-| P1 | 1. 参数组 E<br>2. decimals 与链上配置一致 | 1. 打开资产详情<br>2. 切换法币显示并查看余额 | 1. 显示值按链精度与舍入规则计算<br>2. 不出现科学计数法、尾数放大或可见余额超过可转余额 |
+| P1 | Solana 代币不含 Scaled UI Amount 扩展 / TON Jetton 不支持 TEP-0526 | 1. 打开普通代币资产详情<br>2. 查看余额与发送页 | 1. 按普通代币 raw amount 显示<br>2. 不请求或套用其他 xStocks 的 multiplier |
+| P1 | 1. 参数组 E<br>2. decimals 与链上配置一致 | 切换资产数量与法币视图，固定每枚报价 10 美元 | 1. 余额为 **1.10**，估值为 11 美元<br>2. 切回后仍为 1.10，无重复乘算、科学计数法或额外尾数 |
 
 ## 2. 公司行为与乘数切换
 
 | 优先级 | 场景 | 操作步骤 | 预期结果 |
 | --- | --- | --- | --- |
-| ❗️❗️P0❗️❗️ | 1. Solana / TON 使用参数组 C<br>2. 当前时间从 activation 前推进至 activation 后 | 1. 生效前记录 raw balance、显示余额、资产总值<br>2. 到点后触发轮询或前台刷新<br>3. 刷新首页、资产详情和持仓列表 | 1. raw balance 保持 10<br>2. 显示余额从 11 切换为 44，资产总值按新权益数量更新<br>3. 缓存被刷新，不出现拆分导致的 -75% 假跌幅 |
-| ❗️❗️P0❗️❗️ | 1. Solana / TON 使用参数组 D<br>2. 已到 activation timestamp | 1. 刷新余额与资产总值<br>2. 查看价格涨跌与持仓数量 | 1. 显示余额从 44 切换为 22<br>2. raw balance 不变<br>3. 不将反向拆分显示为余额丢失或异常转出 |
-| P1 | 1. API 返回 pending value 和未来 activation timestamp | 1. 完成一次轮询<br>2. 重启 App 或后台切回<br>3. activation 前刷新页面 | 1. pending value 与时间被保存<br>2. activation 前继续使用当前 multiplier，不提前改变余额<br>3. 返回前台后仍可在到点时切换 |
-| P1 | 1. API 超时、500、字段缺失或返回非法 0 / 负值 | 1. 触发轮询<br>2. 打开资产和发送页 | 1. 保留上一次已验证的有效 multiplier<br>2. 不将余额归零、不使用非法乘数构建交易<br>3. 显示刷新失败状态或按产品策略重试 |
-| P2 | 1. 可访问 `/multiplierUpdates` 历史数据 | 1. 查询当前资产的乘数历史<br>2. 与已生效值比较 | 1. 当前生效值与最新已生效历史记录一致<br>2. 未来记录不作为当前余额乘数 |
+| ❗️❗️P0❗️❗️ | C 组拆分与 D 组反向拆分 | 1. 依次在 T−1 秒、T、T+1 秒刷新首页、详情与持仓<br>2. C 组单位价格从 4 调到 1 美元，D 组从 1 调到 2 美元 | 1. 两组 raw 均保持 **10**<br>2. C 组 T 前显示 11，T 起显示 44<br>3. D 组 T 前显示 44，T 起显示 22<br>4. 两组各时点总值均为 44 美元，未产生虚假转出或跌幅 |
+| P1 | 缓存待生效值 | 在 T 前完成轮询并重启或切到后台，分别在 T 前和到点后回到前台 | 1. 待生效值及生效时间保留<br>2. T 前仍用当前乘数<br>3. T 后首次有效刷新使用新乘数，首页和详情一致 |
+| P1 | 已有有效乘数 1.10 | 分别回放超时、500、字段缺失、0 和负值，查看余额与发送页，再恢复有效响应 | 1. 失败期间 raw 10 仍显示 **11**，无归零<br>2. 无效乘数不进入交易构建<br>3. 恢复后按最新已生效值刷新，迟到的无效响应不能覆盖新值 |
+| P2 | 可访问 `/multiplierUpdates` 历史数据 | 1. 查询当前资产的乘数历史<br>2. 与已生效值比较 | 1. 当前生效值与最新已生效历史记录一致<br>2. 未来记录不作为当前余额乘数 |
 
 ## 3. Solana / TON 转账与 MAX
 
 | 优先级 | 场景 | 操作步骤 | 预期结果 |
 | --- | --- | --- | --- |
-| ❗️❗️P0❗️❗️ | 1. Solana / TON 使用参数组 B<br>2. A 向 B 转出显示量 5.5 | 1. 在发送页输入 5.5<br>2. 打开确认页并签名提交<br>3. 查询链上交易和 A、B 余额 | 1. 发送页与确认页显示 5.5<br>2. 链上转账 raw amount 为 5<br>3. A、B 均按 1.10 显示，转出与收款显示量各变化 5.5 |
-| ❗️❗️P0❗️❗️ | 1. Solana / TON 使用参数组 B<br>2. A 显示余额为 11 | 1. 在发送页点击 MAX<br>2. 打开确认页并提交<br>3. 查询 raw balance 和收款显示余额 | 1. MAX 填入可发送的显示余额 11<br>2. 链上使用 raw 10，不因显示量直接上链而超额<br>3. 网络费预留、最终余额与确认页一致 |
-| P1 | 1. Solana / TON 使用参数组 E<br>2. 输入值不能被最小单位精确表达 | 1. 输入最小精度附近的显示金额<br>2. 查看确认页与构建交易 | 1. 按链规定的最小单位和舍入策略处理<br>2. 显示最终可转显示量或阻止不可表达金额<br>3. 不静默多转，确认页与链上 raw amount 可对账 |
-| P1 | 1. 输入 0、负数、仅空格、超过显示余额、超长小数 | 1. 在 Solana / TON xStocks 发送页分别输入各值 | 1. 无效值不可进入确认页<br>2. 超过显示余额时提示余额不足<br>3. 输入校验以显示量为口径 |
-| P1 | 1. Solana / TON xStocks 的 activation 前后 15 分钟内 | 1. 在窗口内打开发送页并输入金额<br>2. 尝试点击 MAX、预览和提交 | 1. 该 xStocks 交易被暂停，MAX 不生成可提交交易<br>2. 页面说明暂停原因和恢复时间或等待提示<br>3. 不发送按旧 multiplier 换算的交易 |
-| P2 | 1. 同一钱包含普通 SPL / Jetton 和 EVM xStocks | 1. 在保护窗口内分别发起普通代币与 EVM xStocks 发送 | 1. 非目标 Solana / TON xStocks 不被误拦截<br>2. EVM xStocks 不受本地换算保护影响 |
+| ❗️❗️P0❗️❗️ | 1. Solana / TON 使用参数组 B<br>2. 账户 A 向账户 B 转出显示量 5.5 | 1. 在发送页输入 5.5<br>2. 打开确认页并签名提交<br>3. 查询链上交易和 A、B 余额 | 1. 发送页与确认页显示 5.5<br>2. 链上转账 raw amount 为 **5**，收款地址为 B<br>3. A、B 均按 1.10 显示，转出与收款显示量各变化 5.5<br>4. 仅一笔转账，网络费按对应主币回执核对 |
+| ❗️❗️P0❗️❗️ | 1. Solana / TON 使用参数组 B<br>2. A 显示余额为 11 | 1. 点击 MAX，核对确认页后取消一次<br>2. 再次点 MAX，确认一笔并核对两账户和回执 | 1. MAX 与确认页均为 **11**<br>2. 取消后未生成交易，余额仍为 11<br>3. 提交使用全部 raw 10，A 代币余额归零，B 的 raw 增加 10、显示量增加 11<br>4. 主币按本笔实际网络费扣减 |
+| ❗️❗️P0❗️❗️ | E 组非整除与最小单位 | 使用精度 d ≥ 2 的 Solana 和 TON 测试代币，依次输入 u、2u、11u，检查发送校验和构建金额后取消 | 1. 普通发送按**显示量 ÷ 1.10** 换算，按 d 位小数向下截断<br>2. u 换算后为 0，不能继续<br>3. 2u 对应 1 个链上最小单位<br>4. 11u 对应 10 个链上最小单位<br>5. 取消后无转出，MAX 独立按全部 raw 余额检查 |
+| ❗️❗️P0❗️❗️ | 余额上限与恢复 | 参数组 B 逐次输入 11−u、11、11+u，再改回 5.5，每次检查确认页并取消 | 1. 11−u 可预览，构建量为 10−u<br>2. 11 命中全额，构建量为 10<br>3. 11+u 提示余额不足，不得提交<br>4. 改回 5.5 后提示消失，预览对应 raw 5，余额未变化 |
+| ❗️❗️P0❗️❗️ | 转账保护窗口 | 在 T−901、T−899、T、T+899、T+901 秒分别输入、点 MAX、预览，并回放窗口前已打开的确认页 | 1. 前后相距 901 秒时可预览，分别使用旧、新乘数<br>2. 相距 899 秒及 T 时提示暂停，手填与 MAX 都不能生成可提交交易<br>3. 已打开的确认页不能按旧乘数提交<br>4. 恢复后重新取数，取消无广播 |
+| P1 | 非法输入与恢复 | 键入或粘贴 0、负数、纯空格和多于 d 位的小数，逐次清空再输入 5.5 | 1. 零和空值不可继续，负数及超精度原值不可直接作为交易金额<br>2. 清空后不沿用上一笔数量<br>3. 有效输入恢复后显示 5.5，换算结果为 raw 5 |
+| P2 | 非目标资产 | 在 T 时分别预览普通 SPL、普通 Jetton 和 EVM xStocks 转账后取消 | 1. 不触发乘数窗口拦截<br>2. EVM 余额直接取 balanceOf()，发送量不做二次换算 |
 
 ## 4. Swap、报价与跨页面一致性
 
 | 优先级 | 场景 | 操作步骤 | 预期结果 |
 | --- | --- | --- | --- |
-| ❗️❗️P0❗️❗️ | 1. Solana / TON xStocks 使用参数组 B<br>2. 该代币支持 Swap | 1. 以显示量 5.5 作为 From 输入获取报价<br>2. 查看 Review Order<br>3. 签名提交并核对链上交易 | 1. 输入、报价、预计收到和确认页以显示量 5.5 表达<br>2. 构建交易中的 From raw amount 为 5<br>3. 成交后钱包余额、Swap 历史和链上金额换算一致 |
-| P1 | 1. 以 xStocks 为 To 买入<br>2. 当前 multiplier 为 1.10 | 1. 使用稳定币买入显示量 1 xStocks<br>2. 完成交易并刷新余额 | 1. 报价与确认页显示收到 1 xStocks 或按实际报价展示<br>2. 链上收到约 0.909 raw amount<br>3. 钱包余额按 1.10 显示为 1，不少显示为 0.909 |
-| P1 | 1. xStocks multiplier 保护窗口内 | 1. 以该 xStocks 为 From 或 To 请求报价并尝试 Review Order | 1. 相关交易不可构建或提交<br>2. 不显示可执行的旧报价，按钮状态和提示一致 |
-| P1 | 1. 已在 Swap 输入 xStocks 金额<br>2. 确认前 multiplier 到点生效 | 1. 到达 activation timestamp 后返回 Swap<br>2. 尝试继续 Review Order 或提交 | 1. 旧报价失效并要求刷新<br>2. 不按旧 multiplier 提交<br>3. 刷新后金额以新 multiplier 计算或因保护窗口不可交易 |
-| P2 | 1. Solana / TON / EVM 分别持有同一标的 xStocks | 1. 在 Wallet、Market、Stocks 持仓、Swap 选择器中查看余额 | 1. Solana / TON 使用各自当前 multiplier<br>2. EVM 显示与 `balanceOf()` 一致<br>3. 同一链各入口无旧缓存或双重换算 |
+| ❗️❗️P0❗️❗️ | B 组卖出 | 以显示量 5.5 卖出，记录目标资产和报价，核对 Review Order 后成交一次 | 1. 输入、报价和确认页的卖出量均为 **5.5**<br>2. 构建及实际花费 raw 5<br>3. 预计收到量按目标资产报价展示，到账按本笔成交回执核对<br>4. 钱包卖出余额减少 5.5，历史与原订单一致，费用按扣费资产分列 |
+| P1 | 买入乘数为 1.10 的代币 | 分别回放目标实收 raw 1 和目标报价显示 1 的订单，比较报价、确认页和成交回执 | 1. 第一组实收 raw 1，显示增量 **1.10**<br>2. 第二组确认页展示本笔报价，实收按链上实际数量乘 1.10 核对，不能用近似值 0.909 代替链上精度<br>3. 交易历史的收款资产和实收量与余额变化一致 |
+| P1 | 保护窗口与过期报价 | 1. 分别以目标代币作为卖出或买入资产，在 T−901 秒获取报价<br>2. 在 T−899、T、T+899 秒重新询价并打开旧订单确认页，T+901 秒刷新 | 1. 窗口内不能构建或提交，旧报价不可执行<br>2. 窗口外恢复询价，刷新按新乘数换算<br>3. 取消后旧单无成交、无扣费 |
+| P2 | 跨入口 | 在 Wallet、Market、Stocks 持仓和 Swap 选择器查看同一标的 | 1. Solana 与 TON 分别按各链当前有效乘数换算<br>2. EVM 与 balanceOf() 一致<br>3. 同一账户和网络的各入口数量一致 |
+
+> 待确认：在 T−900 秒、T+900 秒分别记录发送、MAX 和 Swap 的可用状态。两个端点暂不判定通过或失败。
 
 ## 5. 刷新与兼容性
 
 | 优先级 | 场景 | 操作步骤 | 预期结果 |
 | --- | --- | --- | --- |
-| P1 | 1. pending multiplier 已缓存<br>2. App 在生效时后台或已重启 | 1. 到点后启动或回到前台<br>2. 打开相关资产页面 | 1. 首次可用刷新后采用已生效 multiplier<br>2. 不长期显示旧余额或资产总值 |
-| P1 | 1. 两个 xStocks 使用不同 multiplier<br>2. 多账户持有不同 raw balance | 1. 切换资产、网络和账户<br>2. 对比每个余额 | 1. multiplier 按 token + network 隔离<br>2. 不将 A 代币或账户的 multiplier 复用给 B 代币或其他网络 |
-| P2 | 1. 切换中文/英文、深色/浅色与窄屏布局 | 1. 查看余额、暂停提示、确认页和小数金额 | 1. 关键数值、单位、时间和错误提示完整可读<br>2. 不因布局或本地化导致截断、错位或金额单位缺失 |
+| P1 | 1. 两个 xStocks 使用不同 multiplier<br>2. 多账户持有不同 raw balance | 分别切换账户、资产和网络后再切回，延迟返回切换前的数据 | 1. 同一代币不同账户共用该网络的有效乘数，余额分别按各自 raw 数量计算<br>2. 不同代币或网络各取对应乘数，旧响应不覆盖当前余额 |
+| P2 | 切换中文/英文、深色/浅色与窄屏布局 | 查看余额、暂停提示、确认页和小数金额 | 1. 关键数值、单位、时间和错误提示完整可读<br>2. 不因布局或本地化导致截断、错位或金额单位缺失 |
 
 ## 变更记录
 
