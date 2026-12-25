@@ -102,7 +102,7 @@
 | 优先级 | 场景 | 操作步骤 | 预期结果 |
 |---|---|---|---|
 | ❗️❗️P0❗️❗️ | 1. 已进入 Stocks 页面<br>2. 当前股票代币有 Market 详情页 | 1. 点击 K 线按钮 | 1. 跳转到当前股票代币的 Market Token details 页面<br>2. 不打开 Swap & Bridge 的简化 K 线弹层 |
-| ❗️❗️P0❗️❗️ | 1. 当前为 Desktop / Extension / Web<br>2. 已进入 Stocks 页面 | 1. 观察右侧行情区域 | 1. 页面显示 TradingView K 线区域<br>2. 默认选中 `1h` 周期 |
+| ❗️❗️P0❗️❗️ | 1. 当前为 Desktop / Extension / Web<br>2. 已进入 Stocks 页面 | 1. 观察右侧行情区域 | 1. 页面显示 TradingView K 线区域<br>2. 默认选中 **1d（日线）** |
 | P1 | 1. 当前为 Desktop / Extension / Web<br>2. 已进入 Stocks 页面 | 1. 观察 Market Data 卡片与 tooltip 入口<br>2. 悬停或点击 tooltip | 1. Market Data 卡片显示数值<br>2. tooltip 可展开<br>3. tooltip 内文案与当前字段匹配 |
 
 ## 变更记录
