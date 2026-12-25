@@ -5,9 +5,13 @@
 // 同一网络有多条派生规则时，账户名称为「网络 派生规则」，例如 LTC Legacy；否则用网络名称。
 // 导入后按该名称重命名，搜索并点中，再核对地址；有公钥时先导出公钥，然后导出私钥。
 import {
-  clickVisible, connectPage, copyWithSentinel, escapeToHome, evaluateCopiedValue,
-  isVisible, submitAppPassword, typeIntoVisible,
+  clickPopoverText, clickVisible, connectPage, copyAddressFromPopover, escapeToHome, evaluateCopiedValue,
+  fillVerifiedInput, isVisible, submitAppPassword, typeIntoVisible, waitForGone,
+  waitForVisible, waitUntil,
 } from './common.mjs';
+import {
+  closeKeyExportLayers, copyPrivateKey, copyPublicKey, openAccountMenu, openKeyExport,
+} from './key-export.mjs';
 import { CHAINS, loadRows, matchPathOption } from './rows.mjs';
 import { FALLBACK_LABELS, MNEMONIC_LABELS } from './verification-plan.mjs';
 
@@ -106,70 +110,143 @@ function sameKey(copied, expected) {
   return Boolean(wrapped && wrapped[1].toLowerCase() === expected.toLowerCase());
 }
 
-async function clickText(page, exact) {
-  const clicked = await page.evaluate((wanted) => {
-    const hit = [...document.querySelectorAll('button, [role="button"], div, span')].find((el) => {
-      const text = (el.innerText || '').replace(/\s+/g, ' ').trim();
-      const rect = el.getBoundingClientRect();
-      return text === wanted && rect.width > 20 && rect.height > 16 && rect.height < 80 && rect.top >= 0 && rect.bottom <= window.innerHeight;
-    });
-    if (!hit) return false;
-    const fire = (type) => hit.dispatchEvent(new PointerEvent(type, {
-      bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', isPrimary: true,
-    }));
-    fire('pointerdown');
-    hit.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
-    fire('pointerup');
-    hit.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true }));
-    hit.click();
-    return true;
-  }, exact);
-  if (!clicked) throw new Error(`text not visible ${exact}`);
-  await page.waitForTimeout(400);
-}
-
 async function waitForImportEntry(page) {
-  const deadline = Date.now() + 15000;
-  while (Date.now() < deadline) {
+  const entry = await waitUntil(page, async () => {
     if (await isVisible(page, 'onboarding-import-wallet-button')) return 'import';
     if (await isVisible(page, 'account-name')) return 'account';
     if (await isVisible(page, 'empty-wallet-create-button')) return 'empty';
-    await page.waitForTimeout(300);
-  }
-  throw new Error('import entry missing');
+    return false;
+  }, 15000);
+  if (!entry) throw new Error('import entry missing');
+  return entry;
 }
 
-async function openImport(page) {
+async function openImportOnce(page) {
   await escapeToHome(page);
   if (await isVisible(page, 'account-selector-accountList')) {
     await page.keyboard.press('Escape');
-    await page.waitForTimeout(400);
+    await waitForGone(page, 'account-selector-accountList', 2000);
   }
   const entry = await waitForImportEntry(page);
   if (entry === 'account') {
     await clickVisible(page, 'account-name');
-    await page.waitForTimeout(400);
+    await waitForVisible(page, 'add-wallet');
     await clickVisible(page, 'add-wallet');
-    await page.waitForTimeout(400);
   } else if (entry === 'empty') {
     await clickVisible(page, 'empty-wallet-create-button');
-    await page.waitForTimeout(500);
   }
+  await waitForVisible(page, 'onboarding-import-wallet-button');
   await clickVisible(page, 'onboarding-import-wallet-button');
-  await page.waitForTimeout(400);
+  await waitForVisible(page, 'onboarding-create-or-import-wallet-option-phraseOrPrivateKey-btn');
   await clickVisible(page, 'onboarding-create-or-import-wallet-option-phraseOrPrivateKey-btn');
-  await page.waitForTimeout(500);
+  const ready = await waitUntil(page, async () => (
+    await isVisible(page, 'onboarding-import-private-key-tab')
+    || await isVisible(page, 'password-input')
+    || await isVisible(page, 'onboarding-import-private-key-input')
+  ), 5000);
+  if (!ready) throw new Error('private key import page did not open');
   if (await isVisible(page, 'password-input')) await submitAppPassword(page);
-  await clickVisible(page, 'onboarding-import-private-key-tab');
-  await page.waitForTimeout(300);
+  if (!await isVisible(page, 'onboarding-import-private-key-input')) {
+    await clickVisible(page, 'onboarding-import-private-key-tab');
+  }
+  const step = await waitUntil(page, async () => {
+    if (await isVisible(page, 'password-input')) return 'password';
+    if (await isVisible(page, 'onboarding-import-private-key-input')) return 'input';
+    return false;
+  }, 8000);
+  if (step === 'password') {
+    await submitAppPassword(page);
+    await waitForVisible(page, 'onboarding-import-private-key-input', 12000);
+  } else if (step !== 'input') {
+    throw new Error('private key import input did not mount');
+  }
 }
 
-async function fillPrivateKey(page, secret) {
-  const input = page.locator('[data-testid="onboarding-import-private-key-input"]').locator('visible=true').first();
-  await input.waitFor({ timeout: 8000 });
-  await typeIntoVisible(page, input, secret);
-  await clickVisible(page, 'onboarding-import-phrase-confirm-btn');
-  await page.waitForTimeout(800);
+async function openImport(page) {
+  let lastError = null;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      await openImportOnce(page);
+      return;
+    } catch (error) {
+      lastError = error;
+      if (attempt === 0) {
+        console.log('retry private key import page', String(error.message).split('\n')[0]);
+        await escapeToHome(page).catch(() => {});
+        await page.keyboard.press('Escape').catch(() => {});
+        await page.waitForTimeout(200);
+      }
+    }
+  }
+  throw lastError || new Error('private key import page failed');
+}
+
+async function waitForPrivateKeyImportInput(page, timeout = 12000) {
+  const deadline = Date.now() + timeout;
+  while (Date.now() < deadline) {
+    if (await isVisible(page, 'password-input')) {
+      await submitAppPassword(page);
+      continue;
+    }
+    const input = page.locator('[data-testid="onboarding-import-private-key-input"]')
+      .locator('visible=true')
+      .first();
+    if (await input.isVisible().catch(() => false)
+      && await input.isEditable({ timeout: 500 }).catch(() => false)) {
+      return input;
+    }
+    await page.waitForTimeout(75);
+  }
+  throw new Error('private key import input not editable');
+}
+
+async function preparePrivateKey(page, secret) {
+  let lastError = null;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      if (attempt > 0) await openImport(page);
+      const input = await waitForPrivateKeyImportInput(page);
+      await typeIntoVisible(page, input, secret);
+      const ready = await waitUntil(page, async () => {
+        if (await isVisible(page, 'password-input')) {
+          await submitAppPassword(page);
+          return false;
+        }
+        return await isVisible(page, 'onboarding-import-phrase-confirm-btn');
+      }, 15000);
+      if (!ready) throw new Error('private key confirm button did not mount');
+      return;
+    } catch (error) {
+      lastError = error;
+      if (attempt === 0) {
+        console.log('retry private key input', String(error.message).split('\n')[0]);
+        await escapeToHome(page).catch(() => {});
+        await page.keyboard.press('Escape').catch(() => {});
+        await page.waitForTimeout(200);
+      }
+    }
+  }
+  throw lastError || new Error('private key import input failed');
+}
+
+async function submitPrivateKey(page) {
+  const deadline = Date.now() + 12000;
+  while (Date.now() < deadline) {
+    if (await isVisible(page, 'password-input')) {
+      await submitAppPassword(page);
+      continue;
+    }
+    if (await isVisible(page, 'onboarding-import-phrase-confirm-btn')) {
+      await clickVisible(
+        page,
+        'onboarding-import-phrase-confirm-btn',
+        Math.max(250, deadline - Date.now()),
+      );
+      return;
+    }
+    await page.waitForTimeout(75);
+  }
+  throw new Error('not visible onboarding-import-phrase-confirm-btn');
 }
 
 async function chooseCosmos(page) {
@@ -186,15 +263,11 @@ async function chooseCosmos(page) {
   });
   if (!card) throw new Error('cosmos group missing');
   await page.mouse.click(card.x, card.y);
-  await page.waitForTimeout(500);
-  const selected = await page.evaluate(() => {
-    const text = (document.body.innerText || '').replace(/\s+/g, ' ');
-    return text.match(/已选网络\s*(\S+)/)?.[1] || '';
-  });
+  await waitUntil(page, async () => (await selectedNetwork(page)) === 'Cosmos', 2000);
+  const selected = await selectedNetwork(page);
   console.log('selected network', selected);
   if (selected !== 'Cosmos') throw new Error(`cosmos not selected: ${selected || 'none'}`);
   await clickVisible(page, 'onboarding-select-private-key-network-submit-btn');
-  await page.waitForTimeout(800);
 }
 
 async function selectedNetwork(page) {
@@ -228,13 +301,17 @@ async function chooseGrouped(page, groupLabel, network) {
   }, groupLabel);
   if (!card) throw new Error(`${groupLabel} missing`);
   await mouseClickBox(page, card);
-  await page.waitForTimeout(500);
-  let selected = await selectedNetwork(page);
+  let selected = await waitUntil(page, async () => {
+    const value = await selectedNetwork(page);
+    return value || false;
+  }, 1500);
   console.log('selected after group', selected || 'none', Math.round(card.x), Math.round(card.y));
   if (!selected) {
     await page.mouse.click(card.x, card.y);
-    await page.waitForTimeout(500);
-    selected = await selectedNetwork(page);
+    selected = await waitUntil(page, async () => {
+      const value = await selectedNetwork(page);
+      return value || false;
+    }, 1500);
     console.log('group retry', selected || 'none');
   }
   if (!selected) {
@@ -258,8 +335,7 @@ async function chooseGrouped(page, groupLabel, network) {
     }, selected);
     if (!trigger) throw new Error(`dropdown missing for ${selected}`);
     await mouseClickBox(page, trigger);
-    await page.waitForTimeout(400);
-    let option = await networkOption(page, network);
+    let option = await waitUntil(page, () => networkOption(page, network), 1200);
     if (!option) {
       const more = await page.evaluate(() => {
         const hit = [...document.querySelectorAll('button, [role="button"], div, span')].find((el) => {
@@ -273,8 +349,7 @@ async function chooseGrouped(page, groupLabel, network) {
       });
       if (more) {
         await mouseClickBox(page, more);
-        await page.waitForTimeout(400);
-        option = await networkOption(page, network);
+        option = await waitUntil(page, () => networkOption(page, network), 1500);
       }
     }
     if (!option) {
@@ -290,8 +365,10 @@ async function chooseGrouped(page, groupLabel, network) {
     }
     console.log('option click', network, option.clipped ? 'visible part only' : 'full label');
     await mouseClickBox(page, option);
-    await page.waitForTimeout(400);
-    selected = await selectedNetwork(page);
+    selected = await waitUntil(page, async () => {
+      const value = await selectedNetwork(page);
+      return value === network ? value : false;
+    }, 2000);
   }
   console.log('selected network', selected || 'none');
   if (selected !== network) throw new Error(`${network} not selected: ${selected || 'none'}`);
@@ -344,24 +421,23 @@ async function networkOption(page, network) {
 }
 
 async function waitAfterKey(page) {
-  const deadline = Date.now() + 10000;
-  while (Date.now() < deadline) {
+  const state = await waitUntil(page, async () => {
     if (await isVisible(page, 'onboarding-select-private-key-network-submit-btn')) return 'choose';
     const landed = await page.evaluate(() => /导入成功|已存在/.test(document.body.innerText || ''));
     if (landed && await isVisible(page, 'account-name')) return 'landed';
-    await page.waitForTimeout(250);
-  }
+    return false;
+  }, 10000);
+  if (state) return state;
   if (await isVisible(page, 'account-name') && !(await isVisible(page, 'onboarding-select-private-key-network-page'))) return 'landed';
   throw new Error('network page missing');
 }
 
 async function chooseBtcLegacy(page) {
   await clickVisible(page, 'wallet-derivation-path-selector-trigger');
-  await page.waitForTimeout(300);
+  await waitForVisible(page, 'select-item-BIP44');
   await clickVisible(page, 'select-item-BIP44');
-  await page.waitForTimeout(300);
   await clickVisible(page, 'onboarding-select-private-key-network-submit-btn');
-  await page.waitForTimeout(800);
+  await waitForGone(page, 'onboarding-select-private-key-network-page', 5000).catch(() => {});
 }
 
 async function accountName(page) {
@@ -369,81 +445,38 @@ async function accountName(page) {
   return (await loc.innerText()).replace(/\s+/g, ' ').trim();
 }
 
-async function copyAddress(page) {
-  const name = await accountName(page);
-  await clickVisible(page, 'account-name');
-  await page.waitForTimeout(400);
-  await clickVisible(page, `account-item-edit-button-${name}`);
-  await page.waitForTimeout(300);
-  return copyWithSentinel(page, async () => {
-    await clickText(page, '复制地址');
-    return true;
-  }, 4000);
+async function closeAddressMenu(page) {
+  if (!await isVisible(page, 'TMPopover-ScrollView')) return;
+  await page.keyboard.press('Escape');
+  await waitUntil(page, async () => !(await isVisible(page, 'TMPopover-ScrollView')), 1000);
 }
 
-async function exportPrivateKey(page) {
-  const name = await accountName(page);
-  await clickVisible(page, 'account-name');
-  await page.waitForTimeout(400);
-  await clickVisible(page, `account-item-edit-button-${name}`);
-  await page.waitForTimeout(300);
-  await clickVisible(page, `popover-export-private-key-${name}`);
-  await page.waitForTimeout(400);
+async function copyAddress(page, name) {
+  return copyAddressFromPopover(
+    page,
+    () => openAccountMenu(page, name),
+    { closeMenu: () => closeAddressMenu(page), timeout: 4000 },
+  );
+}
+
+async function exportPrivateKey(page, name) {
   let copy;
   try {
-    copy = await copyWithSentinel(page, async () => {
-      await clickVisible(page, 'account-key-copy-btn');
-      const deadline = Date.now() + 8000;
-      while (Date.now() < deadline) {
-        if (await isVisible(page, 'password-input')) await submitAppPassword(page);
-        if (await isVisible(page, 'private-key-copy-check')) {
-          await clickVisible(page, 'private-key-copy-check');
-          await page.waitForTimeout(200);
-          if (await isVisible(page, 'password-input')) await submitAppPassword(page);
-          await clickVisible(page, 'private-key-copy-confirm');
-          return true;
-        }
-        await page.waitForTimeout(250);
-      }
-      throw new Error('private key copy confirmation missing');
-    }, 4000);
+    await openKeyExport(page, name, 'private');
+    copy = await copyPrivateKey(page, null, { summary: false });
   } finally {
-    if (await isVisible(page, 'nav-header-close')) {
-      await clickVisible(page, 'nav-header-close').catch(() => {});
-      await page.waitForTimeout(400);
-    }
+    await closeKeyExportLayers(page).catch(() => {});
   }
   return copy;
 }
 
-async function exportPublicKey(page) {
-  const name = await accountName(page);
-  await clickVisible(page, 'account-name');
-  await page.waitForTimeout(400);
-  await clickVisible(page, `account-item-edit-button-${name}`);
-  await page.waitForTimeout(300);
-  await clickVisible(page, `popover-export-public-key-${name}`);
-  await page.waitForTimeout(400);
+async function exportPublicKey(page, name, row) {
   let copy;
   try {
-    copy = await copyWithSentinel(page, async ({ changedValue }) => {
-      await clickVisible(page, 'account-key-copy-btn');
-      const deadline = Date.now() + 4000;
-      while (Date.now() < deadline) {
-        if (await isVisible(page, 'password-input')) {
-          if (!await submitAppPassword(page)) throw new Error('public key password dialog missing');
-          return true;
-        }
-        if ((await changedValue())) return true;
-        await page.waitForTimeout(250);
-      }
-      return false;
-    }, 4000);
+    await openKeyExport(page, name, 'public');
+    copy = await copyPublicKey(page, row, { summary: false });
   } finally {
-    if (await isVisible(page, 'nav-header-close')) {
-      await clickVisible(page, 'nav-header-close').catch(() => {});
-      await page.waitForTimeout(400);
-    }
+    await closeKeyExportLayers(page).catch(() => {});
   }
   return copy;
 }
@@ -458,25 +491,20 @@ function checkLine(label, result) {
 }
 
 async function replaceInput(page, locator, value) {
-  const box = await locator.boundingBox();
-  if (!box) throw new Error('input box missing');
-  await page.mouse.click(box.x + Math.min(24, box.width / 2), box.y + box.height / 2);
-  await locator.evaluate((node) => {
-    node.focus();
-    node.select();
-  });
-  await page.keyboard.press('Backspace');
-  await locator.pressSequentially(value, { delay: 30 });
-  const typed = await locator.inputValue();
-  if (typed !== value) throw new Error(`input length ${typed.length} expected ${value.length}`);
+  return fillVerifiedInput(page, locator, value, { label: 'input' });
 }
 
 async function waitForImportedAccount(page, uiName) {
   let last = '';
   let lastNetwork = '';
   let stable = 0;
-  const deadline = Date.now() + 8000;
-  while (Date.now() < deadline) {
+  const settled = await waitUntil(page, async () => {
+    const onboardingVisible = await isVisible(page, 'APP-OnBoarding-Screen')
+      || await isVisible(page, 'onboarding-select-private-key-network-page');
+    if (onboardingVisible) {
+      stable = 0;
+      return false;
+    }
     const name = await accountName(page).catch(() => '');
     const networkText = await page.evaluate(() => {
       const el = [...document.querySelectorAll('[data-testid="account-network-trigger-button-text"]')].find((node) => {
@@ -487,14 +515,15 @@ async function waitForImportedAccount(page, uiName) {
     });
     if (name && name === last && networkText === uiName) {
       stable += 1;
-      if (stable >= 2) return name;
+      if (stable >= 3) return name;
     } else {
       stable = 0;
     }
     last = name;
     lastNetwork = networkText;
-    await page.waitForTimeout(300);
-  }
+    return false;
+  }, 8000);
+  if (settled) return settled;
   const screen = await page.evaluate(() => (document.body?.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 180))
     .catch(() => '');
   const safe = screen.replace(/0x[0-9a-f]{8,}/gi, '[key]').replace(/\b[A-Za-z0-9]{40,}\b/g, '[secret]');
@@ -504,33 +533,36 @@ async function waitForImportedAccount(page, uiName) {
 async function renameImportedAccount(page, network) {
   const current = await accountName(page);
   if (current === network) return network;
-  await clickVisible(page, 'account-name');
-  await page.waitForTimeout(400);
-  await clickVisible(page, `account-item-edit-button-${current}`);
-  await page.waitForTimeout(300);
-  await clickText(page, '重命名');
-  const input = page.locator('[data-testid="account-manager-account-rename-input"]').locator('visible=true').first();
-  await input.waitFor({ timeout: 8000 });
+  await openAccountMenu(page, current);
+  await clickPopoverText(page, '重命名');
+  const input = await waitForVisible(page, 'account-manager-account-rename-input', 8000);
   await replaceInput(page, input, network);
   await clickVisible(page, 'account-manager-account-rename-confirm');
-  await page.waitForTimeout(600);
-  const renamed = await accountName(page);
-  if (renamed !== network) throw new Error(`rename failed: ${renamed}`);
+  const renamed = await waitUntil(
+    page,
+    async () => await accountName(page).catch(() => '') === network,
+    3000,
+  );
+  if (!renamed) {
+    const actual = await accountName(page).catch(() => '');
+    throw new Error(`rename failed: ${actual}`);
+  }
   console.log('renamed', network);
-  return renamed;
+  return network;
 }
 
 async function searchImportedAccount(page, network, address) {
   if (!(await isVisible(page, 'account-selector-accountList'))) {
     await clickVisible(page, 'account-name');
-    await page.waitForTimeout(400);
   }
-  const input = page.locator('[data-testid="account-selector-accountList"] input[placeholder="搜索"]').locator('visible=true').first();
-  await input.waitFor({ timeout: 8000 });
+  const input = await waitForVisible(
+    page,
+    page.locator('[data-testid="account-selector-accountList"] input[placeholder="搜索"]').locator('visible=true').first(),
+    8000,
+  );
   await replaceInput(page, input, network);
-  await page.waitForTimeout(500);
   const tail = address.slice(-4);
-  const row = await page.evaluate(({ name, addressTail }) => {
+  const row = await waitUntil(page, () => page.evaluate(({ name, addressTail }) => {
     const hits = [...document.querySelectorAll('[data-testid^="account-item-index-"]')].filter((el) => {
       const rect = el.getBoundingClientRect();
       const text = (el.innerText || '').replace(/\s+/g, ' ').trim();
@@ -540,12 +572,18 @@ async function searchImportedAccount(page, network, address) {
     if (!hit) return null;
     const rect = hit.getBoundingClientRect();
     return { x: rect.x + 48, y: rect.y + rect.height / 2 };
-  }, { name: network, addressTail: tail });
+  }, { name: network, addressTail: tail }), 5000);
   if (!row) throw new Error(`search missed ${network}`);
   await page.mouse.click(row.x, row.y);
-  await page.waitForTimeout(500);
-  const selected = await accountName(page);
-  if (selected !== network) throw new Error(`search opened ${selected}`);
+  const selected = await waitUntil(
+    page,
+    async () => await accountName(page).catch(() => '') === network,
+    3000,
+  );
+  if (!selected) {
+    const actual = await accountName(page).catch(() => '');
+    throw new Error(`search opened ${actual}`);
+  }
   console.log('searched', network);
 }
 
@@ -595,12 +633,10 @@ async function selectPath(page, path) {
       return;
     }
     await page.mouse.click(inline.x, inline.y);
-    await page.waitForTimeout(300);
   } else {
     await clickVisible(page, 'wallet-derivation-path-selector-trigger');
-    await page.waitForTimeout(300);
   }
-  const options = await page.evaluate(() => {
+  const readOptions = () => page.evaluate(() => {
     const pops = [...document.querySelectorAll('[data-testid="TMPopover-ScrollView"]')].filter((el) => {
       const rect = el.getBoundingClientRect();
       return rect.width > 80 && rect.height > 40 && rect.y > 80;
@@ -616,10 +652,14 @@ async function selectPath(page, path) {
     }
     return out;
   });
+  const options = await waitUntil(
+    page,
+    () => readOptions().then((items) => (items.length ? items : null)),
+    3000,
+  ) || [];
   const chosen = matchPathOption(path, options);
   if (!chosen) throw new Error(`path ${path} missing: ${options.map((item) => item.text).join(' | ')}`);
   await page.mouse.click(chosen.x, chosen.y);
-  await page.waitForTimeout(300);
   console.log('path', path);
 }
 
@@ -643,8 +683,11 @@ async function selectImportTarget(page, row) {
     }, names[0]);
     if (groupItem) {
       await page.mouse.click(groupItem.x, groupItem.y);
-      await page.waitForTimeout(500);
-      console.log('group item', names[0], Math.round(groupItem.x), Math.round(groupItem.y), await selectedNetwork(page) || 'none');
+      const selected = await waitUntil(page, async () => {
+        const value = await selectedNetwork(page);
+        return names.includes(value) ? value : false;
+      }, 2000);
+      console.log('group item', names[0], Math.round(groupItem.x), Math.round(groupItem.y), selected || 'none');
     } else {
     const chain = CHAINS[row.network]?.chain;
     const chainRow = chain ? page.locator(`[data-testid*="${chain}"]`).locator('visible=true').first() : null;
@@ -653,6 +696,7 @@ async function selectImportTarget(page, row) {
       if (box) {
         await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
         console.log('chain row', chain);
+        await waitUntil(page, async () => Boolean(await selectedNetwork(page)), 2000);
       }
     } else {
     let card = null;
@@ -663,8 +707,10 @@ async function selectImportTarget(page, row) {
     let cardSelected = false;
     if (card) {
       await mouseClickBox(page, card);
-      await page.waitForTimeout(400);
-      const selected = await selectedNetwork(page);
+      const selected = await waitUntil(page, async () => {
+        const value = await selectedNetwork(page);
+        return value || false;
+      }, 2000);
       console.log('direct card', names[0], 'selected', selected || 'none');
       if (selected && !names.includes(selected)) throw new Error(`direct card left ${selected}`);
       cardSelected = Boolean(selected && names.includes(selected));
@@ -693,10 +739,9 @@ async function selectImportTarget(page, row) {
         throw new Error(`network entry missing for ${row.network}: ${labels.join(', ')}`);
       }
       await mouseClickBox(page, more);
-      await page.waitForTimeout(400);
       let picked = '';
       for (const name of names) {
-        const option = await networkOption(page, name);
+        const option = await waitUntil(page, () => networkOption(page, name), 1200);
         if (!option) continue;
         console.log('option click', name, option.clipped ? 'visible part only' : 'full label');
         await mouseClickBox(page, option);
@@ -704,8 +749,10 @@ async function selectImportTarget(page, row) {
         break;
       }
       if (!picked) throw new Error(`network not offered: ${row.network}`);
-      await page.waitForTimeout(400);
-      const selected = await selectedNetwork(page);
+      const selected = await waitUntil(page, async () => {
+        const value = await selectedNetwork(page);
+        return value || false;
+      }, 2000);
       if (selected && !names.includes(selected)) throw new Error(`${row.network} not selected: ${selected}`);
     }
     }
@@ -721,16 +768,20 @@ async function submitNetwork(page) {
     const button = page.locator('[data-testid="onboarding-select-private-key-network-submit-btn"]').locator('visible=true').last();
     if (!await button.count()) throw new Error('confirm missing');
     await button.scrollIntoViewIfNeeded();
-    const point = await button.evaluate((el) => {
-      const label = [...el.querySelectorAll('span, div')].find((node) => (node.innerText || '').trim() === '确认');
-      const target = label || el;
-      const rect = target.getBoundingClientRect();
-      return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
-    });
-    await page.mouse.click(point.x, point.y);
-    console.log('confirm click', attempt + 1, Math.round(point.x), Math.round(point.y));
-    await page.waitForTimeout(1200);
-    if (!(await isVisible(page, 'onboarding-select-private-key-network-page'))) return;
+    const enabled = await waitUntil(page, () => button.evaluate((el) => (
+      el.disabled !== true
+      && el.getAttribute('aria-disabled') === 'false'
+      && Number(getComputedStyle(el).opacity) > 0.9
+    )), 5000);
+    if (!enabled) throw new Error('confirm stayed disabled');
+    await button.click({ timeout: 5000 });
+    console.log('confirm click', attempt + 1);
+    const left = await waitUntil(
+      page,
+      async () => !(await isVisible(page, 'onboarding-select-private-key-network-page')),
+      8000,
+    );
+    if (left) return;
   }
   throw new Error('confirm did not leave the network page');
 }
@@ -739,23 +790,24 @@ async function importOne(page, row) {
   const ui = uiCandidates(row.network)[0];
   console.log('import', row.sourceLabel, row.network, row.path);
   await openImport(page);
-  await fillPrivateKey(page, row.priv);
+  await preparePrivateKey(page, row.priv);
+  await submitPrivateKey(page);
   const phase = await waitAfterKey(page);
   if (phase === 'choose') await selectImportTarget(page, row);
   await waitForImportedAccount(page, ui);
   await renameImportedAccount(page, row.accountName);
   await searchImportedAccount(page, row.accountName, row.address1);
-  const addressResult = evaluateCopiedValue(await copyAddress(page), row.address1);
+  const addressResult = evaluateCopiedValue(await copyAddress(page, row.accountName), row.address1);
   const addressOk = report(`${row.network} ${row.path} address`, addressResult);
   const lines = [checkLine('地址', addressResult)];
   if (!addressOk) return { ok: false, detail: lines.join('；') };
   if (row.pub !== 'N/A') {
-    const pubResult = evaluateCopiedValue(await exportPublicKey(page), row.pub, sameKey);
+    const pubResult = evaluateCopiedValue(await exportPublicKey(page, row.accountName, row), row.pub, sameKey);
     const pubOk = report(`${row.network} ${row.path} public`, pubResult);
     lines.push(checkLine('公钥', pubResult));
     if (!pubOk) return { ok: false, detail: lines.join('；') };
   }
-  const privResult = evaluateCopiedValue(await exportPrivateKey(page), row.priv, sameKey);
+  const privResult = evaluateCopiedValue(await exportPrivateKey(page, row.accountName), row.priv, sameKey);
   const privOk = report(`${row.network} ${row.path} private`, privResult);
   lines.push(checkLine('私钥', privResult));
   return { ok: privOk, detail: lines.join('；') };
@@ -797,7 +849,10 @@ if (argv[0] === 'plan') {
 const single = argv[0] === 'one';
 const plan = single
   ? buildImportPlan(argv[2] || '15', argv[3] || '24')
-  : buildImportPlan();
+  : buildImportPlan(
+    /^\d+$/.test(argv[0] || '') ? argv[0] : process.env.MNEMONIC_CHECK_SAMPLE,
+    /^\d+$/.test(argv[1] || '') ? argv[1] : process.env.MNEMONIC_CHECK_FALLBACK_SAMPLE,
+  );
 const rows = single
   ? plan.rows.filter((row) => row.network === argv[1] && (!argv[4] || row.path === argv[4]))
   : plan.rows;
