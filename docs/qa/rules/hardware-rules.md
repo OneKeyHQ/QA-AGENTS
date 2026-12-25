@@ -403,7 +403,6 @@ USB 开启且隔空模式关闭时显示 USB 和 NFC。拔线与停用 USB 分�
 | 规则项 | 规则描述 |
 |--------|---------|
 | 备份入口 | Pro2 进入设备备份页，选择 OneKey SeedCard。Keytag 与设备互传按版本分别核对 |
-| 顶部 Title 开关 | 备份页可开启「Title」，开启后卡片正面附加机型/钱包名印章；关闭仅写裸数据 |
 | 备份模式说明 | 开启 Recovery Phrase 模式时备份页显示「Recovery phrase verification is enabled. Change it in Backup Settings.」 |
 | 设备 PIN 前置 | Pro2 新版先识别空卡，在卡信息页点「开始」再进行设备 PIN 验证。错误次数按设备主 PIN 规则，与卡 PIN 分开 |
 | 识卡阶段 | 文案顺序：Looking for SeedCard → Keep Holding SeedCard → 显示本卡名称、ID 和版本。已有备份的卡进入管理分支 |
@@ -465,9 +464,8 @@ USB 开启且隔空模式关闭时显示 USB 和 NFC。拔线与停用 USB 分�
 |--------|---------|
 | 入口 | Pro2 在设备备份页选择 OneKey SeedCard 后贴已有备份的卡，核对卡信息，选择「解锁以管理」，输入卡 PIN 并贴回原卡 |
 | Unlock to Manage | 若卡片处于错误 PIN 次数已耗损状态，先显示「N PIN attempts left」红色提示 + 「Unlock to Manage」 |
-| 管理项 | Set Name / Change PIN / Protection Mode / Reset（顺序固定）；Title 开关位于备份页顶部，不在管理页内 |
-| Set Name | 任意 Unicode，长度上限按设备硬限制（默认建议 ≤ 32 字符）；命名后再贴卡写入；写入完成显示「This Is {CardName}」 |
-| Title 开关 | 与备份页 Title 同义，控制卡片正面印章；切换时弹出贴卡写入 |
+| 管理项 | Set Name / Change PIN / Protection Mode / Reset（顺序固定） |
+| Set Name | 按 §11.9 输入新名称，贴回原卡写入。完成页显示「This Is {CardName}」，取消时保留原名 |
 | Change SeedCard PIN | 「请设置新的 6 位数字 PIN」→ 输入新 PIN → 再次输入 PIN → 识卡写入 → 「PIN 已更改」 |
 | Reset SeedCard | 二次确认文案：「All data on this SeedCard will be erased and cannot be recovered.」→ Reset → 识卡 → 「Reset complete. This card has been erased」 |
 
@@ -493,7 +491,7 @@ USB 开启且隔空模式关闭时显示 USB 和 NFC。拔线与停用 USB 分�
 
 1. 备份、恢复、管理的等待页切换期间已贴卡，识别结果仅推进一次。取消、离页或超时后，不启动未提交的操作。重进换卡仅展示和处理新卡，旧结果不得推进新流程。
 2. 已提交写入但回执丢失时先读回原卡，不假定回滚，不把旧结果用于其他卡。PIN 和重置场景限专用测试卡。
-3. 首次命名与管理改名均拒绝空名称。空格规则仅核对 ASCII 空格 U+0020。纯空格不能提交，首尾空格不写入，中间连续空格保留。密语按 §3.4 另测。
+3. 首次命名与管理改名只使用 Pro2 设备键盘可输入的有效名称，如 `OneKey Pro 2`。名称中含半角空格（U+0020）时，首尾空格不写入，中间连续空格保留。密语按 §3.4 另测。
 
 ---
 
