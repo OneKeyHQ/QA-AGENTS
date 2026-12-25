@@ -1,6 +1,6 @@
 # Pro2 与 Neo 手动用例索引
 
-9 组、56 份 Jira Test，共 185 张业务表、746 行场景。每份用例对应一个 [Jira Test](../jira-test-mapping.json)。
+9 组、56 份 Jira Test，共 184 张业务表、724 行场景。每份用例对应一个 [Jira Test](../jira-test-mapping.json)。
 
 ## 回归范围
 
@@ -33,10 +33,10 @@
 
 | Jira Test | Jira 标题 | 仓库用例 | 场景行 | 处理 |
 | --- | --- | --- | ---: | --- |
-| [OK-27609](https://onekeyhq.atlassian.net/browse/OK-27609) | Pro2 - AirGap 多账户交叉交易 | [Pro2 - AirGap 多账户交叉交易（转账 + 消息签名 + DApp Swap）](../testcases/cases/hardware/HW-Pro2/Pro2-AirGap/2026-05-08_Pro2-AirGap-多账户交叉交易.md) | 17 | 复用 |
+| [OK-27609](https://onekeyhq.atlassian.net/browse/OK-27609) | Pro2 - AirGap 多账户交叉交易 | [Pro2 - AirGap 多账户交叉交易（转账 + 消息签名 + DApp Swap）](../testcases/cases/hardware/HW-Pro2/Pro2-AirGap/2026-05-08_Pro2-AirGap-多账户交叉交易.md) | 14 | 复用 |
 | [OK-27199](https://onekeyhq.atlassian.net/browse/OK-27199) | Pro2 - AirGap 固件升级限制 | [Pro2 - AirGap 固件升级限制](../testcases/cases/hardware/HW-Pro2/Pro2-AirGap/2026-05-08_Pro2-AirGap-固件升级限制.md) | 7 | 复用 |
 | [OK-27867](https://onekeyhq.atlassian.net/browse/OK-27867) | Pro2 - AirGap 签名拒绝中断 | [Pro2 - AirGap 签名拒绝中断](../testcases/cases/hardware/HW-Pro2/Pro2-AirGap/2026-05-08_Pro2-AirGap-签名拒绝中断.md) | 4 | 复用 |
-| [OK-54289](https://onekeyhq.atlassian.net/browse/OK-54289) | Pro2 - AirGap 扫码异常 | [Pro2 - AirGap 扫码异常与闪光灯](../testcases/cases/hardware/HW-Pro2/Pro2-AirGap/2026-05-08_Pro2-AirGap-扫码异常与闪光灯.md) | 14 | 复用 |
+| [OK-54289](https://onekeyhq.atlassian.net/browse/OK-54289) | Pro2 - AirGap 扫码异常 | [Pro2 - AirGap 扫码异常与中断](../testcases/cases/hardware/HW-Pro2/Pro2-AirGap/2026-05-08_Pro2-AirGap-扫码异常与闪光灯.md) | 13 | 复用 |
 | [OK-27330](https://onekeyhq.atlassian.net/browse/OK-27330) | Pro2 - AirGap 关闭时「连接 App 钱包」 | [Pro2 - 连接 App 钱包入口教程（AirGap 关闭对照组）](../testcases/cases/hardware/HW-Pro2/Pro2-AirGap/2026-05-08_Pro2-AirGap-AirGap关闭连接教程.md) | 8 | 复用 |
 | [OK-54290](https://onekeyhq.atlassian.net/browse/OK-54290) | Pro2 - AirGap 开启时「连接 App 钱包」 | [Pro2 - AirGap 开启时「连接 App 钱包」禁用与提示](../testcases/cases/hardware/HW-Pro2/Pro2-AirGap/2026-05-08_Pro2-AirGap-AirGap开启连接禁用.md) | 6 | 复用 |
 
@@ -44,10 +44,10 @@
 
 | Jira Test | Jira 标题 | 仓库用例 | 场景行 | 处理 |
 | --- | --- | --- | ---: | --- |
-| [OK-54301](https://onekeyhq.atlassian.net/browse/OK-54301) | Pro2 - Keytag 备份与点阵图核对 | [Pro2 - Keytag 备份与点阵图核对](../testcases/cases/hardware/HW-Pro2/Pro2-Keytag备份/2026-05-11_Pro2-Keytag-备份与点阵图核对.md) | 33 | 复用 6 张原表，补映射 |
-| [OK-54300](https://onekeyhq.atlassian.net/browse/OK-54300) | Pro2 - SeedCard 备份流程 | [Pro2 - SeedCard 备份流程](../testcases/cases/hardware/HW-Pro2/Pro2-SeedCard备份/2026-05-11_Pro2-SeedCard-备份流程.md) | 40 | 复用 |
-| [OK-54497](https://onekeyhq.atlassian.net/browse/OK-54497) | Pro2 - SeedCard 管理与防护 | [Pro2 - SeedCard 管理与防护](../testcases/cases/hardware/HW-Pro2/Pro2-SeedCard备份/2026-05-11_Pro2-SeedCard-管理与防护.md) | 51 | 复用 |
-| [OK-54526](https://onekeyhq.atlassian.net/browse/OK-54526) | Pro2 - SeedCard 恢复钱包 | [Pro2 - SeedCard 恢复钱包与读取回退](../testcases/cases/hardware/HW-Pro2/Pro2-SeedCard备份/2026-12-24_Pro2-SeedCard-恢复钱包与读取回退.md) | 24 | 独立维护，读取取消回卡 PIN 页 |
+| [OK-54301](https://onekeyhq.atlassian.net/browse/OK-54301) | Pro2 - Keytag 备份与点阵图核对 | [Pro2 - Keytag 备份与点阵图核对](../testcases/cases/hardware/HW-Pro2/Pro2-Keytag备份/2026-05-11_Pro2-Keytag-备份与点阵图核对.md) | 23 | 复用 6 张原表，补映射 |
+| [OK-54300](https://onekeyhq.atlassian.net/browse/OK-54300) | Pro2 - SeedCard 备份流程 | [Pro2 - SeedCard 备份流程](../testcases/cases/hardware/HW-Pro2/Pro2-SeedCard备份/2026-05-11_Pro2-SeedCard-备份流程.md) | 39 | 复用 |
+| [OK-54497](https://onekeyhq.atlassian.net/browse/OK-54497) | Pro2 - SeedCard 管理与防护 | [Pro2 - SeedCard 管理与防护](../testcases/cases/hardware/HW-Pro2/Pro2-SeedCard备份/2026-05-11_Pro2-SeedCard-管理与防护.md) | 46 | 复用 |
+| [OK-54526](https://onekeyhq.atlassian.net/browse/OK-54526) | Pro2 - SeedCard 恢复钱包 | [Pro2 - SeedCard 恢复钱包与读取回退](../testcases/cases/hardware/HW-Pro2/Pro2-SeedCard备份/2026-12-24_Pro2-SeedCard-恢复钱包与读取回退.md) | 22 | 独立维护，读取取消回卡 PIN 页 |
 | [OK-24219](https://onekeyhq.atlassian.net/browse/OK-24219) | Pro2 - 设备互传 | [Hardware - Wallet Transfer 设备互传](../testcases/cases/hardware/2026-10-27_Hardware-WalletTransfer设备互传.md) | 32 | 共用文件，已区分源端和接收端 |
 
 ## 钱包（FIDO2 与 Turbo）（9 条）
@@ -57,7 +57,7 @@
 | [OK-54504](https://onekeyhq.atlassian.net/browse/OK-54504) | Pro2 - 钱包核对助记词 | [Pro2 - 钱包核对助记词](../testcases/cases/hardware/HW-Pro2/Pro2-钱包/2026-11-09_Pro2-钱包核对助记词.md) | 3 | 复用 |
 | [OK-54500](https://onekeyhq.atlassian.net/browse/OK-54500) | Pro2 - Turbo 模式 | [Pro2 - Turbo 模式](../testcases/cases/hardware/HW-Pro2/Pro2-钱包/2026-11-09_Pro2-Turbo模式.md) | 16 | 复用 |
 | [OK-54501](https://onekeyhq.atlassian.net/browse/OK-54501) | Pro2 - 钱包更换助记词 | [Pro2 - 钱包更换助记词](../testcases/cases/hardware/HW-Pro2/Pro2-钱包/2026-11-09_Pro2-钱包更换助记词.md) | 2 | 复用 |
-| [OK-54502](https://onekeyhq.atlassian.net/browse/OK-54502) | Pro2 - 钱包 Passphrase | [Pro2 - 钱包 Passphrase](../testcases/cases/hardware/HW-Pro2/Pro2-钱包/2026-05-11_Pro2-钱包-Passphrase.md) | 21 | 复用 |
+| [OK-54502](https://onekeyhq.atlassian.net/browse/OK-54502) | Pro2 - 钱包 Passphrase | [Pro2 - 钱包 Passphrase](../testcases/cases/hardware/HW-Pro2/Pro2-钱包/2026-05-11_Pro2-钱包-Passphrase.md) | 20 | 复用 |
 | [OK-54503](https://onekeyhq.atlassian.net/browse/OK-54503) | Pro2 - 钱包重置 | [Pro2 - 钱包重置](../testcases/cases/hardware/HW-Pro2/Pro2-钱包/2026-11-09_Pro2-钱包重置.md) | 3 | 复用 |
 | [OK-54499](https://onekeyhq.atlassian.net/browse/OK-54499) | Pro2 - 安全密钥 FIDO/U2F | [Pro2 - 安全密钥 FIDO2 注册与验证](../testcases/cases/hardware/HW-Pro2/Pro2-安全密钥/2026-05-11_Pro2-安全密钥-FIDO注册与验证.md) | 30 | USB 注册与验证 |
 | [OK-54496](https://onekeyhq.atlassian.net/browse/OK-54496) | Pro2 - 安全密钥列表与开关 | [Pro2 - 安全密钥列表与连接设置](../testcases/cases/hardware/HW-Pro2/Pro2-安全密钥/2026-05-11_Pro2-安全密钥-列表与开关.md) | 36 | 复用 |
@@ -81,7 +81,7 @@
 | --- | --- | --- | ---: | --- |
 | [OK-54792](https://onekeyhq.atlassian.net/browse/OK-54792) | 自动化 - 收款（地址展示、派生路径与二维码） | [Pro2 - 收款（地址展示、派生路径与二维码）](../testcases/cases/hardware/HW-Pro2/Pro2-我的地址/2026-05-14_Pro2-我的地址-地址展示与派生路径.md) | 26 | 复用 |
 | [OK-54793](https://onekeyhq.atlassian.net/browse/OK-54793) | 自动化 - 收款（入口、账户与网络列表） | [Pro2 - 收款（入口、账户与网络列表）](../testcases/cases/hardware/HW-Pro2/Pro2-我的地址/2026-05-14_Pro2-我的地址-入口与账户选择.md) | 20 | 复用 |
-| [OK-54834](https://onekeyhq.atlassian.net/browse/OK-54834) | Pro2 - slip39 交互测试 | [Pro2 - slip39 交互测试](../testcases/cases/hardware/HW-Pro2/Pro2-SLIP39/2026-11-09_Pro2-SLIP39交互测试.md) | 4 | 复用 |
+| [OK-54834](https://onekeyhq.atlassian.net/browse/OK-54834) | Pro2 - slip39 交互测试 | [Pro2 - slip39 交互测试](../testcases/cases/hardware/HW-Pro2/Pro2-SLIP39/2026-11-09_Pro2-SLIP39交互测试.md) | 5 | 复用 |
 | [OK-54830](https://onekeyhq.atlassian.net/browse/OK-54830) | 自动化 - slip39 创建钱包主流程 | [Hardware - SLIP39创建钱包主流程](../testcases/cases/hardware/HW-通用/2026-11-09_Hardware-SLIP39创建钱包主流程.md) | 5 | Pro2、Neo、Pro 共用 |
 | [OK-54832](https://onekeyhq.atlassian.net/browse/OK-54832) | 自动化 - slip39 导入钱包主流程 | [Hardware - SLIP39导入钱包主流程](../testcases/cases/hardware/HW-通用/2026-11-09_Hardware-SLIP39导入钱包主流程.md) | 7 | Pro2、Neo、Pro 共用 |
 | [OK-54833](https://onekeyhq.atlassian.net/browse/OK-54833) | 自动化 - slip39 创建新备份 | [Pro2 - slip39 创建新备份&自动化](../testcases/cases/hardware/HW-Pro2/Pro2-SLIP39/2026-11-09_Pro2-SLIP39创建新备份.md) | 6 | 复用，更新本地映射中的远端标题 |
