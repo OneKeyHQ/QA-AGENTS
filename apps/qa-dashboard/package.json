@@ -1,0 +1,17 @@
+{
+  "name": "onekey-qa-internal",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=24.22.3 <26"
+  },
+  "scripts": {
+    "start": "node company/server.mjs",
+    "test": "node --test company/*.test.mjs",
+    "migrate": "node company/import-legacy.mjs"
+  },
+  "dependencies": {
+    "google-auth-library": "10.9.1"
+  }
+}

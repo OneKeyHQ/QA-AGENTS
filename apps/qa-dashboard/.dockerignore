@@ -1,0 +1,11 @@
+node_modules
+.env
+.env.*
+data
+content
+private-content
+exports
+*.sqlite*
+*.zip
+*.tar.gz
+.git

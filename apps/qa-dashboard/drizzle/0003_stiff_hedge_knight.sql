@@ -1,0 +1,1 @@
+ALTER TABLE `runs` ADD `case_archive` text DEFAULT '[]' NOT NULL;
