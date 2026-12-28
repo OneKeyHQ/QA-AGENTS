@@ -1,11 +1,19 @@
-// Wallet production, 2026-12-16. Keep each numeric slot stable across
+// Wallet production. Keep each numeric slot stable across
 // directory reorderings. The final flag denotes network/list?onlyEvmNetworks=true.
 // list/all also includes presets. Never use a live response as an outbound target.
 // Product exclusions take precedence over a stale LISTED in either endpoint.
-// Slots 8, 28, 31, 40, 50, 57, 59, 94, 99 and 103 stay reserved for their original networks.
+// Never reuse a removed slot, even if the network disappears from the directory.
 export const delistedB2 = 'evm--223';
 export const excludedNetworks = Object.freeze([
   'evm--1284', 'evm--53456', delistedB2, 'dynex--0', 'dot--bifrost-ksm', 'evm--61900',
+  'evm--1100',       // 5 Dymension
+  'evm--1111',       // 6 WEMIX3.0
+  'evm--1116',       // 7 Core
+  'evm--1666600000', // 16 Harmony
+  'evm--34443',      // 34 Mode
+  'evm--48900',      // 45 Zircuit
+  'evm--6001',       // 54 BounceBit
+  'evm--810180',     // 64 zkLink Nova
 ]);
 // Used for Test panel selections until a valid full directory is available.
 // The Test directory on 2026-12-15 explicitly marked both as TRASH.
@@ -17,9 +25,6 @@ export const networks = Object.freeze([
   [2, 'evm--10001', 'EthereumPoW', true],
   [3, 'evm--1030', 'Conflux eSpace', true],
   [4, 'evm--1088', 'Metis'],
-  [5, 'evm--1100', 'Dymension'],
-  [6, 'evm--1111', 'WEMIX3.0'],
-  [7, 'evm--1116', 'Core'],
   [9, 'evm--130', 'Unichain', true],
   [10, 'evm--1313161554', 'Aurora', true],
   [11, 'evm--1329', 'Sei', true],
@@ -27,7 +32,6 @@ export const networks = Object.freeze([
   [13, 'evm--14', 'Flare', true],
   [14, 'evm--143', 'Monad', true],
   [15, 'evm--146', 'Sonic', true],
-  [16, 'evm--1666600000', 'Harmony'],
   [17, 'evm--167000', 'Taiko', true],
   [18, 'evm--1672', 'Pharos', true],
   [19, 'evm--169', 'Manta Pacific', true],
@@ -43,7 +47,6 @@ export const networks = Object.freeze([
   [30, 'evm--288', 'Boba', true],
   [32, 'evm--314', 'Filecoin FEVM', true],
   [33, 'evm--324', 'zkSync Era', true],
-  [34, 'evm--34443', 'Mode'],
   [35, 'evm--369', 'PulseChain', true],
   [36, 'evm--4200', 'Merlin', true],
   [37, 'evm--42161', 'Arbitrum', true],
@@ -53,7 +56,6 @@ export const networks = Object.freeze([
   [42, 'evm--4689', 'IoTex', true],
   [43, 'evm--47763', 'Neo X Mainnet', true],
   [44, 'evm--480', 'World Chain', true],
-  [45, 'evm--48900', 'Zircuit'],
   [46, 'evm--50', 'XDC Network', true],
   [47, 'evm--5000', 'Mantle', true],
   [48, 'evm--5042', 'Arc', true],
@@ -61,7 +63,6 @@ export const networks = Object.freeze([
   [51, 'evm--56', 'BNB Chain', true],
   [52, 'evm--5680', 'SCDO Shard0', true],
   [53, 'evm--59144', 'Linea', true],
-  [54, 'evm--6001', 'BounceBit'],
   [55, 'evm--60808', 'BOB', true],
   [56, 'evm--61', 'Ethereum Classic', true],
   [58, 'evm--648', 'Endurance', true],
@@ -69,7 +70,6 @@ export const networks = Object.freeze([
   [61, 'evm--7560', 'Cyber', true],
   [62, 'evm--7777777', 'Zora'],
   [63, 'evm--800001', 'OctaSpace', true],
-  [64, 'evm--810180', 'zkLink Nova'],
   [65, 'evm--8217', 'Kaia'],
   [66, 'evm--8453', 'Base', true],
   [67, 'evm--9745', 'Plasma', true],

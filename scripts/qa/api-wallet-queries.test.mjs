@@ -12,8 +12,11 @@ import {project} from '../../src/tests/api/failure-evidence.mjs';
 
 export const displayName = 'Wallet 多链账户请求和报告';
 const wallet=cases.filter(c=>c.module==='wallet');
-const delisted=['evm--1284','evm--53456','evm--223','dynex--0','dot--bifrost-ksm','evm--61900'];
-const reserved=new Set([8,28,31,40,50,57,59,94,99,103]);
+const delisted=[
+  'evm--1284','evm--53456','evm--223','dynex--0','dot--bifrost-ksm','evm--61900',
+  'evm--1100','evm--1111','evm--1116','evm--1666600000','evm--34443','evm--48900','evm--6001','evm--810180',
+];
+const reserved=new Set([5,6,7,8,16,28,31,34,40,45,50,54,57,59,64,94,99,103]);
 const byId=n=>wallet.find(c=>c.id==='API-WALLET-'+String(n).padStart(3,'0'));
 const group=(path,filter=()=>true)=>wallet.filter(c=>c.path==='/wallet/v1/account/'+path && filter(c.query));
 const ok=data=>({code:0,message:'Success',data});
