@@ -36,6 +36,14 @@ export function expectedAddSize({ display, unit, price, leverage, decimals }) {
         : (amount * lev * lots) / (p * SCALE);
   return format(size, decimals);
 }
+export function expectedSpotMaximum({ total, hold, side, price, decimals }) {
+  assert.ok(["long", "short"].includes(side));
+  const free = value(total) - value(hold);
+  const denominator = side === "long" ? value(price) : SCALE;
+  assert.ok(denominator > 0n);
+  if (free <= 0n) return "0";
+  return format((free * precision(decimals)) / denominator, decimals);
+}
 export function expectedAddMax({ maximum, mark, price, type, side, decimals }) {
   assert.ok(["market", "limit"].includes(type));
   assert.ok(["long", "short"].includes(side));

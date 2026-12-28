@@ -7,6 +7,7 @@
 1. Perps 大屏桌面布局的原生图表支持单图、左右两图、上下两图、左一右二及 2×2。支持拖动分隔线，按布局恢复尺寸及各图配置。窄屏、iOS、Android 和旧版 TradingView 使用单图。
 2. 点击任一图表将其设为当前交易图，绿色边框标记选中项。共享主控栏作用于当前图表。各图保留各自的周期和指标，切换时保留面板位置。非选中图的账户相关叠加只读。
 3. 各图显示对应资产的 K 线、指标、价格、24 小时涨跌幅及当前周期。面板内通过简易搜索选择永续或现货标的，通过简易下拉切换周期，通过快捷按钮放大当前单图，退出后恢复原分屏。见 [OK-67554](https://onekeyhq.atlassian.net/browse/OK-67554)、[OK-67555](https://onekeyhq.atlassian.net/browse/OK-67555)、[OK-67781](https://onekeyhq.atlassian.net/browse/OK-67781)、[OK-67782](https://onekeyhq.atlassian.net/browse/OK-67782)、[OK-67785](https://onekeyhq.atlassian.net/browse/OK-67785) 和 [OK-67787](https://onekeyhq.atlassian.net/browse/OK-67787)。
+4. Desktop 与大屏 Web 的独立窗口按 [OK-69181](https://onekeyhq.atlassian.net/browse/OK-69181) 核对。原生分屏本地切币不改变主页面交易标的，浮窗深度与只读 TradingView 跟随主页面。切回原生保留分屏配置，主页面换币后联动更新。
 
 ## 五项同步
 

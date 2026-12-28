@@ -1,3 +1,4 @@
+import {favoriteBar as top, favoriteBarRows as topRows} from './favorite-view.mjs';
 import {favoriteStarState} from './favorite-state.mjs';
 import {selectionIconSelector} from './selection-icons.mjs';
 // D03 手动用例：docs/qa/testcases/cases/perps/2026-01-20_Perps-收藏功能测试.md
@@ -59,11 +60,6 @@ const names = [
   "HYPEUSDC",
   "XRPUSDC",
 ];
-const top = (page) =>
-  page
-    .locator('[data-rbd-droppable-id="favorites-bar"]')
-    .filter({ visible: true });
-const topRows = (page) => top(page).locator("[data-rbd-draggable-id]");
 const row = (ids, name, check, extra = {}) => ({
   ids: ids.split(","),
   name,
@@ -146,6 +142,12 @@ async function favoriteMarketEvidence(page, pair) {
     `Independent ticker price and chart for ${coin}`,
     30000,
   );
+  return evidence;
+}
+export async function checkDesktopMarket(page, pair, expectedCoin) {
+  const evidence = await favoriteMarketEvidence(page, pair);
+  assert.equal(evidence.coin, expectedCoin, 'Ticker and chart belong to the listed contract');
+  await reload(page);
   return evidence;
 }
 async function recommendations(page) {

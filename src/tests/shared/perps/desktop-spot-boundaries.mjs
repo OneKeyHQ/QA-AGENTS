@@ -88,7 +88,7 @@ export const spotBoundaryDefinitions = [
     selectorPreferences: true,
     rows: [
       row(
-        "D10-28",
+        "D10-29",
         "HYPE现货的方向、杠杆与行情字段",
         async (p) => {
           await restorePair(p, "HYPE/USDC");
@@ -103,7 +103,7 @@ export const spotBoundaryDefinitions = [
             "手动原行URL条款属于Web；Desktop usePerpTokenUrlSync.desktop.ts为空实现，保留平台差异，待台账逐条审核",
         },
       ),
-      row("D10-29", "从现货切回BTC永续恢复方向、杠杆与行情字段", async (p) => {
+      row("D10-30", "从现货切回BTC永续恢复方向、杠杆与行情字段", async (p) => {
         await restorePair(p, "HYPE/USDC");
         await assertMode(p, true);
         await restorePair(p, "BTCUSDC");
@@ -112,7 +112,7 @@ export const spotBoundaryDefinitions = [
         return "现货→BTC永续后做多做空、杠杆、持仓量和资金费率恢复，隐藏现货市值和合约";
       }),
       row(
-        "D10-34",
+        "D10-35",
         "五次真实市场切换、最终身份与页面错误监控",
         async (p) => {
           const errors = [];
@@ -143,7 +143,7 @@ export const spotBoundaryDefinitions = [
     name: "Desktop 现货 §4 限价价格输入边界",
     selectorPreferences: true,
     rows: [
-      row("D10-78", "12位整数允许，第13位和小数点拒绝", async (p) => {
+      row("D10-80", "12位整数允许，第13位和小数点拒绝", async (p) => {
         await restorePair(p, "HYPE/USDC");
         await chooseMode(p, "限价单");
         const input = await priceInput(p, "价格");
@@ -154,7 +154,7 @@ export const spotBoundaryDefinitions = [
         assert.equal(await input.inputValue(), "123456789012");
         return "12位整数真实键入追加第13位/点后不变化";
       }),
-      row("D10-79", "五位整数不能接小数点，四位可输入小数", async (p) => {
+      row("D10-81", "五位整数不能接小数点，四位可输入小数", async (p) => {
         await restorePair(p, "HYPE/USDC");
         await chooseMode(p, "限价单");
         const input = await priceInput(p, "价格");
@@ -166,7 +166,7 @@ export const spotBoundaryDefinitions = [
         assert.equal(await input.inputValue(), "1234.5");
         return "12345.被拒绝，1234.5允许";
       }),
-      row("D10-80", "前导零拒绝、中文句号归一", async (p) => {
+      row("D10-82", "前导零拒绝、中文句号归一", async (p) => {
         await restorePair(p, "HYPE/USDC");
         await chooseMode(p, "限价单");
         const input = await priceInput(p, "价格");
@@ -182,7 +182,7 @@ export const spotBoundaryDefinitions = [
     name: "Desktop 现货 §6 行情字段模式隔离",
     selectorPreferences: true,
     rows: [
-      row("D10-116", "现货不显示资金费率或预言机价", async (p) => {
+      row("D10-124", "现货不显示资金费率或预言机价", async (p) => {
         await restorePair(p, "HYPE/USDC");
         await assertMode(p, true);
         const text = await header(p);
@@ -191,7 +191,7 @@ export const spotBoundaryDefinitions = [
         return "目标现货头独立检查两字段均不存在";
       }),
       row(
-        "D10-120",
+        "D10-128",
         "切回永续恢复持仓量资金费率并隐藏市值合约",
         async (p) => {
           await restorePair(p, "HYPE/USDC");
@@ -206,7 +206,7 @@ export const spotBoundaryDefinitions = [
           missing: "Builder费率为0的账户/配置样本提示尚未实机覆盖",
         },
       ),
-      row("D10-121", "两模式24h成交量均带美元前缀与缩写格式", async (p) => {
+      row("D10-129", "两模式24h成交量均带美元前缀与缩写格式", async (p) => {
         for (const pair of ["BTCUSDC", "HYPE/USDC"]) {
           await restorePair(p, pair);
           await pollForm(
@@ -224,13 +224,13 @@ export const spotBoundaryDefinitions = [
     name: "Desktop 现货 §10 非法数量价格输入",
     selectorPreferences: true,
     rows: [
-      row("D10-177", "负限价无法输入", async (p) => {
+      row("D10-185", "负限价无法输入", async (p) => {
         await restorePair(p, "HYPE/USDC");
         await chooseMode(p, "限价单");
         await reject(await priceInput(p, "价格"), "-1");
         return "负号整值粘贴被拒绝，保持合法价格；不提交";
       }),
-      row("D10-178", "市价数量与限价数量价格拒绝字母符号表情", async (p) => {
+      row("D10-186", "市价数量与限价数量价格拒绝字母符号表情", async (p) => {
         await restorePair(p, "HYPE/USDC");
         for (const name of ["市价单", "限价单"]) {
           await chooseMode(p, name);

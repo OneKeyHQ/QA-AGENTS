@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, existsSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import vm from 'node:vm';
@@ -12,16 +12,23 @@ import * as searchPlatform from '../../utility/universal-search-platform.mjs';
 test('Dashboard只导入正式平台入口，辅助检查即使导出testCases也不执行',async()=>{
   const dir=mkdtempSync(join(tmpdir(),'qa-registry-discovery-')),marker=join(dir,'unexpected-import');
   try{
-    const runtime=['desktop/utility/search.test.mjs','web/utility/search.test.mjs','extension/utility/search.test.mjs','mobile/modules/utility/test/search.test.mjs','api/swap/quote.test.mjs'];
-    const auxiliary=['shared/utility/tests/helper.test.mjs','helpers/unit.test.mjs','desktop/utility/tests/helper.test.mjs'];
+    const runtime=['desktop/utility/search.test.mjs','web/utility/search.test.mjs','extension/utility/search.test.mjs','mobile/modules/utility/test/search.test.mjs','api/swap/quote.test.mjs',
+      ...['desktop','web','extension'].map(platform=>platform+'/perps/chart.test.mjs')];
+    const auxiliary=['shared/utility/tests/helper.test.mjs','helpers/unit.test.mjs','desktop/utility/tests/helper.test.mjs','shared/perps/tests/chart-trade-settings.test.mjs'];
+    const tests=join(dir,'tests');
     for(const file of [...runtime,...auxiliary]){
-      mkdirSync(dirname(join(dir,file)),{recursive:true});
-      writeFileSync(join(dir,file),(auxiliary.includes(file)?`import {appendFileSync} from 'node:fs';appendFileSync(${JSON.stringify(marker)},'unexpected');`:'')+`export const displayName='测试';export const testCases=[{id:${JSON.stringify(file)},name:'fixture'}];`);
+      mkdirSync(dirname(join(tests,file)),{recursive:true});
+      writeFileSync(join(tests,file),(auxiliary.includes(file)?`import {appendFileSync} from 'node:fs';appendFileSync(${JSON.stringify(marker)},'unexpected');`:'')+`export const displayName='测试';export const testCases=[{id:${JSON.stringify(file)},name:'fixture'}];`);
     }
-    const file=new URL('../../../../dashboard/test-registry.ts',import.meta.url);
-    const source=readFileSync(file,'utf8').replace("const TESTS_DIR = join(import.meta.dirname, '..', 'tests');",`const TESTS_DIR = ${JSON.stringify(dir)};`);
-    const output=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ES2022,target:ts.ScriptTarget.ES2022}}).outputText;
-    const registry=await import('data:text/javascript;base64,'+Buffer.from(output).toString('base64'));
+    // Keep the real relative import of ./api-source.js and the sibling tests directory.
+    mkdirSync(join(dir,'dashboard'));
+    writeFileSync(join(dir,'package.json'),'{"type":"module"}');
+    for (const name of ['test-registry','api-source']) {
+      const source=readFileSync(new URL('../../../../dashboard/'+name+'.ts',import.meta.url),'utf8');
+      const output=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ES2022,target:ts.ScriptTarget.ES2022}}).outputText;
+      writeFileSync(join(dir,'dashboard',name+'.js'),output);
+    }
+    const registry=await import(pathToFileURL(join(dir,'dashboard','test-registry.js')).href);
     const groups=await registry.getTestRegistry();
     assert.equal(existsSync(marker),false,'Listing cases must not execute auxiliary modules');
     assert.deepEqual(groups.map(g=>g.file).sort(),runtime.sort(),'All supported platform entrypoints remain discoverable');

@@ -1,3 +1,4 @@
+import {favoriteBarRows as publicTop} from './favorite-view.mjs';
 import { favoriteStarState } from './favorite-state.mjs';
 import { snapshotFinancialState } from './order-observation.mjs';
 import { desktopConfigRequestHeaders } from './desktop-config-headers.mjs';
@@ -32,7 +33,6 @@ function manualGoal() {
   return {goal:`执行Desktop Perps试点：${chinese}；${add}。使用BTC验证收藏、关闭并重新打开后保留、再取消收藏。${remove}中的取消行为在本试点使用BTC。只执行给定技能；所有预期由执行器核对。`,
     fingerprint:createHash('sha256').update(search+favorites).digest('hex')};
 }
-const publicTop=page=>page.locator('[data-rbd-droppable-id="favorites-bar"]:visible').locator('[data-rbd-draggable-id]');
 const topNames=page=>publicTop(page).evaluateAll(es=>es.map(e=>e.innerText.split('\n')[0].trim()));
 async function identity(page) {
   const {account}=await snapshotFinancialState(page);

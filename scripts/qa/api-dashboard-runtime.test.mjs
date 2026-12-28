@@ -236,8 +236,9 @@ test('生产 DeFi 隐式目录异常时保留脱敏证据，不向持仓接口�
   assert.doesNotMatch(await readFile(join(dir,'dashboard',plan.runId+'.json'),'utf8'),/private-token/);
 });
 
-test('旧清单不能通过面板恢复 B²、Dynex、Bifrost Kusama 或 Mova 请求',()=>{
-  const retired=[100,250,400,550,700].flatMap(base=>[28,57,94,99].map(slot=>'API-WALLET-'+(base+slot)));
+test('旧清单不能通过面板恢复已下线的 Wallet 网络或 DeFi B² 请求',()=>{
+  const slots=[5,6,7,8,16,28,31,34,40,45,50,54,57,59,64,94,99,103];
+  const retired=[100,250,400,550,700].flatMap(base=>slots.map(slot=>'API-WALLET-'+(base+slot)));
   for (const template of [standard,prod]) {
     for (const id of [...retired,'API-DEFI-031']) {
       assert.throws(()=>planner.preview({...template,mode:'readonly',cases:[id]},idle));

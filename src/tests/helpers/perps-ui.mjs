@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 import {unlockWalletIfNeeded} from './navigation.mjs';
 import {waitInstrumentBoundary} from '../shared/perps/instrument-readiness.mjs';
 import {dismissReleaseNotice} from '../shared/perps/release-notice.mjs';
-import {coherentFavoriteView} from '../shared/perps/favorite-view.mjs';
+import {coherentFavoriteView, favoriteBar, favoriteBarSelector, favoriteRowSelector} from '../shared/perps/favorite-view.mjs';
 import {closeLocalOverlay} from './local-overlay-close.mjs';
 const map=JSON.parse(readFileSync(new URL('../../../shared/ui-semantic-map.json',import.meta.url))).elements;
 export function locator(page,key,{visible=true}={}) {
@@ -99,8 +99,8 @@ export async function favoriteSnapshot(page) {
     rows:[...root.querySelectorAll('[data-testid^="perp-token-selector-row-"]')].map(e=>({id:e.dataset.testid,name:e.innerText.split('\n')[0].trim()})),
     virtual:!!root.querySelector('[data-index]')
   }));
-  const bar=page.locator('[data-rbd-droppable-id="favorites-bar"]');
-  const topCount=await bar.count()?await bar.locator('[data-rbd-draggable-id]').count():null;
+  const bar=favoriteBar(page);
+  const topCount=await bar.count()?await bar.locator(favoriteRowSelector).count():null;
   if(state.virtual || (topCount!==null&&topCount!==state.rows.length)) throw Error('Favorites snapshot requires full list; virtualized/truncated list cannot be safely restored');
   return state.rows;
 }
@@ -128,16 +128,16 @@ async function waitFavoriteView(page) {
   // :text-is() extension is deliberately not passed to querySelectorAll().
   const tab=await locator(page,'perps.selector.primary_tabs').elementHandle();
   if(!tab)throw Error('Favorite primary tabs unavailable');
-  try {await page.waitForFunction(({tab,coherent,readStar})=>{
+  try {await page.waitForFunction(({tab,coherent,readStar,favoriteBarSelector,favoriteRowSelector})=>{
     const favoriteStarState=Function(`return (${readStar})`)();
     const root=tab?.closest('[data-testid="TMPopover-ScrollView"]');
     if(!root)return false;
     const selected=[...tab.children].filter(n=>n.querySelector('span')?.classList.contains('_col-text')).map(n=>n.innerText.trim());
     const stars=[...root.querySelectorAll('[data-testid^="perp-token-selector-row-"]')].map(e=>favoriteStarState(e.querySelector('[data-testid="perp-already-favorite-icon-btn"] svg')));
     const ready=Function(`return (${coherent})`)();
-    const bar=document.querySelector('[data-rbd-droppable-id="favorites-bar"]');
-    return ready({selected:selected.length===1?selected[0]:null,query:root.querySelector('input')?.value,stars,recommended:[...root.querySelectorAll('span')].some(e=>e.textContent==='添加到自选'),topCount:bar?bar.querySelectorAll('[data-rbd-draggable-id]').length:null});
-  },{tab,coherent:coherentFavoriteView.toString(),readStar:favoriteStarState.toString()},{timeout:10000,polling:'raf'});}
+    const bar=[...document.querySelectorAll(favoriteBarSelector)].find(e=>e.getBoundingClientRect().width>0);
+    return ready({selected:selected.length===1?selected[0]:null,query:root.querySelector('input')?.value,stars,recommended:[...root.querySelectorAll('span')].some(e=>e.textContent==='添加到自选'),topCount:bar?bar.querySelectorAll(favoriteRowSelector).length:null});
+  },{tab,favoriteBarSelector,favoriteRowSelector,coherent:coherentFavoriteView.toString(),readStar:favoriteStarState.toString()},{timeout:10000,polling:'raf'});}
   finally {await tab.dispose();}
 }
 export async function setFavorite(page, item, enabled) {

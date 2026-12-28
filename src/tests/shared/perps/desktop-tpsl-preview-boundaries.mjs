@@ -1,4 +1,5 @@
 // D12 手动用例：docs/qa/testcases/cases/perps/2026-07-01_Perps-画线下单.md
+// D15 手动用例：docs/qa/testcases/cases/perps/2026-08-03_Perps-交易.md
 // Existing position TP/SL preview. Never click confirm, authorize or cancel an
 // existing exchange order. Independent public account state supplies estimates.
 import assert from "node:assert/strict";
@@ -17,6 +18,7 @@ import { pollForm, closeDialog, closePop } from "./non-order-ui.mjs";
 import { expectedPositionTp, selectPreviewPosition } from "./position-tpsl-evidence.mjs";
 import { recordBeforeRestore } from "./restore-diagnostics.mjs";
 import { markRestoreFailure } from "./runtime.mjs";
+import { checkPositionTp } from "./position-dialog-preview.mjs";
 const dialog = (p) => p.getByRole("dialog").filter({ visible: true });
 const ui = (p, key) => locator(p, "perps.chart_order." + key);
 async function position(p) {
@@ -195,6 +197,19 @@ export const tpslPreviewDefinitions = [
             }
             return `公开账户持仓size=${pos.szi}、entry=${pos.entryPx}、leverage=${pos.leverage.value}；BigInt独立计算：${samples.join("；")}，均未提交`;
           }),
+      },
+    ],
+  },
+  {
+    id: "PERPS-DESKTOP-TPSL-PREVIEW-002",
+    name: "Desktop 已有 ETH 多仓止盈价与中间价临界校验（仅预览）",
+    rows: [
+      {
+        ids: ["D15-171"],
+        name: "OK-70486 止盈低一档、相等、高一档和恢复",
+        check: checkPositionTp,
+        complete: false,
+        missing: "真实报价只做有价预览，不注入缺价、暂停提交或触发签名",
       },
     ],
   },

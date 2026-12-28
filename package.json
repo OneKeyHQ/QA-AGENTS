@@ -22,6 +22,7 @@
     "test:cosmos:controlled": "node scripts/qa/cosmos-controlled.mjs",
     "test:swap:offline": "node --test --test-reporter=spec --test-name-pattern=\"^(swap[- ]|Swap )\" scripts/qa/practices-modules.test.mjs scripts/qa/practices-states.test.mjs",
     "test:states": "node --test --test-reporter=spec scripts/qa/practices-states.test.mjs",
+    "test:perps:offline": "node scripts/qa/perps/run-offline.mjs",
     "test:practices": "node --test scripts/qa/practices-*.test.mjs scripts/qa/bdd.test.mjs scripts/qa/recording-apply.test.mjs",
     "test:transfer:preview": "node scripts/qa/transfer-preview.mjs",
     "test:transfer:controlled": "node scripts/qa/transfer-controlled.mjs",
