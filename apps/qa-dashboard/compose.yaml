@@ -1,0 +1,20 @@
+services:
+  qa-dashboard:
+    image: ${QA_DASHBOARD_IMAGE:-qa-dashboard:local}
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - qa-data:/app/data
+      - ./content:/app/content:ro
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    stop_grace_period: 30s
+volumes:
+  qa-data:

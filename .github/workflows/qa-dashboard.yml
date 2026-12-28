@@ -1,0 +1,51 @@
+name: QA Dashboard
+on:
+  pull_request:
+    paths:
+      - 'apps/qa-dashboard/**'
+      - '.github/workflows/qa-dashboard.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'apps/qa-dashboard/**'
+      - '.github/workflows/qa-dashboard.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/qa-dashboard
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: apps/qa-dashboard/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: docker build -t qa-dashboard:test .
+  publish:
+    # Manual publish only from reviewed main; no production secret or server SSH in a public repo.
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: qa-dashboard
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and publish immutable code-only image
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/qa-dashboard"
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker build -t "$IMAGE:$GITHUB_SHA" apps/qa-dashboard
+          docker push "$IMAGE:$GITHUB_SHA"
+          docker inspect --format='{{index .RepoDigests 0}}' "$IMAGE:$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"

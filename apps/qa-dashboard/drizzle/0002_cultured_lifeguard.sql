@@ -1,0 +1,1 @@
+ALTER TABLE `runs` ADD `assignee_id` text REFERENCES members(id);

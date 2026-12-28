@@ -1,0 +1,12 @@
+node_modules/
+.env
+.env.*
+!.env.example
+data/
+content/
+private-content/
+exports/
+*.sqlite
+*.sqlite-*
+*.zip
+*.tar.gz

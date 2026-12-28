@@ -1,0 +1,22 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {openStorage} from './storage.mjs';
+import {importLegacy,tables} from './import-legacy.mjs';
+test('migration dry run preserves initial data; import keeps the exact complete tree, members and history; nonempty destination rejected',()=>{
+ const source=openStorage(':memory:'),dest=openStorage(':memory:');
+ source.db.prepare('INSERT INTO members VALUES(?,?,?,?)').run('legacy','qa@test.invalid','Test','2026-12-25T00:00:00Z');
+ source.db.prepare('INSERT INTO runs(id,title,snapshot,created_by,created_at,assignee_id) VALUES(?,?,?,?,?,?)').run('run-1','Synthetic run',JSON.stringify({cases:[{key:'TEST-1',title:'Synthetic',scenarios:[{id:'S1',title:'Synthetic'}]}]}),'legacy','2026-12-25T00:00:00Z','legacy');
+ source.db.prepare('INSERT INTO results VALUES(?,?,?,?,?,?,?,?,?)').run('run-1','S1','pass','','','[]',1,'legacy','2026-12-25T00:00:00Z');
+ const exportData={format:'onekey-qa-legacy-d1-v2',tables:Object.fromEntries(tables.map(t=>[t,source.db.prepare('SELECT * FROM '+t).all()]))};
+ exportData.counts=Object.fromEntries(tables.map(t=>[t,exportData.tables[t].length]));
+ const before=dest.db.prepare("SELECT document FROM qa_library_tree WHERE id='tree'").get().document;
+ assert.equal(importLegacy(dest,exportData).applied,false);
+ assert.equal(dest.db.prepare('SELECT COUNT(*) AS n FROM runs').get().n,0);
+ assert.equal(dest.db.prepare("SELECT document FROM qa_library_tree WHERE id='tree'").get().document,before);
+ assert.equal(importLegacy(dest,exportData,{apply:true}).applied,true);
+ for(const table of tables)assert.deepEqual(dest.db.prepare('SELECT * FROM '+table).all(),exportData.tables[table]);
+ assert.throws(()=>importLegacy(dest,exportData,{apply:true}),/already contains/);
+ const fresh=openStorage(':memory:');const corrupted=JSON.parse(JSON.stringify(exportData));corrupted.tables.runs[0].snapshot='{"cases":… [truncated for model]';
+ assert.throws(()=>importLegacy(fresh,corrupted,{apply:true}),/truncated/);assert.equal(fresh.db.prepare('SELECT COUNT(*) AS n FROM runs').get().n,0);
+ fresh.close();source.close();dest.close();
+});
