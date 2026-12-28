@@ -1,3 +1,4 @@
+import {favoriteBarSelector, favoriteBarRows as topRows} from './favorite-view.mjs';
 import {favoriteStarState} from './favorite-state.mjs';
 // D03 手动用例：docs/qa/testcases/cases/perps/2026-01-20_Perps-收藏功能测试.md
 // Real list fixtures are built only by clicking stars. No membership atoms or
@@ -38,10 +39,6 @@ import {
 import { markRestoreFailure, reloadPerps } from "./runtime.mjs";
 import { activeToasts } from "./validation-toasts.mjs";
 import { PerpsPage } from "../../helpers/pages/perps.mjs";
-const topRows = (p) =>
-  p
-    .locator('[data-rbd-droppable-id="favorites-bar"] [data-rbd-draggable-id]')
-    .filter({ visible: true });
 const topNames = (p) =>
   topRows(p).evaluateAll((es) => es.map((e) => e.innerText.split("\n")[0]));
 const names = (x) => x.map((r) => r.name);
@@ -208,7 +205,7 @@ async function bulk(p, spot) {
   assert.deepEqual(await topNames(p), names(items));
   const horizontal = await scrollPerformance(
     p,
-    '[data-rbd-droppable-id="favorites-bar"]',
+    favoriteBarSelector,
     true,
   );
   assert.ok(

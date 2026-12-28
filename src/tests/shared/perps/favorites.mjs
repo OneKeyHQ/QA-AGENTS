@@ -1,3 +1,10 @@
+import assert from 'node:assert/strict';
+import {favoriteBar, favoriteBarRows, chooseListedFavorite, projectTopFavorite} from './favorite-view.mjs';
+import {projectAppliedSearchCategories} from './search-category-window.mjs';
+import {expectedSearchCategories} from './search-evidence.mjs';
+import {projectReactAll} from './react-projection.mjs';
+import {marketCatalog, marketRowDOM} from './market-identity.mjs';
+import {favoriteStarState} from './favorite-state.mjs';
 import {selectionIconSelector} from './selection-icons.mjs';
 import { decoratePerpsCases } from './execution-evidence.mjs';
 import { assertFavoriteValues } from './favorite-quote-assertions.mjs';
@@ -11,7 +18,7 @@ import {markRestoreFailure} from './runtime.mjs';
 import {writeFileSync,mkdirSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {RESULTS_DIR} from '../../helpers/constants.mjs';
-import {locator,currentPair,openPairs,searchPairs,pairPopover,closePairs,clickPairTab,favoriteSnapshot,restoreFavorites,clearFavorites,setFavorite,restorePair} from '../../helpers/perps-ui.mjs';
+import {locator,currentPair,openPairs,searchPairs,pairRows,pairPopover,closePairs,clickPairTab,favoriteSnapshot,restoreFavorites,clearFavorites,setFavorite,restorePair} from '../../helpers/perps-ui.mjs';
 // Perps Favorites — shared test logic (Desktop / Web / Extension)
 //
 // Wrapper files at:
@@ -39,9 +46,10 @@ export const DEFAULT_TOKENS = ['BTCUSDC', 'ETHUSDC', 'BNBUSDC', 'SOLUSDC', 'HYPE
  * @param {string} opts.prefix - Test ID prefix, e.g. 'PERPS' | 'WEB-PERPS' | 'EXT-PERPS'
  * @param {string} [opts.namePrefix] - Display name prefix, e.g. '' | 'Web-' | 'Ext-'
  * @param {(page: import('playwright-core').Page) => Promise<void>} opts.goToPerps
+ * @param {(page: import('playwright-core').Page, pair: string, coin: string) => Promise<object>} [opts.checkDesktopMarket] Verify ticker/chart and reload Desktop.
  * @returns {{ testCases: Array, setup: (page) => Promise<void> }}
  */
-export function createFavoritesTests({ prefix, namePrefix = '', goToPerps, validateResults }) {
+export function createFavoritesTests({ prefix, namePrefix = '', goToPerps, validateResults, checkDesktopMarket }) {
 
   // ── Helpers (all element-based, no coordinates) ───────────
 
@@ -261,7 +269,6 @@ export function createFavoritesTests({ prefix, namePrefix = '', goToPerps, valid
     return names;
   }
 
-  const topBar=page=>page.locator('[data-rbd-droppable-id="favorites-bar"]:visible');
   async function getDisplayMode(page) {
     const percent=page.getByText('%',{exact:true}).filter({visible:true});
     if(await percent.count()!==1) throw Error('Favorites display-mode control missing or ambiguous');
@@ -274,10 +281,10 @@ export function createFavoritesTests({ prefix, namePrefix = '', goToPerps, valid
     return state;
   }
   async function getTopBarTokens(page) {
-    return topBar(page).locator('[data-rbd-draggable-id]').evaluateAll(rows=>rows.map(row=>row.innerText.split('\n')[0].trim()));
+    return favoriteBarRows(page).evaluateAll(rows=>rows.map(row=>row.innerText.split('\n')[0].trim()));
   }
   async function getTopBarValues(page) {
-    return topBar(page).locator('[data-rbd-draggable-id]').evaluateAll(rows=>rows.map(row=>({text:row.innerText,x:row.getBoundingClientRect().x})));
+    return favoriteBarRows(page).evaluateAll(rows=>rows.map(row=>({text:row.innerText,x:row.getBoundingClientRect().x})));
   }
   async function waitTopBarValues(page,mode) {
     return pollForm(() => getTopBarValues(page), values => {
@@ -290,14 +297,14 @@ export function createFavoritesTests({ prefix, namePrefix = '', goToPerps, valid
     await pollForm(() => getDisplayMode(page), value => value === mode, `Favorite mode ${mode}`);
     if(await getDisplayMode(page)!==mode) throw Error(`Favorites display mode did not change to ${mode}`);
   }
-  async function getTopBarText(page) {return topBar(page).innerText();}
+  async function getTopBarText(page) {return favoriteBar(page).innerText();}
 
   async function clickTopBarToken(page,symbol) {
-    const item=topBar(page).locator('[data-rbd-draggable-id]').filter({has:page.getByText(symbol,{exact:true})});
+    const item=favoriteBarRows(page).filter({has:page.getByText(symbol,{exact:true})});
     if(await item.count()!==1) throw Error(`Favorite top-bar item not unique: ${symbol}`);
     await item.click();
     const pair=await pollForm(() => currentPair(page), value=>value===symbol || value===`${symbol}USDC`, `Favorite market ${symbol}`);
-    await waitInstrumentBoundary(page,pair,locator(page,'perps.form.root'));
+    return waitInstrumentBoundary(page,pair,locator(page,'perps.form.root'));
   }
 
   // ── Test Cases ────────────────────────────────────────────
@@ -487,6 +494,96 @@ export function createFavoritesTests({ prefix, namePrefix = '', goToPerps, valid
     return t.result();
   }
 
+  // OK-70484 covers the live listing path. The ordering of delayed catalog
+  // responses is controlled only by the offline replay, never by this runner.
+  async function checkListedFavorite(page, baseline) {
+    const readTop = () => projectReactAll(favoriteBarRows(page), projectTopFavorite);
+    const original = await readTop();
+    assert.deepEqual(original.map(key => key.split('|').at(-1)), baseline.map(f => f.name));
+    const activePair = await currentPair(page);
+    await searchPairs(page, '');
+    await clickPairTab(page, '永续合约');
+    const input = pairPopover(page).locator('input');
+    const [tabs] = await projectReactAll(input, projectAppliedSearchCategories);
+    const listings = expectedSearchCategories(tabs).filter(tab => tab.name === '新上架');
+    if (!listings.length || !listings[0].tokens.length) return null;
+    assert.equal(listings.length, 1, '新上架分类必须唯一');
+    const [listing] = listings;
+    const catalog = marketCatalog(listing.tokens.map(name => ({name})), [], {});
+    await clickPairTab(page, '新上架');
+    const rows = await pollForm(
+      () => pairRows(page).evaluateAll((elements, src) => {
+        const read = Function(`return (${src.row})`)();
+        const readStar = Function(`return (${src.star})`)();
+        return elements.map(e => read(e, {readStar}));
+      }, {row:marketRowDOM.toString(),star:favoriteStarState.toString()}),
+      items => items.length > 0 && items.every(r => catalog.some(c => c.id === r.id && c.name === r.name && c.dex === r.dex)),
+      '新上架分类与合约名称、DEX 标记及市场标识一致',
+    );
+    const item = chooseListedFavorite(catalog, rows, baseline, activePair);
+    if (!item) return null;
+    const target = pairRows(page).and(page.getByTestId(item.id))
+      .filter({has:page.getByText(item.name,{exact:true})});
+    assert.equal(await target.count(), 1, '唯一新上架合约');
+    const icon = target.locator('[data-testid="perp-already-favorite-icon-btn"]');
+    const selected = () => icon.locator('svg').evaluate(favoriteStarState);
+    const key = f => `${f.id}|${f.name}`;
+    const added = [...baseline, item].map(key);
+    const expected = [...original, `perp:${item.coin}|${item.name}`];
+    const readList = () => pairRows(page).evaluateAll(es =>
+      es.map(e => `${e.dataset.testid}|${e.innerText.split('\n')[0].trim()}`));
+    const verifyAdded = async () => {
+      await clickPairTab(page, '自选');
+      await waitForFavoriteSync(readList, added);
+      assert.equal(await selected(), true, '自选中新增合约仍为实心星');
+      if (item.dex) {
+        const badge = target.locator('[data-testid$="-dex-badge"]');
+        assert.equal((await badge.innerText()).trim(), item.dex, '自选中合约归属的 DEX 一致');
+      }
+      await waitForFavoriteSync(readTop, expected);
+    };
+    assert.equal(await selected(), false, '新上架合约未收藏');
+    let evidence, failure, cancelled = false;
+    try {
+      await icon.click();
+      await waitForFavoriteSync(async () => [await selected()], [true]);
+      await verifyAdded();
+      await closePairs(page);
+      const state = await clickTopBarToken(page, item.name);
+      assert.equal(state.instruments[0].coin, item.coin, '顶部点击后实际合约必须匹配原 DEX');
+      if (checkDesktopMarket) evidence = await checkDesktopMarket(page, item.name + 'USDC', item.coin);
+      await searchPairs(page, '');
+      await verifyAdded();
+      await icon.click();
+      await waitForFavoriteSync(readList, baseline.map(key));
+      await waitForFavoriteSync(readTop, original);
+      await clickPairTab(page, '永续合约');
+      await searchPairs(page, item.name);
+      await target.waitFor({state:'visible'});
+      await waitForFavoriteSync(async () => [await selected()], [false]);
+      cancelled = true;
+    } catch (error) {
+      failure = error;
+      throw error;
+    } finally {
+      // Also undo a star when the regression leaves the bar stale. The
+      // enclosing case then restores the user's full pre-fixture baseline.
+      try {
+        if (!cancelled) await setFavorite(page, item, false);
+        await closePairs(page);
+      } catch (cleanup) {
+        if (!failure) throw cleanup;
+        throw new AggregateError([failure, cleanup], `${failure.message}；撤销临时收藏失败：${cleanup.message}`);
+      }
+    }
+    assert.deepEqual(await favoriteSnapshot(page), baseline, '自选完整顺序和原市场身份恢复');
+    await closePairs(page);
+    await waitForFavoriteSync(readTop, original);
+    return `${item.coin} 新上架加星、自选和顶部各 +1，跳转后核对实际合约，` +
+      (evidence ? `行情 ${evidence.price} 和 ${evidence.chart} 图表一致，刷新后仍在，` : '重新打开自选后仍在，') +
+      '取消后自选和顶部恢复原顺序';
+  }
+
   async function test004(page) {
     const t = createStepTracker(`${prefix}-004`);
 
@@ -534,6 +631,16 @@ export function createFavoritesTests({ prefix, namePrefix = '', goToPerps, valid
         `${pairBefore} -> ${pairAfter}`);
     } else {
       t.add('顶部点击代币跳转', 'failed', 'no alternate token');
+    }
+
+    if (!t.errors.length) {
+      const label = 'OK-70484 新上架永续合约收藏与顶部同步';
+      const detail = await checkListedFavorite(page, fixture);
+      if (detail) t.add(label, 'passed', detail);
+      else {
+        await closePairs(page);
+        t.skip(label, '当前没有可唯一定位且未收藏的新上架合约');
+      }
     }
 
     return t.result();

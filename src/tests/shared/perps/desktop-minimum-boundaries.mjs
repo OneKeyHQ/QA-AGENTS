@@ -184,7 +184,7 @@ export const minimumDefinitions = [
     id: "PERPS-DESKTOP-MINIMUM-001",
     name: "Desktop 最小金额与填入快捷键",
     rows: [
-      row("D15-86", "空数量卖出提示且已有委托不变", async (p) => {
+      row("D15-105", "空数量卖出提示且已有委托不变", async (p) => {
         await limitFixture(p);
         await chooseUnit(p, "usd");
         const before = await existingOrderIds(p);
@@ -200,7 +200,7 @@ export const minimumDefinitions = [
         return observed;
       }),
       row(
-        "D15-97,D15-99",
+        "D15-116,D15-118",
         "三单位填入与显示金额一致、规整后满足最低额、无自动聚焦",
         async (p) => {
           await limitFixture(p);
@@ -210,15 +210,24 @@ export const minimumDefinitions = [
           return details.join("\n");
         },
       ),
-      row("D15-87", "USD低于10美元，提示精确最小金额", async (p) => {
-        await limitFixture(p);
-        return fillMinimum(p, "usd", { invalidSize: "1" });
-      }),
-      row("D15-88", "币种低于最低名义金额，按精度向上换算", async (p) => {
+      row(
+        "D15-106",
+        "USD低于10美元，提示精确最小金额",
+        async (p) => {
+          await limitFixture(p);
+          return fillMinimum(p, "usd", { invalidSize: "1" });
+        },
+        {
+          complete: false,
+          missing:
+            "仅覆盖低于最低金额的提示与填入，50000/50001美元的最小档位与二次确认需单独核验。",
+        },
+      ),
+      row("D15-107", "币种低于最低名义金额，按精度向上换算", async (p) => {
         await limitFixture(p);
         return fillMinimum(p, "token", { invalidSize: "0.001" });
       }),
-      row("D15-100", "关Toast、切单位后重触发按新单位换算", async (p) => {
+      row("D15-119", "关Toast、切单位后重触发按新单位换算", async (p) => {
         await limitFixture(p);
         const first = await fillMinimum(p, "usd");
         // Change the actual input before the second click, as required by the
@@ -226,7 +235,7 @@ export const minimumDefinitions = [
         const second = await fillMinimum(p, "token", { invalidSize: "0.001" });
         return `${first}\n${second}`;
       }),
-      row("D15-101", "空数量连续点击不堆叠且快捷填入仍有效", async (p) => {
+      row("D15-120", "空数量连续点击不堆叠且快捷填入仍有效", async (p) => {
         await limitFixture(p);
         return fillMinimum(p, "usd", { rapid: true });
       }),

@@ -1,3 +1,5 @@
+import { chartTradeSettings, chartSettingsScenarios } from './chart-trade-settings.mjs';
+import { closeLocalOverlay } from '../../helpers/local-overlay-close.mjs';
 import { decoratePerpsCases } from './execution-evidence.mjs';
 import { pollForm } from './non-order-ui.mjs';
 import {chartInteractions} from './chart-interactions.mjs';
@@ -154,19 +156,20 @@ export function createChartTests({
 
   function indicatorPanel(page) {return page.locator('[data-testid="TMPopover-ScrollView"]:visible').filter({has:locator(page,'perps.chart.indicator_items')});}
   async function closeChartPopover(page,panel) {
-    await page.keyboard.press('Escape');
-    if(await panel.count()) {
-      // New OverlayView backdrops have no legacy ovelay-popover testID.
-      // Scope to the entry containing this panel, excluding inert old portals.
-      const entry=panel.locator('xpath=ancestor::*[@data-onekey-overlay-entry][1]');
-      const backdrop=entry.locator(':scope > [aria-hidden="true"]');
-      if(await backdrop.count()) await backdrop.click({position:{x:3,y:3}});
-      else {
-        const legacy=page.locator('[data-testid="ovelay-popover"]:visible');
-        if(await legacy.count()) await legacy.last().click({position:{x:3,y:3}});
-      }
-    }
-    await panel.waitFor({state:'hidden',timeout:5000});
+    await closeLocalOverlay({
+      isOpen: async () => (await panel.count()) > 0,
+      escape: () => page.keyboard.press('Escape'),
+      waitHidden: timeout => panel.waitFor({state:'hidden',timeout}),
+      clickBackdrop: async () => {
+        const entry=panel.locator('xpath=ancestor::*[@data-onekey-overlay-entry][1]');
+        const backdrop=entry.locator(':scope > [aria-hidden="true"]');
+        if(await backdrop.count()) await backdrop.click({position:{x:3,y:3}});
+        else {
+          const legacy=page.locator('[data-testid="ovelay-popover"]:visible');
+          if(await legacy.count()) await legacy.last().click({position:{x:3,y:3}});
+        }
+      },
+    });
   }
   async function clickIndicatorButton(page) {
     if(await indicatorPanel(page).count()) {
@@ -241,36 +244,6 @@ export function createChartTests({
   // ── Main-page DOM helpers ───────────────────────────────────
 
   async function getCurrentPair(page) { return currentPair(page); }
-
-  function settingsPanel(page) {return page.locator('[data-testid="TMPopover-ScrollView"]:visible').filter({has:locator(page,'perps.chart.skip_confirm')});}
-  async function openPerpsSettingsMenu(page) {
-    if(await settingsPanel(page).count()) return;
-    await locator(page,'perps.settings.button').click();
-    if(await locator(page,'perps.menu.preferences').count()) await locator(page,'perps.menu.preferences').click();
-    await settingsPanel(page).waitFor({state:'visible'});
-  }
-  async function closeSettings(page) {
-    await closeChartPopover(page,settingsPanel(page));
-  }
-  async function getPerpsSettings(page) {
-    await openPerpsSettingsMenu(page);
-    try {
-      const panel=settingsPanel(page);
-      const skipConfirm=await panel.locator('[data-testid="perp-intl-switch"]').getAttribute('data-state');
-      const chart=panel.locator('[data-testid="perp-switch"]');
-      if(await chart.count()!==2) throw Error('Expected two chart switches');
-      return {skipConfirm,showTrades:await chart.nth(0).getAttribute('data-state'),showPositions:await chart.nth(1).getAttribute('data-state')};
-    } finally {await closeSettings(page);}
-  }
-  async function clickSettingsToggle(page,index) {
-    await openPerpsSettingsMenu(page);
-    try {
-      const target=settingsPanel(page).locator('[data-testid="perp-switch"]').nth(index-1);
-      const before=await target.getAttribute('data-state');
-      await target.click();
-      await page.waitForFunction(({before,index})=>[...document.querySelectorAll('[data-testid="perp-switch"]')].filter(e=>e.getBoundingClientRect().width>0)[index-1]?.getAttribute('data-state')!==before,{before,index});
-    } finally {await closeSettings(page);}
-  }
 
   // ── PerpsPage abstraction (with fallback) ───────────────────
 
@@ -553,68 +526,55 @@ export function createChartTests({
     return t.result();
   }
 
+  async function withChartSettings(page, t, run, originalPair) {
+    const settings = chartTradeSettings(page, closeChartPopover);
+    let initial;
+    const ready = await _ssStep(page, t, '记录交易显示及跳过确认原值', async () => {
+      initial = await settings.read();
+      return JSON.stringify(initial);
+    });
+    if (!ready) return;
+    try {
+      await run(settings, initial);
+    } finally {
+      await _ssStep(page, t, '恢复交易显示并回读，跳过确认只读', () =>
+        restoreState(async () => {
+          // A failed sync check on B must not overwrite B's own settings.
+          if (originalPair && await currentPair(page) !== originalPair) {
+            await restorePair(page, originalPair);
+            await waitForTVReady(page);
+          }
+          return settings.apply(initial, true);
+        }));
+    }
+  }
+
   async function testChart005(page) {
-    const id = `${prefix}-CHART-005`;
-    const t = createStepTracker(id);
-
+    const t = createStepTracker(`${prefix}-CHART-005`);
     t.skip('多账户 / 不同持仓样本的叠加线对账','使用当前账户，不按固定钱包名切换；真实标记点与持仓线另需样本复测');
-
     await navigateToPerps(page);
     await waitForTVReady(page);
 
-    await _ssStep(page, t, '切换时间周期到天', async () => {
+    const ready = await _ssStep(page, t, '切换时间周期到天', async () => {
       await clickTimeInterval(page, '1 日');
       return 'Switched to 1 day interval';
     });
+    if (!ready) return t.result();
 
-    let settings;
-    await _ssStep(page, t, '读取图表设置', async () => {
-      settings = await getPerpsSettings(page);
-      if (!settings) throw new Error('无法读取设置菜单');
-      return `跳过确认: ${settings.skipConfirm} | 买卖点: ${settings.showTrades} | 仓位订单: ${settings.showPositions}`;
+    await withChartSettings(page, t, async (settings, initial) => {
+      for (const expected of chartSettingsScenarios(initial)) {
+        const onOff = value => value ? '开' : '关';
+        const name = `买卖点${onOff(expected.showTradeMarks)}、仓位和订单${onOff(expected.showChartLines)}`
+          + (Object.hasOwn(expected, 'showLiquidationLine') ? `、强平线${onOff(expected.showLiquidationLine)}` : '');
+        if (!await _ssStep(page, t, `设置并重开核对${name}`, () => settings.apply(expected))) return;
+        if (!await _ssStep(page, t, `刷新核对${name}`, async () => {
+          await reloadAndWait(page);
+          return settings.verify(expected);
+        })) return;
+      }
     });
-
-    for(const [index,key] of [[1,'showTrades'],[2,'showPositions']]) {
-      await _ssStep(page,t,`${key}切换并恢复开关状态`,async()=>{
-        const before=await getPerpsSettings(page);
-        if(!before || !['checked','unchecked'].includes(before[key])) throw Error(`Missing ${key} state`);
-        try {
-          await clickSettingsToggle(page,index);
-          const after=await getPerpsSettings(page);
-          if(!after || after[key]===before[key]) throw Error(`${key} did not toggle`);
-          return `${before[key]} -> ${after[key]}; state change verified`;
-        } finally {
-          await restoreState(async()=>{
-          const current=await getPerpsSettings(page);
-          if(!current) throw Error('Cannot restore chart setting');
-          if(current[key]!==before[key]) await clickSettingsToggle(page,index);
-          if((await getPerpsSettings(page))?.[key]!==before[key]) throw Error('Chart setting restoration failed');
-          });
-        }
-      });
-    }
-    t.skip('叠加标记点及持仓线实际绘制','实时价格也会改变 canvas hash，不能以 hash 变化判定叠加线存在；需可控数据截图 / 组件断言');
-
-    await _ssStep(page, t, '刷新后设置持久化', async () => {
-      const settingsBefore = await getPerpsSettings(page);
-      if (!settingsBefore) throw new Error('无法读取设置');
-
-      await reloadAndWait(page);
-
-      const settingsAfter = await getPerpsSettings(page);
-      if (!settingsAfter) throw new Error('刷新后无法读取设置');
-
-      const checks = [];
-      if (settingsBefore.skipConfirm !== settingsAfter.skipConfirm) checks.push('跳过确认');
-      if (settingsBefore.showTrades !== settingsAfter.showTrades) checks.push('买卖点');
-      if (settingsBefore.showPositions !== settingsAfter.showPositions) checks.push('仓位订单');
-
-      if (checks.length > 0) throw new Error(`Settings changed after refresh: ${checks.join(', ')}`);
-      return `All 3 settings preserved after refresh`;
-    });
-
+    t.skip('叠加标记点、持仓线、挂单线及强平线实际绘制','开关状态不能证明实际绘制，需受控账户与价格样本');
     t.skip('多个限价单多条挂单线', '需要有多个未成交限价单的账户环境');
-
     return t.result();
   }
 
@@ -729,151 +689,86 @@ export function createChartTests({
 
     const perps = getPerps(page);
 
-    let pair1, pair1DrawingKey;
-    await _ssStep(page, t, '记录交易对 A 画图状态', async () => {
-      pair1 = (await perps.getCurrentPair()) || 'unknown';
-      const sym1 = pair1.replace('USDC', '').toLowerCase();
+    let pair1, pair1DrawingKey, indicators1;
+    const ready = await _ssStep(page, t, '记录交易对 A 画图状态及指标', async () => {
+      pair1 = await perps.getCurrentPair();
+      if (!pair1 || pair1 === 'unknown') throw Error('未识别交易对 A');
+      const sym1 = pair1.replace(/USDC$/, '').toLowerCase();
       const keys = await getDrawingKeys(page);
       pair1DrawingKey = keys.find(k => k.key.includes(`perps_${sym1}`));
-      return `Pair A: ${pair1} | Drawing: ${pair1DrawingKey ? `${pair1DrawingKey.len} bytes` : 'none'}`;
-    });
-
-    const targetSymbol = pair1?.startsWith('BTC') ? 'ETH' : 'BTC';
-    await _ssStep(page, t, `切换到交易对 B (${targetSymbol})`, async () => {
-      await perps.switchPair(targetSymbol);
-
-      await waitForTVReady(page);
-      const pair2 = await perps.getCurrentPair();
-      return `Switched to: ${pair2}`;
-    });
-
-    await _ssStep(page, t, '验证交易对 B 画图数据独立', async () => {
-      const pair2 = (await perps.getCurrentPair()) || 'unknown';
-      const sym2 = pair2.replace('USDC', '').toLowerCase();
-      const sym1 = pair1.replace('USDC', '').toLowerCase();
-      const keys = await getDrawingKeys(page);
-
-      const pair2Key = keys.find(k => k.key.includes(`perps_${sym2}`));
-      const pair1KeyStill = keys.find(k => k.key.includes(`perps_${sym1}`));
-
-      if (pair1DrawingKey && !pair1KeyStill) {
-        throw new Error(`Pair A (${sym1}) drawing data lost after switching to ${sym2}`);
-      }
-
-      if (pair2Key && pair1KeyStill && pair2Key.key === pair1KeyStill.key) {
-        throw new Error(`Same drawing key for both pairs — not isolated!`);
-      }
-
-      return `A(${sym1}): ${pair1KeyStill?.len || 0} bytes | B(${sym2}): ${pair2Key?.len || 0} bytes | Isolated`;
-    });
-
-    const switchBackSymbol = pair1?.replace('USDC', '') || 'SOL';
-    await _ssStep(page, t, `切回交易对 A (${switchBackSymbol})`, async () => {
-      await perps.switchPair(switchBackSymbol);
-
-      await waitForTVReady(page);
-      const sym1 = switchBackSymbol.toLowerCase();
-      const keys = await getDrawingKeys(page);
-      const pair1KeyNow = keys.find(k => k.key.includes(`perps_${sym1}`));
-
-      if (pair1DrawingKey && pair1DrawingKey.len > 200) {
-        if (!pair1KeyNow) throw new Error(`Pair A drawing data gone after round-trip`);
-        if (pair1KeyNow.len < pair1DrawingKey.len * 0.5) {
-          throw new Error(`Pair A drawing shrank: ${pair1DrawingKey.len} → ${pair1KeyNow.len}`);
-        }
-      }
-      return `Round-trip OK — ${switchBackSymbol}: ${pair1KeyNow?.len || 0} bytes`;
-    });
-
-    let indicators1;
-    await _ssStep(page, t, '记录交易对 A 指标', async () => {
       indicators1 = await getIndicatorLabels(page);
-      const short = indicators1.filter(l => l.length < 20);
-      return `${pair1}: ${short.join(', ')}`;
+      return `Pair A: ${pair1} | Drawing: ${pair1DrawingKey?.len ?? 0} bytes | Indicators: ${indicators1.join(', ')}`;
     });
+    if (!ready) return t.result();
 
-    await _ssStep(page, t, `切换到 ${targetSymbol} 验证指标同步`, async () => {
-      await perps.switchPair(targetSymbol);
-
-      await waitForTVReady(page);
-      return `Switched to ${await perps.getCurrentPair()}`;
-    });
-
-    await _ssStep(page, t, '指标全局同步验证', async () => {
-      const indicators2 = await getIndicatorLabels(page);
-
-      const getName = (labels) => new Set(labels.filter(Boolean));
-      const set1 = getName(indicators1);
-      const set2 = getName(indicators2);
-
-      const onlyInA = [...set1].filter(x => !set2.has(x));
-      const onlyInB = [...set2].filter(x => !set1.has(x));
-
-      if (onlyInA.length > 0 || onlyInB.length > 0) {
-        throw Error(`Indicators differ — A only: [${onlyInA}], B only: [${onlyInB}]`);
-      }
-      return `Indicators synced: ${[...set2].join(', ')}`;
-    });
-
-    await _ssStep(page, t, '设置全局同步验证', async () => {
-      const settings = await getPerpsSettings(page);
-      if (!settings) return 'SKIP: cannot read settings on this pair';
-      return `Settings on ${targetSymbol}: 跳过确认=${settings.skipConfirm} 买卖点=${settings.showTrades} 仓位=${settings.showPositions}`;
-    });
-
-    await perps.switchPair(switchBackSymbol);
-
-    await waitForTVReady(page);
-
-    let indicatorsBefore016, drawingKeysBefore016, settingsBefore016, intervalsBefore016;
-    await _ssStep(page, t, '记录刷新前全量状态', async () => {
-      indicatorsBefore016 = await getIndicatorLabels(page);
-      drawingKeysBefore016 = await getDrawingKeys(page);
-      settingsBefore016 = await getPerpsSettings(page);
-      intervalsBefore016 = await getTimeIntervals(page);
-      const toName = (l) => l.trim();
-      return `Indicators: ${[...new Set(indicatorsBefore016.map(toName))].join(', ')} | Drawings: ${drawingKeysBefore016.filter(k => k.key.includes('perps_')).length} keys | Intervals: ${intervalsBefore016.length}`;
-    });
-
-    await _ssStep(page, t, '刷新后全量状态保留', async () => {
-      await reloadAndWait(page);
-      const results = [];
-
-      const indicatorsAfter = await getIndicatorLabels(page);
-      const toName = (l) => l.trim();
-      const setBefore = new Set(indicatorsBefore016.map(toName).filter(Boolean));
-      const setAfter = new Set(indicatorsAfter.map(toName).filter(Boolean));
-      const lost = [...setBefore].filter(x => !setAfter.has(x));
-      if (lost.length > 0) throw new Error(`Indicators lost: ${lost.join(', ')}`);
-      results.push(`Indicators: ${[...setAfter].join(', ')}`);
-
-      const drawingKeysAfter = await getDrawingKeys(page);
-      const beforeCount = drawingKeysBefore016.filter(k => k.key.includes('perps_')).length;
-      const afterCount = drawingKeysAfter.filter(k => k.key.includes('perps_')).length;
-      if (afterCount < beforeCount * 0.5) throw new Error(`Drawings shrank: ${beforeCount} → ${afterCount}`);
-      results.push(`Drawings: ${beforeCount}→${afterCount}`);
-
-      if (settingsBefore016) {
-        const settingsAfter = await getPerpsSettings(page);
-        if (settingsAfter) {
-          const checks = [];
-          if (settingsBefore016.showTrades !== settingsAfter.showTrades) checks.push('买卖点');
-          if (settingsBefore016.showPositions !== settingsAfter.showPositions) checks.push('仓位订单');
-          if (checks.length > 0) throw new Error(`Settings changed: ${checks.join(', ')}`);
-          results.push('Settings: preserved');
+    const targetSymbol = pair1.startsWith('BTC') ? 'ETH' : 'BTC';
+    await withChartSettings(page, t, async (settings, initial) => {
+      const expected = { ...initial, showTradeMarks: false };
+      if (!await _ssStep(page, t, '在交易对 A 关闭买卖点并核对其他开关', () => settings.apply(expected))) return;
+      if (!await _ssStep(page, t, `切至 ${targetSymbol} 核对全局交易显示`, async () => {
+        await perps.switchPair(targetSymbol);
+        await waitForTVReady(page);
+        const pair2 = await perps.getCurrentPair();
+        if (pair2 === pair1 || pair2?.replace(/USDC$/, '') !== targetSymbol) {
+          throw Error(`目标交易对 ${targetSymbol}，实际 ${pair2}`);
         }
-      }
+        return `${pair2} ${await settings.verify(expected)}`;
+      })) return;
 
-      const intervalsAfter = await getTimeIntervals(page);
-      const beforeISet = new Set(intervalsBefore016.filter(i=>!i.more).map(i => i.aria).filter(a => a !== '图表周期'));
-      const afterISet = new Set(intervalsAfter.filter(i=>!i.more).map(i => i.aria).filter(a => a !== '图表周期'));
-      const lostI = [...beforeISet].filter(x => !afterISet.has(x));
-      if (lostI.length > 0) throw new Error(`Intervals lost: ${lostI.join(', ')}`);
-      results.push(`Intervals: ${[...afterISet].join(', ')}`);
+      if (!await _ssStep(page, t, '验证交易对 B 画图数据独立', async () => {
+        const keys = await getDrawingKeys(page);
+        const pair2Key = keys.find(k => k.key.includes(`perps_${targetSymbol.toLowerCase()}`));
+        const pair1KeyStill = keys.find(k => k.key === pair1DrawingKey?.key);
+        if (pair1DrawingKey && !pair1KeyStill) throw Error(`Pair A (${pair1}) drawing data lost`);
+        if (pair2Key && pair2Key.key === pair1KeyStill?.key) throw Error('Same drawing key for both pairs');
+        return `A(${pair1}): ${pair1KeyStill?.len || 0} bytes | B(${targetSymbol}): ${pair2Key?.len || 0} bytes`;
+      })) return;
 
-      return results.join(' | ');
-    });
+      if (!await _ssStep(page, t, '指标全局同步验证', async () => {
+        const indicators2 = await getIndicatorLabels(page);
+        const set1 = new Set(indicators1.filter(Boolean));
+        const set2 = new Set(indicators2.filter(Boolean));
+        const onlyInA = [...set1].filter(x => !set2.has(x));
+        const onlyInB = [...set2].filter(x => !set1.has(x));
+        if (onlyInA.length || onlyInB.length) {
+          throw Error(`Indicators differ — A only: [${onlyInA}], B only: [${onlyInB}]`);
+        }
+        return `Indicators synced: ${[...set2].join(', ')}`;
+      })) return;
 
+      let drawingKeysBefore, intervalsBefore;
+      if (!await _ssStep(page, t, `切回 ${pair1} 核对画图及交易显示`, async () => {
+        await restorePair(page, pair1);
+        await waitForTVReady(page);
+        drawingKeysBefore = await getDrawingKeys(page);
+        intervalsBefore = await getTimeIntervals(page);
+        const restored = drawingKeysBefore.find(k => k.key === pair1DrawingKey?.key);
+        if (pair1DrawingKey?.len > 200 && (!restored || restored.len < pair1DrawingKey.len * 0.5)) {
+          throw Error(`Pair A drawing shrank: ${pair1DrawingKey.len} → ${restored?.len ?? 0}`);
+        }
+        return `${pair1} ${await settings.verify(expected)}`;
+      })) return;
+
+      await _ssStep(page, t, '刷新后交易对、交易显示、指标、画图及周期保留', async () => {
+        await reloadAndWait(page);
+        if (await perps.getCurrentPair() !== pair1) throw Error('刷新后交易对变化');
+        const settingsAfter = await settings.verify(expected);
+        const indicatorsAfter = new Set(await getIndicatorLabels(page));
+        const lost = indicators1.filter(x => !indicatorsAfter.has(x));
+        if (lost.length) throw Error(`Indicators lost: ${lost.join(', ')}`);
+        const drawingCount = keys => keys.filter(k => k.key.includes('perps_')).length;
+        const beforeCount = drawingCount(drawingKeysBefore);
+        const afterCount = drawingCount(await getDrawingKeys(page));
+        if (afterCount < beforeCount * 0.5) throw Error(`Drawings shrank: ${beforeCount} → ${afterCount}`);
+        const intervals = list => new Set(list.filter(i => !i.more).map(i => i.aria).filter(a => a !== '图表周期'));
+        const after = intervals(await getTimeIntervals(page));
+        const lostI = [...intervals(intervalsBefore)].filter(x => !after.has(x));
+        if (lostI.length) throw Error(`Intervals lost: ${lostI.join(', ')}`);
+        return `${pair1} ${settingsAfter} | Indicators: ${[...indicatorsAfter]} | Drawings: ${beforeCount}→${afterCount} | Intervals: ${[...after]}`;
+      });
+    }, pair1);
+
+    t.skip('切币后买卖点实际隐藏', '开关跨币种保持不代表成交标记已消失，需两币种成交样本和绘制证据');
     t.skip('加仓后持仓线更新', '缺同一仓位加仓前后数量/均价及可控事件样本；本轮不提交真实交易');
     t.skip('限价单成交后挂单线消失', '缺既有测试挂单和受控成交/撮合事件；不能以撤单或价格变化代替成交');
 
@@ -916,7 +811,7 @@ export function createChartTests({
     { id: `${prefix}-CHART-005`, name: `${namePrefix}图表叠加显示测试`, fn: testChart005, skipSteps: ['多账户叠加线对账', '叠加线实际绘制', '多个限价单'] },
     { id: `${prefix}-CHART-006`, name: `${namePrefix}视图布局测试`, fn: testChart006, skipSteps:['指标重置布局与默认 Volume'] },
     { id: `${prefix}-CHART-007`, name: `${namePrefix}异常与边界场景`, fn: testChart007, skipSteps: ['清空图表存储默认恢复', '存储不足提示', '大量指标性能', '大量画图性能'] },
-    { id: `${prefix}-CHART-008`, name: `${namePrefix}跨交易对测试`, fn: testChart008, skipSteps: ['加仓后持仓线更新', '限价单成交后线消失'] },
+    { id: `${prefix}-CHART-008`, name: `${namePrefix}跨交易对测试`, fn: testChart008, skipSteps: ['切币后买卖点实际隐藏', '加仓后持仓线更新', '限价单成交后线消失'] },
   ];
 
   for (const tc of testCases) {

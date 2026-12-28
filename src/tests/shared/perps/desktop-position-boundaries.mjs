@@ -1,6 +1,7 @@
 // D13 手动用例：docs/qa/testcases/cases/perps/2026-07-27_Perps-加仓与追单.md
 // D18 手动用例：docs/qa/testcases/cases/perps/2026-10-27_Perps-反手与持仓按钮设置.md
-// Inspect existing positions only. This module has no submit/confirm locator.
+// D15 手动用例：docs/qa/testcases/cases/perps/2026-08-03_Perps-交易.md
+// Inspect existing positions only. Confirmation controls are read-only.
 import assert from "node:assert/strict";
 import { locator } from "../../helpers/perps-ui.mjs";
 import {
@@ -15,6 +16,7 @@ import { inspectReverseConfirmation } from "./reverse-permission.mjs";
 import { snapshotFinancialState } from "./order-observation.mjs";
 import { recordBeforeRestore } from "./restore-diagnostics.mjs";
 import { markRestoreFailure } from "./runtime.mjs";
+import { checkClosePreview } from "./position-dialog-preview.mjs";
 const dialogs = (p) => p.getByRole("dialog").filter({ visible: true });
 const row = (ids, name, check, extra = {}) => ({
   ids: ids.split(","),
@@ -315,6 +317,27 @@ export const positionBoundaryDefinitions = [
       }),
     ],
   },
+  ...[
+    ["PERPS-DESKTOP-POSITION-003", "market"],
+    ["PERPS-DESKTOP-POSITION-004", "limit"],
+  ].map(([id, type]) => {
+    const label = type === "market" ? "市价" : "限价";
+    return {
+      id,
+      name: `Desktop ${label}平仓清空数量和预期利润（仅预览）`,
+      rows: [
+        row(
+          "D15-155",
+          `OK-70485 ${label}平仓半仓、逐位删空、零和重新输入`,
+          (p) => checkClosePreview(p, type),
+          {
+            complete: false,
+            missing: "使用已有 BTC 多仓对账，不强制构造 0.010 BTC、开仓价 48000 与固定行情 50000 的样本",
+          },
+        ),
+      ],
+    };
+  }),
 ];
 export const positionBoundarySuite = createDesktopRowSuite(
   positionBoundaryDefinitions,

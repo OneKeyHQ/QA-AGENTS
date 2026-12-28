@@ -219,6 +219,14 @@ async function verifyRows(p, expected) {
   );
   return s;
 }
+export async function readSpotHistory(p) {
+  return withHistory(p, async () => {
+    await reset(p);
+    await choose(p, "type", "spot");
+    const state = await historyState(p);
+    return (await verifyRows(p, state.data)).data;
+  });
+}
 async function renderedHistoryCells(p) {
   const groups = await projectReactAll(
     locator(p, "perps.position.table_body"),

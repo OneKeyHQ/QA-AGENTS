@@ -5,6 +5,8 @@ import {
   fillKey,
   assertUniqueFillKeys,
   historyFilterIdentity,
+  spotTradeSnapshot,
+  assertSpotTradeView,
 } from "../history-oracle.mjs";
 const rows = [
   ["BTC", "B"],
@@ -87,4 +89,45 @@ test("distinct dust conversions reuse tid=0 without becoming duplicate fills",()
  const b={...a,coin:'@150',time:2,oid:2};
  assert.equal(assertUniqueFillKeys([a,b]).length,2);
  assert.throws(()=>assertUniqueFillKeys([a,a]),/Duplicate/);
+});
+
+for (const zeroId of [true, false]) {
+  test(`OK-70487: ${zeroId ? "zero" : "positive"} IDs, repeated fill and new market 3→4→4`, () => {
+    const trades = [1, 2, 3, 4].map((i) => ({
+      tid: zeroId ? 0 : i,
+      hash: "0x" + "0".repeat(64),
+      dir: "Spot Dust Conversion",
+      coin: `@${i}`,
+      time: 1700000000000 + i,
+      oid: i * 3,
+      side: "A",
+      px: "1",
+      sz: "0.1",
+      closedPnl: "0",
+    }));
+    const raw = [...trades.slice(0, 3), { ...trades[2] }];
+    for (const size of [3, 4, 4]) {
+      const history = trades.slice(0, size).reverse();
+      const expected = spotTradeSnapshot(raw);
+      assert.equal(expected.zeroDust, zeroId ? size : 0);
+      assertSpotTradeView(expected, history, String(size));
+      assert.throws(() => assertSpotTradeView(expected, history.slice(0, 1), "1"), /条数/);
+      assert.throws(() => assertSpotTradeView(expected, [...history, history[0]], String(size)), /Duplicate/);
+      assert.throws(() => assertSpotTradeView(expected, history, "1"), /总交易次数/);
+      history[0] = { ...history[0], time: 1 };
+      assert.throws(() => assertSpotTradeView(expected, history, String(size)), /明细/);
+      raw.push({ ...trades[3] });
+    }
+  });
+}
+
+test("OK-70487: only finite spot fills contribute to the portfolio total", () => {
+  const expected = spotTradeSnapshot([
+    { coin: "@1", tid: 1, closedPnl: "0" },
+    { coin: "BTC/USDC", tid: 2, closedPnl: "-4" },
+    { coin: "BTC", tid: 3, closedPnl: "0" },
+    { coin: "@4", tid: 4, closedPnl: "NaN" },
+  ]);
+  assertSpotTradeView(expected, [], "2");
+  assert.throws(() => assertSpotTradeView(expected, [], "2.0"), /整数/);
 });

@@ -15,6 +15,10 @@ import {
 } from "./desktop-row-suite.mjs";
 import { closePop, clickVisibleChoice, pollForm } from "./non-order-ui.mjs";
 import { closeFunds, accountFingerprint } from "./desktop-funds-boundaries.mjs";
+import { readSpotHistory } from "./desktop-history-boundaries.mjs";
+import { assertSpotTradeView, spotTradeSnapshot } from "./history-oracle.mjs";
+import { snapshotFinancialState } from "./order-observation.mjs";
+import { fetchPublicMarket } from "./public-market-oracle.mjs";
 import { projectReactAll } from "./react-projection.mjs";
 import {
   hoverPortfolioChart,
@@ -190,6 +194,52 @@ async function choosePnl(p, label) {
   await target.waitFor({ state: "hidden" });
   assert.equal((await trigger.innerText()).trim(), label);
 }
+async function checkSpotConversions(p) {
+  const { account } = await snapshotFinancialState(p);
+  // Mirror the app's bucket and aggregation, and freeze it across both reads.
+  const startTime = Math.floor(Date.now() / 10000) * 10000 - 730 * 86400000;
+  const readRaw = async () => {
+    const response = await fetchPublicMarket(
+      "Spot fills for current account",
+      "https://api.hyperliquid.xyz/info",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "userFillsByTime",
+          user: account,
+          startTime,
+          aggregateByTime: true,
+          reversed: true,
+        }),
+        signal: AbortSignal.timeout(20000),
+      },
+    );
+    const fills = await response.json();
+    if (fills.length >= 2000)
+      throw new SampleUnavailable("成交达到查询上限，无法核对完整现货统计");
+    return spotTradeSnapshot(fills);
+  };
+  const expected = await readRaw();
+  if (expected.zeroDust < 2)
+    throw new SampleUnavailable("需至少两笔编号为 0、哈希全零的不同现货碎币兑换");
+  const history = await readSpotHistory(p);
+  const total = await withPortfolio(p, async () => {
+    await chooseChart(p, "盈亏");
+    await choosePnl(p, "现货");
+    await choosePeriod(p, "全部", "allTime");
+    const count = scope(p)
+      .getByText("总交易次数", { exact: true })
+      .locator("xpath=following-sibling::*[1]")
+      .filter({ visible: true });
+    await count.waitFor({ state: "visible" });
+    return (await count.innerText()).trim();
+  });
+  if (JSON.stringify(await readRaw()) !== JSON.stringify(expected))
+    throw new SampleUnavailable("核对期间账户现货成交发生变化，需稳定样本");
+  assertSpotTradeView(expected, history, total);
+  return `历史逐笔匹配 ${expected.zeroDust} 笔零编号兑换，现货总交易次数 ${total}`;
+}
 export const portfolioBoundaryDefinitions = [
   {
     id: "PERPS-DESKTOP-PORTFOLIO-004",
@@ -309,7 +359,7 @@ export const portfolioBoundaryDefinitions = [
     id: "PERPS-DESKTOP-PORTFOLIO-012",
     name: "Desktop 投资组合 §12 盈亏资产类型",
     rows: [
-      row("D09-173,D09-174", "盈亏默认全部、三项顺序与唯一勾选", (p) =>
+      row("D09-176,D09-177", "盈亏默认全部、三项顺序与唯一勾选", (p) =>
         withPortfolio(p, async () => {
           await chooseChart(p, "盈亏");
           const trigger = locator(p, "perps.portfolio.pnl_type");
@@ -352,7 +402,7 @@ export const portfolioBoundaryDefinitions = [
         }),
       ),
       row(
-        "D09-175,D09-179",
+        "D09-178,D09-182",
         "切净值/资金费隐藏，返回盈亏保留现货",
         (p) =>
           withPortfolio(p, async () => {
@@ -379,7 +429,16 @@ export const portfolioBoundaryDefinitions = [
         },
       ),
       row(
-        "D09-182,D09-183",
+        "D09-183",
+        "OK-70487 零编号碎币兑换历史与现货总交易次数",
+        checkSpotConversions,
+        {
+          complete: false,
+          missing: "只读当前账户，3→4→4 重推与正编号对照依赖受控回放",
+        },
+      ),
+      row(
+        "D09-186,D09-187",
         "现货跨时间保持及快速筛选最终值",
         (p) =>
           withPortfolio(p, async () => {

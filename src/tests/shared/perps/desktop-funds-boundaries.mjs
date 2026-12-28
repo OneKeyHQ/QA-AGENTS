@@ -1,6 +1,6 @@
 // D20 手动用例：docs/qa/testcases/cases/perps/2026-10-28_Perps-Native存取款.md
 // Desktop Native funds: navigate, search, edit and inspect only. Never submit.
-// D20 §1/2/4; dependent multi-account/quote-failure facets remain explicit.
+// D20 §1/2/4/5; dependent multi-account/quote-failure facets remain explicit.
 import assert from "node:assert/strict";
 import { locator } from "../../helpers/perps-ui.mjs";
 import { unlockWalletIfNeeded } from "../../helpers/index.mjs";
@@ -9,7 +9,19 @@ import {
   SampleUnavailable,
 } from "./desktop-row-suite.mjs";
 import { pollForm, closePop } from "./non-order-ui.mjs";
-import { markRestoreFailure } from "./runtime.mjs";
+import { markRestoreFailure, waitForEvidence } from "./runtime.mjs";
+import { projectReactAll } from "./react-projection.mjs";
+import { currentInfoTab } from "./info-tab.mjs";
+import { assertLedgerView, ledgerTableProjection } from "./account-history-oracle.mjs";
+import { normalizeDecimal } from "./minimum-toast.mjs";
+import {
+  coversExchangeBoundary,
+  fundsAmountProjection,
+  isAmountSwitch,
+  isArbitrumUsdc,
+  manualDepositAmount,
+  withdrawBoundary,
+} from "./funds-amount-evidence.mjs";
 const dialogs = (p) => p.getByRole("dialog").filter({ visible: true });
 const row = (ids, name, check, extra = {}) => ({
   ids: ids.split(","),
@@ -159,6 +171,146 @@ async function assertMalformed(p, precision) {
     await assertDisabled(p);
   }
 }
+async function readAmount(p, action) {
+  const views = await projectReactAll(input(p), fundsAmountProjection);
+  assert.equal(views.length, 1, "当前表单只有一个金额输入框");
+  assert.equal(views[0]?.action, action, "金额必须来自当前资金操作");
+  return views[0];
+}
+async function depositSample(p) {
+  const { token, unit, reversible } = await readAmount(p, "deposit");
+  if (!token || !reversible || !token.price || token.balance == null)
+    throw new SampleUnavailable("当前存款资产、可用余额、报价或单位切换不可用");
+  if (token.network === "evm--42161" && token.symbol === "USDC" && !token.contract)
+    throw new SampleUnavailable("缺少 Arbitrum USDC 合约，不能区分直充与兑换入金");
+  assert.equal(unit, "USD", "默认美元输入");
+  return token;
+}
+async function switchAmount(p, to) {
+  const candidates = dialogs(p).last()
+    .getByText(to === "USDC" ? /^[\d,.]+\s*USDC$/u : /^\$\s*[\d,.]+$/u)
+    .filter({ visible: true });
+  const matches = await projectReactAll(candidates, isAmountSwitch);
+  assert.equal(matches.filter(Boolean).length, 1, "只能点击金额下方的单位切换行");
+  const target = candidates.nth(matches.indexOf(true));
+  const handle = await target.elementHandle();
+  try {
+    assert.deepEqual(await projectReactAll(target, isAmountSwitch), [true]);
+    assert.ok(await target.evaluate((el, pinned) => el === pinned, handle));
+    await handle.click();
+  } finally {
+    await handle.dispose();
+  }
+  await pollForm(async () => (await readAmount(p, "deposit")).unit, (unit) => unit === to, "切换到 " + to);
+}
+export async function checkDepositMax(p) {
+  const token = await depositSample(p);
+  if (!isArbitrumUsdc(token) || normalizeDecimal(String(token.balance)) !== "5")
+    throw new SampleUnavailable("F08 需要当前 Arbitrum 原生 USDC 精确余额 5，不切换资产或账户");
+  assert.equal(token.decimals, 6);
+  assert.equal(token.symbol, "USDC");
+  const card = locator(dialogs(p).last(), "perps.funds.token_selector");
+  assert.match(await card.innerText(), /USDC\s*Arbitrum\s*5(?:\.0+)?\s*USDC/iu);
+  const manual = manualDepositAmount(token.price);
+  if (!(Number(manual) > 0 && Number(manual) < 5))
+    throw new SampleUnavailable("当前币价下手输 4.99 美元无法形成有效的低于最低额对照");
+  const max = locator(dialogs(p).last(), "perps.funds.token_max");
+  const verify = async (unit, expected) => {
+    const view = await readAmount(p, "deposit");
+    if (view.token?.price !== token.price || view.token?.balance !== token.balance)
+      throw new SampleUnavailable("价格或余额变化，无法在相同条件下对照最大和手输");
+    assert.deepEqual(view.token, token, "保持同一资产");
+    assert.equal(view.unit, unit);
+    assert.equal(view.convertedUnit, unit === "USD" ? "USDC" : "$");
+    if (unit === "USD") assert.match(view.amount, /^\d+(?:\.\d{1,2})?$/u, "美元输入使用两位以内小数");
+    const quantity = unit === "USD" ? view.converted : view.amount;
+    assert.equal(normalizeDecimal(quantity), expected, unit + " 模式实际可转 USDC 数量");
+    const below = expected !== "5";
+    await pollForm(async () => ({
+      minimum: (await dialogs(p).last().innerText()).match(/最低存款金额为[^\n]*/u)?.[0],
+      disabled: await submit(p).isDisabled(),
+      button: (await submit(p).innerText()).trim(),
+    }), (v) => v.disabled === below && v.button === "存款" &&
+      (below ? /^最低存款金额为\s*5(?:\.0+)?\s*USDC$/u.test(v.minimum) : !v.minimum),
+    unit + " " + expected + " USDC 的最低额提示及存款按钮");
+  };
+  await max.click();
+  await verify("USD", "5");
+  await switchAmount(p, "USDC");
+  await verify("USDC", "5");
+  await typeValid(p, "4.999999");
+  await verify("USDC", "4.999999");
+  await max.click();
+  await verify("USDC", "5");
+  await switchAmount(p, "USD");
+  // Clear first so filling the same rendered cents still dispatches a real edit.
+  await typeValid(p, "");
+  await typeValid(p, "4.99");
+  await verify("USD", manual);
+  await max.click();
+  await verify("USD", "5");
+  return "当前单价 " + token.price + "，两种单位最大均 5 USDC；手输 $4.99 得 " +
+    manual + " USDC，低于最低额禁用，再点最大恢复；未提交";
+}
+export async function checkWithdrawMax(p) {
+  const dialog = dialogs(p).last();
+  const max = locator(dialog, "perps.funds.withdraw_max");
+  const network = locator(dialog, "perps.funds.withdraw_network").filter({ hasText: /^至 /u });
+  const target = (await network.innerText()).trim();
+  if (!/^至 (?:Arbitrum|HyperEVM)$/iu.test(target))
+    throw new SampleUnavailable("F06 需要 HyperEVM 或 Arbitrum CCTP 通道，不切换当前配置");
+  const ready = await pollForm(async () => ({
+    ready: await max.count() === 1 && await max.isEnabled(),
+    retry: /重试|观察账户/u.test(await submit(p).innerText()),
+  }), (v) => v.ready || v.retry, "提现通道与预留费就绪");
+  if (ready.retry) throw new SampleUnavailable("当前提现通道待重试或账户不支持，不点击操作按钮");
+  const source = await readAmount(p, "withdraw");
+  assert.equal(source.unit, "USDC");
+  if (/Arbitrum/iu.test(target) && source.arbitrumRoute !== "cctp")
+    throw new SampleUnavailable("当前 Arbitrum 通道不具备已确认的 CCTP 路由");
+  if (!source.balance) throw new SampleUnavailable("当前无可提现余额样本");
+  assert.ok(source.reserve != null, "最大值可用时需有已匹配的预留费");
+  const amounts = withdrawBoundary(source.balance, source.reserve);
+  if (Number(amounts.max) < 2) throw new SampleUnavailable("可提上限不足 2 USDC");
+  for (const over of [false, true, false]) {
+    if (over) await typeValid(p, amounts.over);
+    else await max.click();
+    const view = await readAmount(p, "withdraw");
+    assert.equal((await network.innerText()).trim(), target);
+    assert.equal(view.unit, "USDC");
+    if (view.balance !== source.balance || view.reserve !== source.reserve ||
+        view.arbitrumRoute !== source.arbitrumRoute || !(await max.isEnabled()))
+      throw new SampleUnavailable("当前可提余额、通道就绪状态或预留已变化，不能作固定上限对照");
+    assert.equal(normalizeDecimal(view.amount), over ? amounts.over : amounts.max);
+    if (!over && /最低提现金额为/u.test(await dialog.innerText()))
+      throw new SampleUnavailable("当前上限小于含通道费用的最低提现额");
+    assert.equal((await submit(p).innerText()).trim(), over ? "余额不足" : "提现");
+    assert.equal(await submit(p).isDisabled(), over, "超额一步禁用，重选最大后恢复");
+  }
+  return target + "，最大值等于可提现余额扣预留后向下取六位；超额 0.000001 USDC 被拦截，重选最大恢复，未提交";
+}
+async function checkAccountHistory(p) {
+  await locator(p, "perps.account.history_tab").click();
+  await pollForm(() => currentInfoTab(p), (tab) => tab === "Account", "账户历史标签已激活");
+  const table = locator(p, "perps.position.table_body")
+    .or(locator(p, "perps.history.empty_state"));
+  const view = await waitForEvidence(
+    async () => {
+      const matching = (await projectReactAll(table, ledgerTableProjection)).filter(Boolean);
+      assert.ok(matching.length <= 1, "账户历史应只有一个可见表格");
+      return matching[0] ?? null;
+    },
+    (state) => state && (!state.loading || state.error || state.empty),
+    "账户历史 60 秒仍未结束加载或缺少有效表格",
+    { timeout: 60000, interval: 500 },
+  );
+  const result = assertLedgerView(view);
+  assert.equal(await currentInfoTab(p), "Account");
+  if (result === "error") return "加载结束，原页显示失败提示和重试入口，未点击";
+  return result === "empty"
+    ? "当前账户加载结束并显示空态，未观察到首次查询超时"
+    : `账户历史 ${view.count} 条，当前页 ${view.rendered} 条逐笔匹配，无重复哈希`;
+}
 export const fundsDefinitions = [
   {
     id: "PERPS-DESKTOP-FUNDS-001",
@@ -261,7 +413,7 @@ export const fundsDefinitions = [
     name: "Desktop 钱包存款 §2 金额输入边界",
     rows: [
       row(
-        "D20-37",
+        "D20-42",
         "默认美元两位精度、空零及非法值",
         (p) =>
           withFunds(p, "存款", async () => {
@@ -275,10 +427,24 @@ export const fundsDefinitions = [
         },
       ),
       row(
-        "D20-35",
-        "默认美元最低额4.99/5/5.01的提示与按钮",
+        "D20-39",
+        "OK-70482 F08 原生 USDC 余额恰好 5，双单位最大值、手输与恢复",
+        (p) => withFunds(p, "存款", () => checkDepositMax(p)),
+        {
+          complete: false,
+          missing: "仅当前价格、余额和提交前表单；未检查 ETH 手续费、固定三档价格、移动端 100% 和最终确认金额",
+        },
+      ),
+      row(
+        "D20-40",
+        "兑换入金美元最低额4.99/5/5.01的提示与按钮",
         (p) =>
           withFunds(p, "存款", async () => {
+            const token = await depositSample(p);
+            if (isArbitrumUsdc(token))
+              throw new SampleUnavailable("原生 USDC 直充按币数检查；美元最低额需要兑换入金资产");
+            if (!coversExchangeBoundary(token))
+              throw new SampleUnavailable("兑换入金资产余额不足 5.01 美元，余额不足与最低额提示会重叠");
             await typeValid(p, "4.99");
             await input(p).press("Tab");
             await assertDisabled(p);
@@ -290,13 +456,15 @@ export const fundsDefinitions = [
               await typeValid(p, amount);
               await input(p).press("Tab");
               assert.equal(await input(p).inputValue(), amount);
+              await pollForm(async () => /最低存款金额为/u.test(await dialogs(p).last().innerText()),
+                (below) => !below, "达到美元下限后最低额提示应清除");
             }
-            return "4.99显示最低额错误且禁用；5/5.01保留输入，账户余额/报价尚未满足可继续的完整条件";
+            return "4.99 显示最低额错误且禁用，5/5.01 保留输入并清除最低额提示，未验证报价放行";
           }),
         {
           complete: false,
           missing:
-            "当前资金余额/手续费/报价能否放行以及非稳定币兑换边界需额外样本；源码已对价格参数展开",
+            "当前手续费、报价放行及各兑换入金资产的完整对照需额外样本",
         },
       ),
     ],
@@ -306,7 +474,7 @@ export const fundsDefinitions = [
     name: "Desktop 提现 §4 网络及金额校验",
     rows: [
       row(
-        "D20-61",
+        "D20-66",
         "目标网络入口、实际开放选项与当前选中项",
         (p) =>
           withFunds(p, "提现", async () => {
@@ -342,7 +510,16 @@ export const fundsDefinitions = [
         },
       ),
       row(
-        "D20-65",
+        "D20-69",
+        "OK-70481 F06 提交前可提上限、超额一步及重选最大",
+        (p) => withFunds(p, "提现", () => checkWithdrawMax(p)),
+        {
+          complete: false,
+          missing: "只核对当前账户和通道的表单；D20-82/83 的提交后余额变化与待签请求由离线测试验证",
+        },
+      ),
+      row(
+        "D20-70",
         "空、零、负值、六位精度及超余额",
         (p) =>
           withFunds(p, "提现", async () => {
@@ -366,6 +543,21 @@ export const fundsDefinitions = [
           complete: false,
           missing:
             "需余额足够账户进一步确认修正为有效金额后错误解除及最终确认金额；没有点击提交",
+        },
+      ),
+    ],
+  },
+  {
+    id: "PERPS-DESKTOP-FUNDS-005",
+    name: "Desktop 账户历史 §5 加载结果与去重",
+    rows: [
+      row(
+        "D20-90,D20-91",
+        "OK-70488 账户历史持续加载、失败提示与空态互斥",
+        checkAccountHistory,
+        {
+          complete: false,
+          missing: "只读现有账户，未注入首次超时、空增量、原页重试或完整快照",
         },
       ),
     ],

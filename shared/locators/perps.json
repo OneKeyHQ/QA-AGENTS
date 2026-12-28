@@ -36,7 +36,8 @@
       "page": "perps",
       "platform": [
         "desktop",
-        "web"
+        "web",
+        "ext"
       ],
       "feature": [
         "perps"
@@ -50,7 +51,10 @@
       "platform": [
         "mobile",
         "android",
-        "ios"
+        "ios",
+        "web",
+        "ext",
+        "desktop"
       ],
       "feature": [
         "perps"
@@ -2107,10 +2111,70 @@
       ],
       "last_verified": "2026-10-27"
     },
+    "perps.chart.trade_settings": {
+      "primary": "[data-testid=\"perp-chart-trade-settings-trigger\"]",
+      "source_testid": "perp-chart-trade-settings-trigger",
+      "source": "app-monorepo",
+      "description": "桌面布局图表交易显示入口",
+      "page": "perps-chart",
+      "platform": [
+        "desktop",
+        "web",
+        "ext"
+      ],
+      "feature": [
+        "perps"
+      ]
+    },
+    "perps.chart.trade_marks": {
+      "primary": "[data-testid=\"perp-chart-trade-settings-showTradeMarks\"]",
+      "source_testid": "perp-chart-trade-settings-showTradeMarks",
+      "source": "app-monorepo",
+      "description": "桌面布局买卖点复选框外层",
+      "page": "perps-chart",
+      "platform": [
+        "desktop",
+        "web",
+        "ext"
+      ],
+      "feature": [
+        "perps"
+      ]
+    },
+    "perps.chart.chart_lines": {
+      "primary": "[data-testid=\"perp-chart-trade-settings-showChartLines\"]",
+      "source_testid": "perp-chart-trade-settings-showChartLines",
+      "source": "app-monorepo",
+      "description": "桌面布局仓位和订单复选框外层",
+      "page": "perps-chart",
+      "platform": [
+        "desktop",
+        "web",
+        "ext"
+      ],
+      "feature": [
+        "perps"
+      ]
+    },
+    "perps.chart.liquidation_line": {
+      "primary": "[data-testid=\"perp-chart-trade-settings-showLiquidationLine\"]",
+      "source_testid": "perp-chart-trade-settings-showLiquidationLine",
+      "source": "app-monorepo",
+      "description": "桌面布局强平线复选框外层",
+      "page": "perps-chart",
+      "platform": [
+        "desktop",
+        "web",
+        "ext"
+      ],
+      "feature": [
+        "perps"
+      ]
+    },
     "perps.chart.switches": {
       "primary": "[data-testid=\"perp-switch\"]",
       "source_testid": "perp-switch",
-      "description": "图表买卖点及持仓订单开关",
+      "description": "窄屏偏好设置内的买卖点、仓位和订单开关（依次）",
       "page": "perps-chart",
       "platform": [
         "desktop",
@@ -2681,10 +2745,12 @@
     "perps.layout.root": {
       "primary": "[data-testid=\"perp-desktop-split-root\"]",
       "source_testid": "perp-desktop-split-root",
-      "description": "Desktop可滚动分屏根",
+      "description": "桌面布局的可滚动分屏根",
       "page": "perps-desktop-layout",
       "platform": [
-        "desktop"
+        "desktop",
+        "web",
+        "ext"
       ],
       "feature": [
         "perps",
