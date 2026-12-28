@@ -24,6 +24,8 @@ Codex 加载 `.agents/skills/onekey-test-designer/SKILL.md` 或 `.agents/skills/
 
 **用例维护范围**。除非用户明确要求新增用例或扩大范围，修改和清理只针对当前仓库已有、且属于本次任务的手动用例。先从仓库确定用例清单，用户授权同步后，只更新清单中已核实对应关系的 Jira Test。不得因同一目录、相似标题或关键词命中而扩大范围。仅在 Jira 中存在的用例保持原样。
 
+更新既有 Jira Test 时按[合并旧版用例](docs/qa/rules/jira-test-sync-rules.md#合并旧版用例)整理正文，只保留一份现行用例。
+
 用例中主动加粗的关键内容，在 Jira 正文及明确要求的本地可复制版中统一使用草绿色 `#36B37E` 并保留加粗。源 Markdown 仍用 `**文本**`；生成、Review 与回读按 `docs/qa/qa-rules.md` §7.3 和 Jira 同步规则核验该样式。
 
 新建、补充、修改手动用例时，先读 `docs/qa/qa-rules.md` §7.3 和 `docs/qa/rules/jira-test-sync-rules.md`。默认只交付 Markdown 源文件，不生成或维护可复制 HTML；仅用户明确要求时才生成本地可复制版。Jira 同步直接从 Markdown 构造富文本，保留表格与真实换行，不生成独立复制页面。Markdown 源文件、规则和 Jira 映射提交仓库；可复制 HTML 仅保存在本地 `docs/qa/testcases/copyable/`，不提交 Git 或 PR，也不使用强制添加绕过忽略。已经跟踪的可复制版应取消 Git 跟踪并保留本地文件。完成本地验证后，主动询问是否同步 Jira；用户同意本批同步后，按 `docs/qa/jira-test-mapping.json` 已核实的 Test 编号直接更新。无映射时询问用户提供已有 Test 编号或确认创建，用户拒绝则不写 Jira。此询问是交付流程的一部分，不受下文「不要再问」影响；当前会话已明确授权同一批目标时不重复询问。完整步骤、字段范围、回读验证与映射维护以同步规则为准。
