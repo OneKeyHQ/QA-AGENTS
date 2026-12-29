@@ -21,7 +21,7 @@ OneKey 钱包的 QA 工程仓库，包含两大核心能力：
 
 ### 环境要求
 
-- Node.js 20+
+- Node.js 22.12.0 及以上。使用 Node.js 20.x 时至少需要 20.19.0，以便 jsdom 通过 `require()` 加载 parse5 8。
 - OneKey Desktop App 已安装（或浏览器插件 / Web 端 / Android 设备视测试平台而定）
 - macOS（其他平台需调整 CDP 启动方式）
 
