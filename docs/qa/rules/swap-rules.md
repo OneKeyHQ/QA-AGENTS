@@ -322,28 +322,39 @@
 
 #### 3.5 Swap 申请 Gas Account 补贴（客户端申请门禁）
 
-此前中心化渠道兑换可申请 Gas 补贴。本次起是否向估价接口申请补贴，不再仅按渠道类型（CEX / DEX）判断，而是由 **Swap 后台渠道配置** 与 **本次是否需要授权**、**是否启用自定义 RPC** 共同决定。
+是否向估价接口申请补贴，由 **Swap 后台渠道配置**、**授权笔数**、**是否启用自定义 RPC**、**Gas Account 开关与资格**、**请求版本** 共同决定。OK-68612 起，恰好一笔 Approve + 一笔 Swap 可走批量补贴；需要 Reset 的三笔仍自付。
 
-**客户端申请条件（须同时满足）**：
+**单笔兑换申请条件（须同时满足）**：
 
 1. **后台允许该渠道补贴**：构建交易结果标记该渠道可申请补贴。
-2. **本次兑换无需授权**：没有 Approve 交易。
+2. **本次兑换无需授权**：源代币额度已足够，没有 Approve 交易。
 3. **未启用自定义 RPC**：自定义 RPC 不走 OneKey 服务端 RPC，无法补贴。
+4. **用户已开启 Gas Account**，已登录且具备资格。
 
-三项同时满足时，确认交易估价请求中 **补贴申请开关为开**；任一不满足则为关。
+**批量兑换申请条件（须同时满足）**：
 
-**申请 ≠ 获批**：最终是否补贴以估价接口返回的资格和报价为准。获批则确认页展示「Gas 赞助」并使用赞助；未获批则不展示、用户自付 Gas。后台当前通过渠道开关禁止 **OKX**、**HiFi Swap** 补贴，可用于验证「后台不允许」分支。未获批时可记录该次请求 `requestId`，联系 yuhao 排查限制原因。
+1. 后台允许该渠道补贴，用户已开启 Gas Account，未启用自定义 RPC。
+2. 本次正好是 **一笔 Approve + 一笔 Swap**，同一发送地址，nonce 连续。
+3. 请求版本高于 **6.6.1**；若等于 6.6.1，jsbundle ≥ **24644828**。工单修复版本为 App-6.9.0。
+4. 按本次金额授权或无限额授权都可能获批，仍须通过路由和参数校验。
+
+满足对应条件时，确认交易估价请求中 **补贴申请开关为开**。批量获批看首笔：两步都展示「Gas 赞助」，不提示兑换需另付 Gas；先提交授权，授权明确完成后再提交兑换。报价默认 120 秒；重建、nonce / 费率变化或过期须整组重估。未执行报价不扣免费赞助次数。
+
+**不申请或退回自付**：后台禁止渠道、自定义 RPC、未登录或无资格、Reset + Approve + Swap 三笔、该链未开批量赞助、批量模拟失败、参数校验失败。正例先以 Arbitrum 为准，前端不维护链名单。
+
+**申请 ≠ 获批**：最终是否补贴以估价返回为准。获批则确认页展示「Gas 赞助」并使用赞助；未获批则不展示、用户自付 Gas。允许 / 禁止渠道以测试当时后台为准，历史禁止样本为 **OKX**、**HiFi Swap**。TEST 改渠道停用开关后约等 3 分钟再询价构建，测完恢复。未获批时可记录该次请求 `requestId`，联系 yuhao 排查限制原因。
 
 **测试矩阵**：
 
 | 场景 | 估价请求补贴申请 | 页面与发送 |
 |------|------------------|------------|
-| 该渠道后台允许赞助，且交易无需授权（默认 RPC） | 开 | 按接口返回决定；获批展示并使用「Gas 赞助」，否则自付 Gas |
-| 该渠道后台禁止赞助，且交易无需授权（如 OKX / HiFi） | 关 | 不展示「Gas 赞助」，自付 Gas 完成兑换 |
-| 交易需要授权 | 关 | 不展示「Gas 赞助」，自付 Gas 完成兑换 |
+| 该渠道后台允许赞助，额度已足够（默认 RPC） | 开 | 单笔估价；获批展示并使用「Gas 赞助」，否则自付 Gas |
+| 该渠道后台允许赞助，恰好一笔授权 + 一笔兑换（默认 RPC，版本门禁通过） | 开 | 批量估费；首笔获批则两步都展示「Gas 赞助」，先授权后兑换 |
+| 该渠道后台禁止赞助（如 OKX / HiFi） | 关 | 不展示「Gas 赞助」，自付 Gas 完成兑换 |
+| 需要 Reset + Approve + Swap 三笔 | 关 | 不展示「Gas 赞助」，自付 Gas 完成兑换 |
 | 启用自定义 RPC | 关 | 不展示「Gas 赞助」，自付 Gas 完成兑换 |
 
-**源码实现参考**（`packages/kit` `SignatureConfirm/hooks/useTxFeeInfo.ts`，`x` 分支）：`build-tx` 结果字段 `gasAccountEnabled`；确认估价 `estimateFee` / `estimate-fee` 入参 `gasAccountEnabled`；发送 `send-transaction`。测试用例正文不写接口路径与字段名。
+**源码实现参考**（`packages/kit` `SignatureConfirm/hooks/useTxFeeInfo.ts`，`x` 分支）：`build-tx` 结果字段 `gasAccountEnabled`；确认估价 `estimateFee` / `estimate-fee` 入参 `gasAccountEnabled`；批量估费 `estimate-fee-batch`；发送 `send-transaction`。测试用例正文不写接口路径与字段名。详见 `docs/qa/requirements/Swap-GasAccount补贴.md`。
 
 #### 3.6 Dust Sweep（小额代币批量兑换）
 
@@ -1415,6 +1426,9 @@ Swap 支持将兑换后的代币发送到**自定义接收地址**（而非当�
 ---
 
 ## 📅 变更记录
+
+### 2026-12-21
+- 更新 §3.5：OK-68612 起恰好一笔 Approve + 一笔 Swap 可申请批量补贴；Reset 三笔、自定义 RPC、禁止渠道仍自付。配套需求 `docs/qa/requirements/Swap-GasAccount补贴.md`、用例 `docs/qa/testcases/cases/swap/2026-10-12_Swap-GasAccount补贴申请.md`、`docs/qa/testcases/cases/wallet/2026-03-31_Wallet-GasAccount功能测试.md`。
 
 ### 2026-12-16
 - 区分执行面板和 Apifox 成功集，按既有统一询价判定清理旧断言说明，合并重复渠道与 Private Send 章节。

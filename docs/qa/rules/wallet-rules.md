@@ -222,17 +222,15 @@ Wallet 模块包含以下核心功能：
 
 ### 4.4 xStocks Multiplier 规则（原 §11.8）
 
-适用于 Solana、TON、EVM 上由 Backed 发行的 [xStocks](../requirements/Wallet-xStocksMultiplier.md)。分红、拆股与反向拆分通过 multiplier 改变用户可见权益数量。
+适用于当前已接入的 Solana [xStocks](../requirements/Wallet-xStocksMultiplier.md)。分红、拆股与反向拆分通过 multiplier 改变用户可见权益数量。TON、EVM 未接入，不按发行方协议扩展现行用例。
 
 | 链 | 余额显示 | 交易金额 |
 | --- | --- | --- |
-| Solana（Token-2022 Scaled UI Amount） | `raw × multiplier` | 用户输入显示量，构建时换算为 raw 最小单位 |
-| TON（TEP-0526） | `muldivr(raw, numerator, denominator)` | 用户输入显示量，按 `muldivr(display, denominator, numerator)` 换算后上链 |
-| EVM | 直接采用 `balanceOf()` | 直接采用标准 ERC-20 可见余额；禁止再次应用 multiplier |
+| Solana（Token-2022 Scaled UI Amount） | `raw × multiplier` | 用户输入显示量，构建时按精度向下截断为 raw 最小单位；MAX 直接使用全部 raw |
 
-- multiplier API 的 pending 值与 activation timestamp 必须缓存；到点后刷新资产缓存与所有余额入口。API 异常时保留上次有效值，不得归零或采用非法乘数。
-- Solana / TON 的 xStocks 在 activation 前后各 15 分钟暂停转账、MAX 与 Swap 构建/提交；非 xStocks 与 EVM xStocks 不受影响。
-- 新增或修改 xStocks 测试时，必须使用可控 multiplier 覆盖 dividend、split、reverse split；不能只使用 multiplier=1.0 的线上数据。
+- pending 值与 activation timestamp 必须缓存；到点后刷新资产缓存与所有余额入口。读取失败时保留上次有效值，不得归零或采用非法乘数。
+- Solana xStocks 在 activation 前后各 15 分钟暂停转账、MAX 与 Swap 构建/提交。普通 SPL 不受影响。T−900 秒与 T+900 秒两个端点待确认，不判通过或失败。
+- 现行手动用例核验已拆股、且当前乘数不为 1 的 Solana xStocks。钱包首页与详情显示数量等于链上 raw × 当前乘数。不能只使用 multiplier=1.0 的标的。
 
 ---
 
@@ -531,7 +529,7 @@ Gas Account 是 OneKey 钱包内的"代付 Gas 账户"，用户充值 USDT 等�
 | 成功 Toast | Gas-sponsored 提交成功：文案 `Gas-sponsored transaction submitted`，图标 GiftSolid；用户自付沿用原默认完成提示 |
 | 每日限额 | 用尽后 `payer=user` / `gasAccountEligible=false`，确认页显示常规 Network Fee，不包含 quote 字段 |
 
-**Swap 客户端申请门禁（2026-10-12）**：兑换场景在调用估价前，还须同时满足后台允许该渠道补贴、本次无 Approve、未启用自定义 RPC，才会把估价请求中的补贴申请开关打开。申请后是否获批仍以估价返回为准；获批时 Swap 确认页展示「Gas 赞助」。详见 `docs/qa/rules/swap-rules.md` §3.5、`docs/qa/requirements/Swap-GasAccount补贴.md`。与本表「自定义 RPC 时禁用」一致。
+**Swap 客户端申请门禁（2026-12-21）**：兑换场景在调用估价前，须后台允许该渠道补贴、用户已开启 Gas Account、未启用自定义 RPC。额度已足够时走单笔估价；恰好一笔 Approve + 一笔 Swap 且版本门禁通过时走批量估费。Reset + Approve + Swap 三笔不申请。申请后是否获批仍以估价返回为准；批量获批看首笔，两步都展示「Gas 赞助」，先授权后兑换。详见 `docs/qa/rules/swap-rules.md` §3.5、`docs/qa/requirements/Swap-GasAccount补贴.md`。与本表「自定义 RPC 时禁用」一致。
 
 ---
 
@@ -701,8 +699,11 @@ Gas Account 是 OneKey 钱包内的"代付 Gas 账户"，用户充值 USDT 等�
 | 日期 | 变更内容 |
 |------|---------|
 | 2026-12-25 | §5.0 按用户确认更新 EVM 最近转账的来源链判定。 |
+| 2026-12-25 | §4.4 现行手动用例收窄为核验已拆股 Solana xStocks 的钱包乘数展示。 |
+| 2026-12-25 | §4.4 按用户确认收窄为当前只接入 Solana xStocks。TON、EVM 移出现行规则。 |
 | 2026-12-23 | §7.2、§7.7 区分 Binance 平台与聚合选链分支，明确只读范围和外跳、到账证据。 |
-| 2026-12-17 | §3.2.1、§5.0 和 §5.05 按 [#15233](https://github.com/OneKeyHQ/app-monorepo/pull/15233) 更新托管闪电网络的签名范围和收款人快捷列表例外。 |
+| 2026-12-21 | §8.9 更新 Swap 申请门禁：额度足够走单笔；恰好一笔授权 + 兑换走批量补贴；Reset 三笔不申请。详见 swap-rules §3.5 |
+| 2026-12-17 | §3.2.1、§5.0 和 §5.05 按 [#15233](https://github.com/OneKeyHQ/app-monorepo/pull/15233) 更新托管闪电网络的签名范围和收款人快捷列表例外。
 | 2026-12-16 | 合并网络范围、例外断言和异常处理，明确已下线网络优先排除，按有效生产目录逐轮过滤、恢复及整链跳过。xStocks 转入 §4.4，保留 BTC §11。§3.2.1 区分闪电连接授权与 LNURL-auth 登录，保留硬件不支持操作的专项拦截验证。 |
 | 2026-12-15 | 补充多网络账户、资产和历史的只读接口测试范围。以生产目录维护基准，明确各环境的可查范围、单链超时后的健康检查和下架判据。 |
 | 2026-12-14 | 对齐转账模板的金额与费用口径、设备适用范围和独立分支断言，更新参考用例路径。 |
