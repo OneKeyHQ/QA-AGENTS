@@ -171,7 +171,7 @@ export function createMarketHomeTests({
       const text = (document.body?.textContent || '').replace(/\s+/g, ' ');
       return { text };
     });
-    const expected = ['名称', '价格', '涨跌', '交易额', '合约持仓量', '资金费率'];
+    const expected = ['名称', '价格', '涨跌', '成交额', '合约持仓量', '资金费率'];
     const hit = expected.filter((k) => marketTextIncludesLabel(info.text, k));
     if (hit.length < 5) {
       throw new Error(`Perp header incomplete: ${hit.join(', ')}`);
@@ -434,7 +434,7 @@ export function createMarketHomeTests({
 
     await assertAndTrack(page, t, '合约二级筛选项完整', async () => {
       const labels = await getFilterLabels(page);
-      const required = ['加密货币', '股票', '贵金属', '指数', '大宗商品', '外汇', '预上市'];
+      const required = ['热门', '新上架', '加密货币', '股票', '贵金属', '指数', '大宗商品', '外汇', 'Pre-IPO', '预上线', 'ETFs'];
       const hit = required.filter((v) => labels.some(label => marketTextIncludesLabel(label, v)));
       if (hit.length < 5) throw new Error(`Missing filters: ${required.filter((x) => !hit.includes(x)).join(', ')}`);
       return `filters=${hit.join('|')}`;
@@ -445,7 +445,7 @@ export function createMarketHomeTests({
     });
 
     await assertAndTrack(page, t, '合约分类切换覆盖', async () => {
-      const seq = ['股票', '贵金属', '指数', '大宗商品', '外汇', '预上市', '加密货币'];
+      const seq = ['股票', '贵金属', '指数', '大宗商品', '外汇', 'Pre-IPO', '预上线', '加密货币'];
       for (const chip of seq) {
         try {
           await clickFilterChip(page, chip);
@@ -471,7 +471,7 @@ export function createMarketHomeTests({
 
     await assertAndTrack(page, t, '热门代币表头字段校验', async () => {
       const text = await page.evaluate(() => (document.body?.textContent || '').replace(/\s+/g, ' '));
-      const required = ['名称', '价格', '涨跌', '市值', '流动性', '交易额', '创建时间'];
+      const required = ['名称', '价格', '涨跌', '市值', '流动性', '成交额', '创建时长'];
       const hit = required.filter((k) => marketTextIncludesLabel(text, k));
       if (hit.length < 6) throw new Error(`Trending token headers insufficient: ${hit.join(', ')}`);
       return `headers=${hit.join('|')}`;

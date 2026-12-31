@@ -11,7 +11,7 @@
 
 Market 首页包含两类入口：
 
-- **独立 Market 首页**：通过主导航进入，提供自选、热门、股票、合约等完整行情能力。
+- **独立 Market 首页**：通过主导航进入，提供自选、热门、股票、主流币、合约等完整行情能力。各列表的筛选、表头与排序见 [Market 规则 §2.2](../rules/market-rules.md#22-列表功能)，市场热点与板块列表见 [§2.5](../rules/market-rules.md#25-市场热点与板块列表)，收藏与自选管理见 [§4](../rules/market-rules.md#4-收藏功能规则)。
 - **钱包首页 Market 区块**：在 Wallet Home 内展示精简行情分类与代币列表，并可进入 Market 详情页。
 
 两类入口复用 Market 数据与详情能力，但页面布局、分类数量和加载方式不同。测试时必须区分入口，不能用独立 Market 首页的标签结构替代钱包首页 Market 区块的验证。
@@ -19,6 +19,8 @@ Market 首页包含两类入口：
 ---
 
 ## 2. 钱包首页 Market 区块
+
+App 6.9.0 起各端钱包首页不再展示 Market 区块，收藏统一在 Market 内管理。本节涉及该区块的内容仅适用于仍保留它的旧版本。
 
 ### 2.1 分类与数据
 
@@ -111,6 +113,8 @@ Market 首页包含两类入口：
 - 空自选 Add Tokens 按钮间距：https://github.com/OneKeyHQ/app-monorepo/pull/14403
 - 移动端详情先打开、元数据原位加载：https://github.com/OneKeyHQ/app-monorepo/pull/14437
 - 钱包原生资产 Market 价格固定 USD：https://github.com/OneKeyHQ/app-monorepo/pull/14453
+- 市场热点资讯条与弹窗：https://github.com/OneKeyHQ/app-monorepo/tree/1668888f50534ef9484fc0ab7d65d19c7e2a28c5/packages/kit/src/views/Market/MarketHighlights
+- 板块卡片与板块列表：https://github.com/OneKeyHQ/app-monorepo/tree/1668888f50534ef9484fc0ab7d65d19c7e2a28c5/packages/kit/src/views/Market/MarketHomeV2/components/MarketBanner 、https://github.com/OneKeyHQ/app-monorepo/tree/1668888f50534ef9484fc0ab7d65d19c7e2a28c5/packages/kit/src/views/Market/MarketBannerDetail
 
 ---
 
@@ -119,7 +123,8 @@ Market 首页包含两类入口：
 - `docs/qa/requirements/Market-法币切换.md`
 - `docs/qa/rules/market-rules.md`
 - `docs/qa/testcases/cases/market/2026-01-21_Market-首页测试.md`
-- Jira：OK-23910（Market - 首页测试）
+- `docs/qa/testcases/cases/market/2026-01-21_Market-Token收藏取消收藏.md`
+- Jira：OK-23910（Market - 首页测试）、OK-23824（Market - Token 收藏/取消收藏）
 
 ---
 
@@ -127,4 +132,7 @@ Market 首页包含两类入口：
 
 | 日期 | 变更内容 |
 |------|---------|
+| 2026-12-31 | 收藏与自选管理引用规则 §4，标注钱包首页 Market 区块已移除 |
+| 2026-12-31 | 补充市场热点弹窗与板块列表页，引用规则 §2.5 |
+| 2026-12-30 | 用户确认独立 Market 首页列表按 App 6.9.0 当前实现对齐，补充主流币主标签并引用规则 §2.2 |
 | 2026-11-11 | 新增钱包首页 Market 分类、布局、导航、移动端详情加载、资产标识与 USD 计价需求 |

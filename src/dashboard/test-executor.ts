@@ -800,12 +800,14 @@ function isApiFile(filePath: string): boolean {
   return /(^|[\\/])api[\\/]/.test(filePath);
 }
 
-function requiresStrictSearchTarget(filePath: string): boolean {
-  return /^(desktop|web|extension)\/utility\/universal-search\.test\.mjs$/.test(filePath.replaceAll('\\', '/'));
+function requiresStrictTarget(filePath: string): boolean {
+  const file = filePath.replaceAll('\\', '/');
+  return /^desktop\/market\/(home|search|favorite|chart|detail)\.test\.mjs$/.test(file) ||
+    /^(desktop|web|extension)\/utility\/universal-search\.test\.mjs$/.test(file);
 }
 
 function browserSessionKey(platform: string, filePath: string): string {
-  return requiresStrictSearchTarget(filePath) ? `${platform}/strict-search` : platform;
+  return requiresStrictTarget(filePath) ? `${platform}/strict-search` : platform;
 }
 
 let noEvalModulePromise: Promise<any> | null = null;
@@ -864,7 +866,7 @@ async function executeQueue() {
     const sessions = new Map<string, { platform: string; strictTarget: boolean }>();
     for (const item of queue.filter(q => !isMobileFile(q.file) && !isApiFile(q.file))) {
       const platform = platformSessions.platformFromFile(item.file);
-      sessions.set(browserSessionKey(platform, item.file), { platform, strictTarget: requiresStrictSearchTarget(item.file) });
+      sessions.set(browserSessionKey(platform, item.file), { platform, strictTarget: requiresStrictTarget(item.file) });
     }
     for (const [key, { platform, strictTarget }] of sessions) {
       try {
@@ -1007,7 +1009,7 @@ async function executeQueue() {
       if (tc?.fn) {
         if (preview) {
           await platformSessions.assertStrictTargetPage(sessionHandle, platform);
-        } else if (requiresStrictSearchTarget(item.file)) {
+        } else if (requiresStrictTarget(item.file)) {
           await platformSessions.assertStrictTargetPage(sessionHandle, platform);
           await strictSearchPlatform.assertNoSearchApproval(sessionHandle);
         } else if (!apiCase && !isMobileFile(item.file)) {
