@@ -862,14 +862,14 @@ export function createMarketFavoriteTests({
 
     try {
       await clickSubTab(page, MARKET_SPOT_WATCHLIST_SUBTAB);
-      t.add('切到自选-现货', 'passed');
+      t.add('切到自选-加密货币', 'passed');
     } catch (e) {
-      t.add('切到自选-现货', 'skipped', e.message);
+      t.add('切到自选-加密货币', 'skipped', e.message);
     }
 
     const expectedToken = targetStar.replace('market-token-star-', '');
     const hasToken = await isTokenInList(page, expectedToken);
-    t.add(`验证 ${expectedToken} 出现在自选-现货`, hasToken ? 'passed' : 'failed');
+    t.add(`验证 ${expectedToken} 出现在自选-加密货币`, hasToken ? 'passed' : 'failed');
 
     return t.result();
   }
@@ -898,9 +898,9 @@ export function createMarketFavoriteTests({
 
     try {
       await clickSubTab(page, MARKET_SPOT_WATCHLIST_SUBTAB);
-      t.add('切到自选-现货', 'passed');
+      t.add('切到自选-加密货币', 'passed');
     } catch (e) {
-      t.add('切到自选-现货', 'skipped', e.message);
+      t.add('切到自选-加密货币', 'skipped', e.message);
     }
 
     try {
@@ -913,7 +913,7 @@ export function createMarketFavoriteTests({
       await clickBack(page);
       t.add('返回列表', 'passed');
     } catch (e) {
-      t.add('详情页取消收藏流程', 'skipped', `当前自选-现货未找到可回点条目：${e.message}`);
+      t.add('详情页取消收藏流程', 'skipped', `当前自选-加密货币未找到可回点条目：${e.message}`);
     }
 
     return t.result();

@@ -34,6 +34,7 @@ import {
  * @param {object} opts
  * @param {string} opts.prefix - Test ID prefix, e.g. 'MARKET-HOME' | 'WEB-MARKET-HOME' | 'EXT-MARKET-HOME'
  * @param {string} [opts.namePrefix] - Display name prefix, e.g. '' | 'Web-' | 'Ext-'
+ * @param {Record<string, Function>} [opts.homeSmoke] - Desktop wide layout only
  * @param {(page) => Promise<void>} opts.goToMarket - Navigate to Market home
  * @param {(page) => Promise<void>} opts.triggerSearch - Click the element that opens the search modal
  * @param {(page, tab: string) => Promise<void>} opts.clickMainTab - Click a main tab (自选/热门/股票/合约)
@@ -44,6 +45,7 @@ import {
 export function createMarketHomeTests({
   prefix,
   namePrefix = '',
+  homeSmoke,
   goToMarket,
   triggerSearch,
   clickMainTab,
@@ -171,7 +173,7 @@ export function createMarketHomeTests({
       const text = (document.body?.textContent || '').replace(/\s+/g, ' ');
       return { text };
     });
-    const expected = ['名称', '价格', '涨跌', '交易额', '合约持仓量', '资金费率'];
+    const expected = ['名称', '价格', '涨跌', '成交额', '合约持仓量', '资金费率'];
     const hit = expected.filter((k) => marketTextIncludesLabel(info.text, k));
     if (hit.length < 5) {
       throw new Error(`Perp header incomplete: ${hit.join(', ')}`);
@@ -434,7 +436,7 @@ export function createMarketHomeTests({
 
     await assertAndTrack(page, t, '合约二级筛选项完整', async () => {
       const labels = await getFilterLabels(page);
-      const required = ['加密货币', '股票', '贵金属', '指数', '大宗商品', '外汇', '预上市'];
+      const required = ['热门', '新上架', '加密货币', '股票', '贵金属', '指数', '大宗商品', '外汇', 'Pre-IPO', '预上线', 'ETFs'];
       const hit = required.filter((v) => labels.some(label => marketTextIncludesLabel(label, v)));
       if (hit.length < 5) throw new Error(`Missing filters: ${required.filter((x) => !hit.includes(x)).join(', ')}`);
       return `filters=${hit.join('|')}`;
@@ -445,7 +447,7 @@ export function createMarketHomeTests({
     });
 
     await assertAndTrack(page, t, '合约分类切换覆盖', async () => {
-      const seq = ['股票', '贵金属', '指数', '大宗商品', '外汇', '预上市', '加密货币'];
+      const seq = ['股票', '贵金属', '指数', '大宗商品', '外汇', 'Pre-IPO', '预上线', '加密货币'];
       for (const chip of seq) {
         try {
           await clickFilterChip(page, chip);
@@ -471,7 +473,7 @@ export function createMarketHomeTests({
 
     await assertAndTrack(page, t, '热门代币表头字段校验', async () => {
       const text = await page.evaluate(() => (document.body?.textContent || '').replace(/\s+/g, ' '));
-      const required = ['名称', '价格', '涨跌', '市值', '流动性', '交易额', '创建时间'];
+      const required = ['名称', '价格', '涨跌', '市值', '流动性', '成交额', '创建时长'];
       const hit = required.filter((k) => marketTextIncludesLabel(text, k));
       if (hit.length < 6) throw new Error(`Trending token headers insufficient: ${hit.join(', ')}`);
       return `headers=${hit.join('|')}`;
@@ -541,12 +543,22 @@ export function createMarketHomeTests({
   // ── Registry ──────────────────────────────────────────────
 
   const testCases = [
-    { id: `${prefix}-001`, name: `${namePrefix}Market-首页-入口与布局`, fn: test001 },
-    { id: `${prefix}-002`, name: `${namePrefix}Market-首页-主标签切换`, fn: test002 },
-    { id: `${prefix}-003`, name: `${namePrefix}Market-首页-热门榜单筛选`, fn: test003 },
-    { id: `${prefix}-004`, name: `${namePrefix}Market-首页-合约二级筛选与列表字段`, fn: test004 },
-    { id: `${prefix}-005`, name: `${namePrefix}Market-首页-热门列表数据与滚动分页`, fn: test005 },
-    { id: `${prefix}-006`, name: `${namePrefix}Market-首页-详情返回状态保持与实时更新`, fn: test006 },
+    { id: `${prefix}-001`, name: `${namePrefix}Market-首页-入口与布局${homeSmoke ? '冒烟' : ''}`, fn: homeSmoke?.layout ?? test001 },
+    { id: `${prefix}-002`, name: `${namePrefix}Market-首页-主标签切换${homeSmoke ? '冒烟' : ''}`, fn: homeSmoke?.tabs ?? test002 },
+    ...(homeSmoke ? [
+      ['003', '热门时间与网络筛选', homeSmoke.trending],
+      ['004', '二级筛选切换', homeSmoke.filters],
+      ['005', '列表排序与滚动分页', homeSmoke.sorting],
+      ['006', '详情跳转与返回', homeSmoke.details],
+      ['007', '收藏与取消收藏同步', homeSmoke.favorite],
+      ['008', '市场热点', homeSmoke.highlights],
+      ['009', '板块列表', homeSmoke.banners],
+    ].map(([n, name, fn]) => ({ id: `${prefix}-${n}`, name: `${namePrefix}Market-首页-${name}冒烟`, fn })) : [
+      { id: `${prefix}-003`, name: `${namePrefix}Market-首页-热门榜单筛选`, fn: test003 },
+      { id: `${prefix}-004`, name: `${namePrefix}Market-首页-合约二级筛选与列表字段`, fn: test004 },
+      { id: `${prefix}-005`, name: `${namePrefix}Market-首页-热门列表数据与滚动分页`, fn: test005 },
+      { id: `${prefix}-006`, name: `${namePrefix}Market-首页-详情返回状态保持与实时更新`, fn: test006 },
+    ]),
   ];
 
   async function setup(page) {

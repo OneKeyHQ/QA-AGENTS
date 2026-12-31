@@ -27,8 +27,15 @@ async function fixture(t, { mobileUnavailable = false } = {}) {
   write('dashboard/test-registry.js', 'export const groups = []; export const getTestRegistry = () => groups;');
   write('tests/helpers/platform-session.mjs', `
     export const platformFromFile = file => file.split('/')[0];
-    export const connectPlatform = async platform => ({ page: { platform } });
+    export const connectPlatform = async (platform, options) => ({ page: { platform, strict: options?.strictTarget } });
     export const assertTargetPage = () => {};
+    export function assertStrictTargetPage(page) {
+      if (!page.strict) throw Error('Not a strict session');
+    }
+  `);
+  write('tests/shared/utility/universal-search-platform.mjs', `
+    export const unlockSearchWalletIfNeeded = async () => {};
+    export const assertNoSearchApproval = async () => {};
   `);
   write('tests/mobile/_appium.mjs', `
     export const connectDriver = async () => {
@@ -91,6 +98,76 @@ test('explicit ID lists reject unknown and duplicate entries before any case run
   const ids = await f.resolveIds('A-002, A-001');
   assert.equal((await f.run(...ids)).ok, true);
   assert.deepEqual(f.calls, ['A-002', 'A-001']);
+});
+
+test('Desktop Market home requires an existing verified session on the CLI → Dashboard path', async t => {
+  const f = await fixture(t);
+  f.register('desktop/market/home.test.mjs', ['MARKET-HOME-002'], `
+    import { calls } from '../../state.mjs';
+    export const testCases = [{ id: 'MARKET-HOME-002', fn(page) {
+      calls.push(page.strict);
+      return { status: 'passed', steps: [{ name: '首页', status: 'passed' }] };
+    } }];
+  `);
+  const output = await f.run('MARKET-HOME-002');
+  assert.equal(output.ok, true);
+  assert.deepEqual(f.calls, [true]);
+});
+
+test('Desktop Market search requires an existing verified session on the CLI → Dashboard path', async t => {
+  const f = await fixture(t);
+  f.register('desktop/market/search.test.mjs', ['MARKET-SEARCH-002'], `
+    import { calls } from '../../state.mjs';
+    export const testCases = [{ id: 'MARKET-SEARCH-002', fn(page) {
+      calls.push(page.strict);
+      return { status: 'passed', steps: [{ name: '首页', status: 'passed' }] };
+    } }];
+  `);
+  const output = await f.run('MARKET-SEARCH-002');
+  assert.equal(output.ok, true);
+  assert.deepEqual(f.calls, [true]);
+});
+
+test('Desktop Market chart requires an existing verified session on the CLI → Dashboard path', async t => {
+  const f = await fixture(t);
+  f.register('desktop/market/chart.test.mjs', ['MARKET-CHART-002'], `
+    import { calls } from '../../state.mjs';
+    export const testCases = [{ id: 'MARKET-CHART-002', fn(page) {
+      calls.push(page.strict);
+      return { status: 'passed', steps: [{ name: '首页', status: 'passed' }] };
+    } }];
+  `);
+  const output = await f.run('MARKET-CHART-002');
+  assert.equal(output.ok, true);
+  assert.deepEqual(f.calls, [true]);
+});
+
+test('Desktop Market favorite requires an existing verified session on the CLI → Dashboard path', async t => {
+  const f = await fixture(t);
+  f.register('desktop/market/favorite.test.mjs', ['MARKET-FAV-002'], `
+    import { calls } from '../../state.mjs';
+    export const testCases = [{ id: 'MARKET-FAV-002', fn(page) {
+      calls.push(page.strict);
+      return { status: 'passed', steps: [{ name: '首页', status: 'passed' }] };
+    } }];
+  `);
+  const output = await f.run('MARKET-FAV-002');
+  assert.equal(output.ok, true);
+  assert.deepEqual(f.calls, [true]);
+});
+
+test('Desktop Market detail requires an existing verified session on the CLI → Dashboard path', async t => {
+  const f = await fixture(t);
+  f.register('desktop/market/detail.test.mjs', ['MARKET-DETAIL-002'], `
+    import { calls } from '../../state.mjs';
+    export const testCases = [{ id: 'MARKET-DETAIL-002', fn(page) {
+      calls.push(page.strict);
+      return { status: 'passed', steps: [{ name: '详情页', status: 'passed' }] };
+    } }];
+  `);
+  const output = await f.run('MARKET-DETAIL-002');
+  assert.equal(output.ok, true);
+  assert.deepEqual(f.calls, [true]);
 });
 
 test('returned steps cannot erase tracker failures, skips or a failed restoration', async t => {

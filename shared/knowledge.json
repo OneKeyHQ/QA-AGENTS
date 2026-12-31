@@ -1,10 +1,10 @@
 {
-  "version": "2.5.29",
-  "lastUpdated": "2026-12-25",
+  "version": "2.5.39",
+  "lastUpdated": "2026-12-31",
   "categoryIndex": {
     "_description": "按类别索引，AI 先看这里快速定位相关条目，不用扫全文",
-    "locator": "K-001,K-017,K-047,K-048,K-050,K-051,K-059,K-072,K-074,K-101,K-106,K-111,K-113,K-115,K-130,K-134,K-141,K-142,K-146,K-164,K-170,K-183,K-186,K-190,K-191,K-194,K-213,K-217,K-223,K-233,K-235,K-244,K-245,K-258,K-262,K-272,K-276,K-281,K-282,K-285,K-286,K-292,K-293,K-297,K-300,K-306,K-314,K-322,K-328,K-361,K-414,K-554,K-557,K-560,K-576,K-595,K-598,K-600,K-601,K-603,K-604,K-610,K-611,K-613,K-614,K-616,K-643,K-644,K-646,K-649,K-652,K-654,K-657,K-659,K-660",
-    "quirk": "K-002,K-003,K-004,K-005,K-011,K-012,K-013,K-014,K-015,K-016,K-018,K-021,K-022,K-023,K-024,K-025,K-026,K-027,K-028,K-029,K-031,K-033,K-034,K-035,K-036,K-037,K-039,K-040,K-041,K-042,K-043,K-044,K-045,K-046,K-049,K-052,K-053,K-054,K-055,K-060,K-065,K-066,K-079,K-129,K-131,K-137,K-138,K-139,K-140,K-162,K-163,K-165,K-169,K-171,K-172,K-173,K-188,K-189,K-195,K-215,K-224,K-255,K-305,K-542,K-545,K-552,K-561,K-570,K-618",
+    "locator": "K-001,K-017,K-047,K-048,K-050,K-051,K-059,K-072,K-074,K-101,K-106,K-111,K-113,K-115,K-130,K-134,K-141,K-142,K-146,K-164,K-170,K-183,K-186,K-190,K-191,K-194,K-213,K-217,K-223,K-233,K-235,K-244,K-245,K-258,K-262,K-272,K-276,K-281,K-282,K-285,K-286,K-292,K-293,K-297,K-300,K-306,K-314,K-322,K-328,K-361,K-414,K-554,K-557,K-560,K-576,K-595,K-598,K-600,K-601,K-603,K-604,K-610,K-611,K-613,K-614,K-616,K-643,K-644,K-646,K-649,K-652,K-654,K-657,K-659,K-660,K-667",
+    "quirk": "K-002,K-003,K-004,K-005,K-011,K-012,K-013,K-014,K-015,K-016,K-018,K-021,K-022,K-023,K-024,K-025,K-026,K-027,K-028,K-029,K-031,K-033,K-034,K-035,K-036,K-037,K-039,K-040,K-041,K-042,K-043,K-044,K-045,K-046,K-049,K-052,K-053,K-054,K-055,K-060,K-065,K-066,K-079,K-129,K-131,K-137,K-138,K-139,K-140,K-162,K-163,K-165,K-169,K-171,K-172,K-173,K-188,K-189,K-195,K-215,K-224,K-255,K-305,K-542,K-545,K-552,K-561,K-570,K-618,K-663,K-664,K-665,K-666",
     "process": "K-006,K-007,K-032,K-038,K-058,K-061,K-062,K-063,K-068,K-069,K-071,K-073,K-076,K-077,K-078,K-082,K-083,K-086,K-092,K-096,K-097,K-104,K-119,K-121,K-122,K-123,K-124,K-125,K-126,K-127,K-128,K-136,K-143,K-145,K-148,K-157,K-158,K-167,K-168,K-175,K-187,K-192,K-197,K-198,K-199,K-200,K-202,K-203,K-204,K-206,K-207,K-208,K-210,K-214,K-220,K-221,K-222,K-231,K-234,K-236,K-238,K-240,K-241,K-242,K-249,K-251,K-252,K-254,K-256,K-260,K-296,K-299,K-307,K-313,K-325,K-326,K-329,K-334,K-341,K-366,K-398,K-409,K-410,K-422,K-423,K-425,K-427,K-428,K-429,K-430,K-431,K-436,K-437,K-438,K-439,K-440,K-441,K-442,K-443,K-444,K-445,K-446,K-447,K-449,K-450,K-451,K-452,K-453,K-454,K-455,K-456,K-457,K-458,K-459,K-460,K-461,K-464,K-465,K-468,K-469,K-470,K-471,K-472,K-473,K-474,K-475,K-476,K-480,K-485,K-488,K-489,K-492,K-493,K-496,K-497,K-499,K-500,K-501,K-502,K-503,K-506,K-507,K-508,K-510,K-511,K-512,K-518,K-521,K-523,K-525,K-528,K-529,K-531,K-536,K-538,K-539,K-541,K-544,K-546,K-549,K-550,K-551,K-556,K-558,K-564,K-569,K-571,K-585,K-586,K-587,K-588,K-596,K-599,K-605,K-609,K-612,K-617,K-621,K-623,K-624,K-640,K-641,K-651,K-655,K-658,K-661",
     "assertion": "K-008,K-020,K-030,K-056,K-057,K-064,K-067,K-075,K-080,K-084,K-085,K-087,K-088,K-089,K-090,K-091,K-093,K-094,K-095,K-105,K-120,K-132,K-133,K-135,K-147,K-150,K-151,K-152,K-153,K-154,K-155,K-156,K-159,K-160,K-161,K-177,K-178,K-180,K-181,K-182,K-184,K-185,K-193,K-196,K-205,K-209,K-211,K-212,K-216,K-219,K-225,K-228,K-229,K-230,K-237,K-239,K-246,K-247,K-248,K-250,K-253,K-259,K-261,K-263,K-264,K-265,K-271,K-273,K-274,K-277,K-278,K-280,K-283,K-284,K-287,K-288,K-290,K-291,K-294,K-295,K-298,K-301,K-302,K-303,K-308,K-309,K-310,K-311,K-312,K-316,K-317,K-319,K-321,K-324,K-327,K-330,K-331,K-332,K-333,K-335,K-336,K-337,K-338,K-339,K-340,K-342,K-343,K-344,K-345,K-346,K-347,K-348,K-349,K-350,K-351,K-352,K-353,K-354,K-355,K-356,K-357,K-358,K-359,K-360,K-362,K-363,K-364,K-365,K-367,K-368,K-369,K-370,K-371,K-372,K-373,K-374,K-375,K-376,K-377,K-378,K-379,K-380,K-381,K-382,K-383,K-384,K-385,K-386,K-387,K-388,K-389,K-390,K-391,K-392,K-393,K-394,K-395,K-396,K-397,K-399,K-400,K-401,K-402,K-403,K-405,K-407,K-408,K-411,K-412,K-413,K-416,K-418,K-420,K-421,K-424,K-426,K-432,K-433,K-434,K-435,K-448,K-462,K-463,K-466,K-467,K-477,K-478,K-479,K-481,K-482,K-483,K-484,K-486,K-487,K-490,K-491,K-494,K-495,K-498,K-505,K-509,K-513,K-516,K-517,K-519,K-522,K-526,K-527,K-530,K-532,K-533,K-534,K-535,K-537,K-543,K-548,K-559,K-565,K-567,K-568,K-572,K-573,K-575,K-577,K-579,K-581,K-582,K-583,K-584,K-589,K-590,K-591,K-592,K-597,K-607,K-608,K-615,K-619,K-620,K-625,K-626,K-627,K-628,K-629,K-630,K-631,K-632,K-633,K-634,K-635,K-636,K-637,K-638,K-639,K-645,K-648,K-650,K-656,K-662",
     "recording": "K-009,K-010,K-019,K-098,K-099,K-100,K-102,K-103,K-108,K-109,K-116,K-117,K-118,K-419,K-622",
@@ -897,7 +897,7 @@
       "category": "locator",
       "platform": "desktop",
       "pattern": "钱包首页不要用通用 `home-columns-icon-btn` 做 Market 收藏联动；它只是首页市场榜单的行内按钮，容易把非 Market 弹窗链路带进来",
-      "details": "排查 `MARKET-FAV-005` 误触时发现：钱包首页可见的 `home-columns-icon-btn` 位于首页 Market 榜单行内（如 ASTER / PEPE / AAVE 行），并不是唯一、稳定的“收藏入口”。脚本若直接点第一个可见 `home-columns-icon-btn`，就会把 Wallet Home 上其他交互状态一起卷进来，表现为偶发拉起通知抽屉、左下角更多菜单或中心选择代币弹窗。更稳的做法是：1) 先明确回到 `Home` 页，而不是宽泛的 Wallet sidebar；2) 在 `home-page` 容器内只点击可见的 `[data-testid^=\"market-token-star-\"]` 星标；3) 风险点击后立刻检查并清理 `账户活动/系统`、`复制地址/签名与验证消息`、`选择代币` 这三类非 Market 弹窗。触发场景：钱包首页 Market 收藏联动、Market favorite case 005 维护。",
+      "details": "排查 `MARKET-FAV-005` 误触时发现：钱包首页可见的 `home-columns-icon-btn` 位于首页 Market 榜单行内（如 ASTER / PEPE / AAVE 行），并不是唯一、稳定的“收藏入口”。脚本若直接点第一个可见 `home-columns-icon-btn`，就会把 Wallet Home 上其他交互状态一起卷进来，表现为偶发拉起通知抽屉、左下角更多菜单或中心选择代币弹窗。更稳的做法是：1) 先明确回到 `Home` 页，而不是宽泛的 Wallet sidebar；2) 在 `home-page` 容器内只点击可见的 `[data-testid^=\"market-token-star-\"]` 星标；3) 风险点击后立刻检查并清理 `账户活动/系统`、`复制地址/签名与验证消息`、`选择代币` 这三类非 Market 弹窗。触发场景：钱包首页 Market 收藏联动。2026-12-31 补充：6.9.0 起钱包首页 Market 区块已在各端移除（app-monorepo #14773），桌面 MARKET-FAV-005 改为详情页自选侧栏。",
       "confidence": 0.98
     },
     {
@@ -1281,8 +1281,8 @@
       "id": "K-160",
       "category": "assertion",
       "platform": "desktop",
-      "pattern": "Market 主 tab 已改为自选/热门/股票/合约，现货只在自选二级 tab 中出现",
-      "details": "2026-06-17 用户确认 Market tab 按最新设计变更断言；CDP 实探 Desktop TF 6.5.0 显示主 tab 为 `自选 / 热门 / 股票 / 合约`，`现货` 出现在自选页的二级 tab `全部 / 现货 / 合约` 中，不再是 Market 主 tab。修复口径：Market 首页布局和主标签切换必须断言当前 4 个主 tab，且不能把 `现货` 当主 tab；公开代币/Token 详情/K 线入口走 `热门` 列表；股票代币走 `股票` 主 tab；收藏结果校验仍可进入 `自选 -> 现货` 二级分组。旧的 `现货` 主 tab、现货网络筛选器、All Networks/BNB/Ethereum 断言应从主流程中移除或迁移到产品重新提供入口后再覆盖。",
+      "pattern": "Market 主 tab 为自选/热门/股票/主流币/合约，自选二级为全部/加密货币/股票/合约",
+      "details": "2026-06-17 Desktop TF 6.5.0 实探的四主标签是历史基线。2026-12-23 更新的《Market-首页测试》§1–2 桌面宽屏独立首页还要求主流币。2026-12-30 用户确认按 6.9.0 实现对齐：自选二级为全部/加密货币/股票/合约，原现货分组现名加密货币，不套用钱包首页分类。二级筛选会保留上次选择，且含与主标签同名的热门、股票、合约，须在吸顶表头内按 list-column- 前缀分开读取筛选和列；窗口变窄时最右侧数值列会被隐藏。app-monorepo 本地 x e3ed76621 DesktopLayout.tsx 保留已激活面板，主标签以字重区分，表头移入当前吸顶区。限定主标签栏、核实唯一选中态及可见目标列表，不能用全页价格或旧列表判通过（desktop-home.mjs，2026-12-30 Desktop TF 6.9.0 实测五个标签切换及恢复通过）。同版侧栏选中项在入口内带 tab-modal-active-item- 标记；板块滚动区边缘被裁切的卡片仍可能命中，只统计完整落在滚动区内的卡片。公开代币/Token 详情/K 线入口走热门，股票代币走股票；收藏可进入自选 → 加密货币。",
       "confidence": 0.99
     },
     {
@@ -1346,7 +1346,7 @@
       "category": "process",
       "platform": "all",
       "pattern": "清点用例先按平台隔离，导入模块前核对 CLI 主入口",
-      "details": "核查导出优先静态读取。旧 Web / Extension 模块在 stdin 或 node -e 缺少 argv[1] 时可能误运行；主入口仅在明确匹配脚本时执行，不能自动拷贝用户配置或连接非选定目标。接口只用 getTestRegistry('api') 或隔离副本，导入前排除 UI 与辅助目录。用独立子进程和 UI 哨兵验证零调用，见 scripts/qa/api-cli.test.mjs 和 api-dashboard-runtime.test.mjs。",
+      "details": "核查导出优先静态读取。旧 Desktop、Web、Extension 模块在 stdin 或 node -e 缺少 argv[1] 时可能误运行。Desktop Market 首页旧入口曾因此进入 connectCDP，端口无响应时会执行按名称终止进程，不能把导入当成无副作用。主入口仅在 process.argv[1] === fileURLToPath(import.meta.url) 时执行；禁止自动拷贝用户配置或连接非选定目标。接口只用 getTestRegistry('api') 或隔离副本，导入前排除 UI 与辅助目录。用独立子进程和 UI 哨兵验证零调用，见 scripts/qa/api-cli.test.mjs 和 api-dashboard-runtime.test.mjs。",
       "confidence": 0.92
     },
     {
@@ -4913,7 +4913,7 @@
       "platform": "desktop",
       "confidence": 1,
       "pattern": "保留路由的visible testid仍可能在aria-hidden背景页",
-      "details": "TF详情覆盖在Earn首页之上时，earn-page及旧行仍有CSS可见box，:visible不代表当前可操作页面。用它判断已回首页会对背景行点击并收到其他行、表头或侧栏caption拦截的误报。先用默认可访问role的赚币/借币tabs判断活动首页；否则点当前Breadcrumb DeFi后等tabs出现，再定位行。禁止force或DOM click绕过遮挡，不计为产品点击失败。"
+      "details": "TF详情覆盖在Earn首页之上时，earn-page及旧行仍有CSS可见box，:visible不代表当前可操作页面。用它判断已回首页会对背景行点击并收到其他行、表头或侧栏caption拦截的误报。先用默认可访问role的赚币/借币tabs判断活动首页；否则点当前Breadcrumb DeFi后等tabs出现，再定位行。禁止force或DOM click绕过遮挡，不计为产品点击失败。Desktop 6.9.0 从 Market 详情返回后，旧 market-page / market-detail-page 仍挂在 aria-hidden 祖先下，整页仍有 CSS 可见盒且 Playwright :visible 为真；后台页签宽高可为 0。readList 若取第一个可见 market-page 会读空并误报未找到首页。读写和点击只认不在 aria-hidden/inert 下的唯一前台页。"
     },
     {
       "id": "K-601",
@@ -5410,6 +5410,46 @@
       "confidence": 1,
       "pattern": "通用搜索 Emoji 应以原生输入框 getText 精确比对",
       "details": "实测 backup😂 和单独 😂，UiAutomator2 XML 解析后分别为 15、9 个 UTF-16 单元，保留数字实体；同帧原生 getText 精确返回 8、2 个单元。256、1024 个 x 两种读取一致。不要丢弃 Emoji 或按实体长度误判产品截断。"
+    },
+    {
+      "id": "K-663",
+      "category": "quirk",
+      "platform": "desktop",
+      "confidence": 0.95,
+      "pattern": "Desktop ⌘ K 走 Electron globalShortcut，CDP 模拟按键无法唤起搜索",
+      "details": "2026-12-30 Desktop TF 6.9.0：在 Market 首页用 page.keyboard.press('Meta+k') 等待 8 秒未打开搜索。app-monorepo apps/desktop/app/libs/shortcuts.ts 用 globalShortcut 注册快捷键，mainWindowShortcutHandlers.ts 仅在窗口聚焦时启用，页面内 CDP 按键到不了主进程，不能据此判产品失败。自动化改为核对搜索栏 ⌘ K 提示，点击唯一可见的 home-header-search-btn 打开同一搜索弹窗，核对焦点后用 Esc 关闭（desktop-home.mjs 实测通过）；⌘ K 按键本身留作人工检查。"
+    },
+    {
+      "id": "K-664",
+      "category": "quirk",
+      "platform": "desktop",
+      "confidence": 0.95,
+      "pattern": "Market 6.9.0 列表按行键识别资产，主流币排序箭头离开后丢失但数据仍排序",
+      "details": "2026-12-31 Desktop TF 6.9.0：列表为虚拟列表，行外层 data-native-list-row-key 带 asset:/stock:/perps:/网络:地址 身份，单元格按 data-column-key 读取，行内星标看 aria-pressed；屏外保留的其他标签列表也有 list-column-，排序须限定在吸顶表头内。极低价的下标零个数在 data-nl-segment=subscript 中，innerText 会把 $0.0₁₀3024 读成 $0.0103024；热门的市值和价格共用一层包裹，须保留 innerText 的分行，只替换下标数字。股票默认市值降序（marketConsts.ts），热门、主流币、合约一次返回全量，只有股票滚到底分页。MarketTopCoinsList.tsx（2eba88c1）onHeaderRow 未传 initialSortOrder，切换标签或进详情返回后箭头复位但数据仍保持排序，容易误判为排序丢失；主流币排序须在同一次停留内走完三态，排序保持改在热门列表核对。详情页有多个 nav-header-back 副本，只点命中测试通过的一个；搜索前的默认热门列表首行也是 BTC，须等结果分类出现再判。见 desktop-home-actions.mjs。"
+    },
+    {
+      "id": "K-665",
+      "category": "quirk",
+      "platform": "desktop",
+      "confidence": 0.95,
+      "pattern": "Market 6.9.0 资讯条需先悬停暂停轮播；板块列表表头与单元格共用 list-column，合约行无 testid",
+      "details": "2026-12-31 Desktop TF 6.9.0：资讯条每 4 秒轮播，末尾多一份首条副本，当前项为 tabindex=0，只有文字区域响应悬停。对当前项直接 locator.hover 会在轮播中超时，应先把鼠标移到文字上暂停，再按坐标点击。弹窗正文有一份 aria-hidden 的测量副本，资产星标是资产按钮的同级节点。板块列表页的表头和单元格都用 list-column-*，合约行没有行 testid，按首列单元格向上找到只含一个首列的祖先作为一行；缺 Logo 时名称前多一个首字母。这里极低价的下标是字号更小的同级 span，没有 data-nl-segment。详情返回只退一层，回首页要再退一次。见 desktop-home-featured.mjs。"
+    },
+    {
+      "id": "K-666",
+      "category": "quirk",
+      "platform": "desktop",
+      "confidence": 0.95,
+      "pattern": "Market 6.9.0 自选刚新增后滚动可能回弹；详情页自选侧栏行无资产标识，拖拽要避开星标",
+      "details": "2026-12-31 Desktop TF 6.9.0：新增收藏后立即读取完整自选，设置 scrollTop 后列表可能回弹，报「列表未滚动」。已渲染的行覆盖整个列表高度时直接取用，否则在等待中重新滚动。自选行标识带重复计数后缀（evm--1:0x…:0），比较时去掉后缀并忽略 EVM 大小写。热门行键同样是 network:address:0，详情搜索合约时不能把末尾 :0 拼进地址；SUI 地址本身含冒号，只去掉末尾独立的 :0。从自选进入详情要按资产真实类型断言。详情页侧栏筛选在源码中叫 market-detail-watchlist-sidebar-filter，实际渲染为 select-trigger 和 select-item-*；行只有 market-token-item-<Symbol>，按类型加 Symbol 比对；拖拽从行中部起拖，按在星标上不会移动。从侧栏进入合约交易页后再点 Market，会回到原详情页，需要再返回一次。搜索 eth 会返回多条同名的原生 ETH（各 L2 链），只有首条对应主流币 asset:eth，收藏后用自选行标识确认；搜索收藏后自选约 1 秒才刷新，清理前要等待。同一资产写入未完成时的连点会被忽略，只核对最终一致性。见 desktop-favorite.mjs。"
+    },
+    {
+      "id": "K-667",
+      "category": "locator",
+      "platform": "desktop",
+      "confidence": 0.95,
+      "pattern": "Market 6.9.0 详情页图标容器自带 aria-hidden，复制和风险不能按路由隐藏规则过滤",
+      "details": "2026-12-31 Desktop TF 6.9.0 实机：详情页 Copy3Outline、BugOutline、StarSolid 的 svg/use 都挂在 BasicIconContainer 的 aria-hidden=true 下，href 为 #onekey-Copy3Outline / #onekey-BugOutline。若沿用路由级 closest(aria-hidden) 判断可见，会误报合约代币没有复制按钮、普通代币没有风险入口。应在唯一前台 market-detail-page 内认 market-icon 上的 Copy3Outline，以及 TokenSecurityAlert 行上的 BugOutline 和数量；图标自身的 aria-hidden 不代表控件不可用。活动时间范围 testid 为 market-chart-range-1h/4h/8h/24h，桌面文案是小写 1h。分享按钮 market-url-icon-btn 会把 https://app.onekey.so/market/... 写入剪贴板，桌面不打开分享面板。股票休市显示 stock-share-closed-at（于 … 收盘），开盘不渲染该节点。分析师评级桌面文案是买入/持有/卖出，需先切到概览并等骨架结束。从详情回列表必须先点前台返回并确认详情退出，不能只看 pathname=/market。风险弹窗的 market-token-security-dialog 会同时挂在 role=dialog 外层和内层 Content 上，必须用 [role=dialog][data-testid=market-token-security-dialog] 取唯一实例；关闭用弹窗内 dialog-header-close，Escape 不一定关掉。BTC 详情当前没有赚取入口，Earn 冒烟改用 ETH。2026-12-31 用户确认：仅普通代币详情显示风险入口，主流币详情不显示。Desktop 6.9.0 搜索 SUI 进入主流币详情，标题区没有风险入口；019 不得再要求原生 SUI 打开风险弹窗。Sui 合约代币仍按普通代币详情核对风险入口。热门列表合约不一定渲染 TokenSecurityAlert：2026-12-31 实机 cbZEC 标题区有复制按钮但没有 BugOutline，等待 24 秒仍无风险入口。014 只核对普通代币标题和复制，不要求每枚热门合约都有风险入口；018/019 用已核实样本（如 Ethereum VVS）核对入口和弹窗。"
     }
   ],
   "scenarios": {
@@ -5834,7 +5874,8 @@
         "K-031",
         "K-131",
         "K-300",
-        "K-600"
+        "K-600",
+        "K-667"
       ]
     },
     "ui-input": {
@@ -5970,7 +6011,12 @@
         "K-021",
         "K-160",
         "K-184",
-        "K-193"
+        "K-193",
+        "K-663",
+        "K-664",
+        "K-665",
+        "K-666",
+        "K-667"
       ]
     },
     "market-favorites": {

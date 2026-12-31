@@ -2,6 +2,876 @@
   "module": "market",
   "description": "Locators for market module. source_testid values come from app-monorepo React Native source and are shared across all platforms.",
   "elements": {
+    "market.favorite.menu-item": {
+      "primary": "[data-sentry-component=\"ActionListItem\"]",
+      "source": "device-observed",
+      "description": "自选行右键菜单项（移至顶部、从观察列表中移除）",
+      "page": "market-home",
+      "platform": ["desktop"],
+      "feature": ["favorite"],
+      "last_verified": "2026-12-31"
+    },
+    "market.favorite.recommend-card": {
+      "primary": "[data-sentry-component=\"RecommendItem\"]",
+      "source": "device-observed",
+      "description": "空自选推荐代币卡片",
+      "page": "market-home",
+      "platform": ["desktop"],
+      "feature": ["favorite"],
+      "last_verified": "2026-12-31"
+    },
+    "market.favorite.perp-star": {
+      "primary": "[data-testid=\"market-intl-icon-btn\"]",
+      "source_testid": "market-intl-icon-btn",
+      "source": "device-observed",
+      "description": "全局搜索合约结果的收藏星标",
+      "page": "market-search",
+      "platform": ["desktop"],
+      "feature": ["favorite"],
+      "last_verified": "2026-12-31"
+    },
+    "market.favorite.sidebar": {
+      "primary": "[data-testid=\"market-detail-watchlist-sidebar\"]",
+      "source_testid": "market-detail-watchlist-sidebar",
+      "source": "device-observed",
+      "description": "详情页自选侧栏",
+      "page": "market-detail",
+      "platform": ["desktop"],
+      "feature": ["favorite"],
+      "last_verified": "2026-12-31"
+    },
+    "market.favorite.sidebar-docked": {
+      "primary": "[data-testid=\"market-detail-watchlist-sidebar-docked\"]",
+      "source_testid": "market-detail-watchlist-sidebar-docked",
+      "source": "device-observed",
+      "description": "详情页自选侧栏停靠容器",
+      "page": "market-detail",
+      "platform": ["desktop"],
+      "feature": ["favorite"],
+      "last_verified": "2026-12-31"
+    },
+    "market.favorite.sidebar-toggle": {
+      "primary": "[data-testid=\"market-detail-watchlist-sidebar-toggle\"]",
+      "source_testid": "market-detail-watchlist-sidebar-toggle",
+      "source": "device-observed",
+      "description": "详情页自选侧栏开关",
+      "page": "market-detail",
+      "platform": ["desktop"],
+      "feature": ["favorite"],
+      "last_verified": "2026-12-31"
+    },
+    "market.favorite.sidebar-close": {
+      "primary": "[data-testid=\"market-detail-watchlist-sidebar-close\"]",
+      "source_testid": "market-detail-watchlist-sidebar-close",
+      "source": "device-observed",
+      "description": "详情页自选侧栏关闭按钮",
+      "page": "market-detail",
+      "platform": ["desktop"],
+      "feature": ["favorite"],
+      "last_verified": "2026-12-31"
+    },
+    "market.favorite.sidebar-search": {
+      "primary": "[data-testid=\"market-detail-watchlist-sidebar-search-trigger\"]",
+      "source_testid": "market-detail-watchlist-sidebar-search-trigger",
+      "source": "device-observed",
+      "description": "详情页自选侧栏搜索入口",
+      "page": "market-detail",
+      "platform": ["desktop"],
+      "feature": ["favorite"],
+      "last_verified": "2026-12-31"
+    },
+    "market.favorite.sidebar-filter-option": {
+      "primary": "[data-testid=\"select-item-all\"], [data-testid=\"select-item-spot\"], [data-testid=\"select-item-stocks\"], [data-testid=\"select-item-perps\"]",
+      "source_testid": "select-item-all",
+      "source": "device-observed",
+      "description": "详情页自选侧栏筛选选项",
+      "page": "market-detail",
+      "platform": ["desktop"],
+      "feature": ["favorite"],
+      "last_verified": "2026-12-31"
+    },
+    "market.favorite.sidebar-sort-volume": {
+      "primary": "[data-testid=\"market-detail-watchlist-sidebar-sort-volume\"]",
+      "source_testid": "market-detail-watchlist-sidebar-sort-volume",
+      "source": "device-observed",
+      "description": "详情页自选侧栏成交额排序",
+      "page": "market-detail",
+      "platform": ["desktop"],
+      "feature": ["favorite"],
+      "last_verified": "2026-12-31"
+    },
+    "market.favorite.sidebar-sort-change": {
+      "primary": "[data-testid=\"market-detail-watchlist-sidebar-sort-change\"]",
+      "source_testid": "market-detail-watchlist-sidebar-sort-change",
+      "source": "device-observed",
+      "description": "详情页自选侧栏涨跌排序",
+      "page": "market-detail",
+      "platform": ["desktop"],
+      "feature": ["favorite"],
+      "last_verified": "2026-12-31"
+    },
+    "market.favorite.sidebar-row": {
+      "primary": "[data-testid^=\"market-token-item-\"]",
+      "source_testid": "market-token-item-",
+      "source": "device-observed",
+      "description": "详情页自选侧栏行",
+      "page": "market-detail",
+      "platform": ["desktop"],
+      "feature": ["favorite"],
+      "last_verified": "2026-12-31"
+    },
+    "market.search.selector": {
+      "primary": "[data-testid=\"market-token-selector-content\"]",
+      "source_testid": "market-token-selector-content",
+      "source": "device-observed",
+      "description": "详情页代币选择浮层",
+      "page": "market-search",
+      "platform": ["desktop"],
+      "feature": ["search"],
+      "last_verified": "2026-12-31"
+    },
+    "market.search.selector-input": {
+      "primary": "[data-testid=\"nav-header-search-market-token-selector-search\"]",
+      "source_testid": "market-token-selector-search",
+      "source": "device-observed",
+      "description": "详情页搜索输入框",
+      "page": "market-search",
+      "platform": ["desktop"],
+      "feature": ["search"],
+      "last_verified": "2026-12-31"
+    },
+    "market.search.selector-clear": {
+      "primary": "[data-testid=\"market-token-selector-search-clear\"]",
+      "source_testid": "market-token-selector-search-clear",
+      "source": "device-observed",
+      "description": "详情页搜索清空按钮",
+      "page": "market-search",
+      "platform": ["desktop"],
+      "feature": ["search"],
+      "last_verified": "2026-12-31"
+    },
+    "market.search.browse-panel": {
+      "primary": "[data-testid^=\"market-token-selector-panel-\"]",
+      "source_testid": "market-token-selector-panel-",
+      "source": "device-observed",
+      "description": "详情页选择浮层的浏览列表",
+      "page": "market-search",
+      "platform": ["desktop"],
+      "feature": ["search"],
+      "last_verified": "2026-12-31"
+    },
+    "market.search.recommend": {
+      "primary": "[data-testid=\"market-token-selector-recommendations\"]",
+      "source_testid": "market-token-selector-recommendations",
+      "source": "device-observed",
+      "description": "详情页选择浮层空自选推荐",
+      "page": "market-search",
+      "platform": ["desktop"],
+      "feature": ["search"],
+      "last_verified": "2026-12-31"
+    },
+    "market.search.tab": {
+      "primary": "[data-sentry-component=\"TabBarItem\"]",
+      "source": "device-observed",
+      "description": "搜索结果与浏览标签",
+      "page": "market-search",
+      "platform": ["desktop"],
+      "feature": ["search"],
+      "last_verified": "2026-12-31"
+    },
+    "market.search.section": {
+      "primary": "[data-sentry-component=\"MarketSearchSectionTitle\"]",
+      "source": "device-observed",
+      "description": "搜索结果分组标题",
+      "page": "market-search",
+      "platform": ["desktop"],
+      "feature": ["search"],
+      "last_verified": "2026-12-31"
+    },
+    "market.search.header": {
+      "primary": "[data-sentry-component=\"BasicSelectorTableHeader\"], [data-sentry-component=\"TableHeaderRow\"], [data-sentry-component=\"MarketTableHeader\"]",
+      "source": "device-observed",
+      "description": "搜索与浏览列表表头",
+      "page": "market-search",
+      "platform": ["desktop"],
+      "feature": ["search"],
+      "last_verified": "2026-12-31"
+    },
+    "market.search.row": {
+      "primary": "[data-testid^=\"market-token-row-\"]:not([data-testid^=\"market-token-row-trade-btn-\"]), [data-testid^=\"market-stock-selector-row-\"], [data-testid^=\"universal-search-market-token-\"]",
+      "source_testid": "market-token-row-",
+      "source": "device-observed",
+      "description": "搜索与浏览列表的代币、股票行",
+      "page": "market-search",
+      "platform": ["desktop"],
+      "feature": ["search"],
+      "last_verified": "2026-12-31"
+    },
+    "market.search.star": {
+      "primary": "[data-testid=\"market-token-selector-row-star-btn\"], [data-testid^=\"market-stock-star-\"], [data-testid^=\"market-listing-star-\"], [data-testid^=\"market-token-star-\"], [data-testid^=\"market-top-coins-star-\"]",
+      "source_testid": "market-token-selector-row-star-btn",
+      "source": "device-observed",
+      "description": "搜索与浏览列表行内收藏星标",
+      "page": "market-search",
+      "platform": ["desktop"],
+      "feature": ["search"],
+      "last_verified": "2026-12-31"
+    },
+    "market.search.trade": {
+      "primary": "[data-testid^=\"market-token-row-trade-btn-\"]",
+      "source_testid": "market-token-row-trade-btn-",
+      "source": "device-observed",
+      "description": "合约地址搜索结果的交易按钮",
+      "page": "market-search",
+      "platform": ["desktop"],
+      "feature": ["search"],
+      "last_verified": "2026-12-31"
+    },
+    "market.search.perp": {
+      "primary": "[data-sentry-component=\"UniversalSearchPerpItem\"]",
+      "source": "device-observed",
+      "description": "全局搜索合约结果行",
+      "page": "market-search",
+      "platform": ["desktop"],
+      "feature": ["search"],
+      "last_verified": "2026-12-31"
+    },
+    "market.search.retry": {
+      "primary": "[data-testid=\"market-token-selector-stock-search-retry\"], [data-testid=\"market-token-selector-list-retry\"], [data-testid=\"market-stock-selector-retry\"]",
+      "source_testid": "market-token-selector-stock-search-retry",
+      "source": "device-observed",
+      "description": "搜索或列表加载失败重试",
+      "page": "market-search",
+      "platform": ["desktop"],
+      "feature": ["search"],
+      "last_verified": "2026-12-31"
+    },
+    "market.news.active": {
+      "primary": "[data-testid=\"market-highlights-strip\"] [role=\"button\"][tabindex=\"0\"]",
+      "source_testid": "market-highlights-strip",
+      "source": "device-observed",
+      "description": "资讯条当前展示的一条",
+      "page": "market-home",
+      "platform": ["desktop"],
+      "feature": ["home"],
+      "last_verified": "2026-12-31"
+    },
+    "market.news.header": {
+      "primary": "[data-testid=\"market-highlights-header\"]",
+      "source_testid": "market-highlights-header",
+      "source": "device-observed",
+      "description": "市场热点弹窗头部",
+      "page": "market-highlights",
+      "platform": ["desktop"],
+      "feature": ["home"],
+      "last_verified": "2026-12-31"
+    },
+    "market.news.close": {
+      "primary": "[data-testid=\"market-highlights-close\"]",
+      "source_testid": "market-highlights-close",
+      "source": "device-observed",
+      "description": "市场热点关闭按钮",
+      "page": "market-highlights",
+      "platform": ["desktop"],
+      "feature": ["home"],
+      "last_verified": "2026-12-31"
+    },
+    "market.news.disclaimer": {
+      "primary": "[data-testid=\"market-highlights-disclaimer\"]",
+      "source_testid": "market-highlights-disclaimer",
+      "source": "device-observed",
+      "description": "市场热点免责声明入口",
+      "page": "market-highlights",
+      "platform": ["desktop"],
+      "feature": ["home"],
+      "last_verified": "2026-12-31"
+    },
+    "market.news.scroll": {
+      "primary": "[data-testid=\"market-highlights-scroll\"]",
+      "source_testid": "market-highlights-scroll",
+      "source": "device-observed",
+      "description": "市场热点滚动列表",
+      "page": "market-highlights",
+      "platform": ["desktop"],
+      "feature": ["home"],
+      "last_verified": "2026-12-31"
+    },
+    "market.news.card": {
+      "primary": "[data-testid=\"market-highlights-card\"]",
+      "source_testid": "market-highlights-card",
+      "source": "device-observed",
+      "description": "市场热点单条资讯",
+      "page": "market-highlights",
+      "platform": ["desktop"],
+      "feature": ["home"],
+      "last_verified": "2026-12-31"
+    },
+    "market.news.info": {
+      "primary": "[data-testid=\"market-highlights-info\"]",
+      "source_testid": "market-highlights-info",
+      "source": "device-observed",
+      "description": "资讯来源「详情」入口",
+      "page": "market-highlights",
+      "platform": ["desktop"],
+      "feature": ["home"],
+      "last_verified": "2026-12-31"
+    },
+    "market.news.toggle": {
+      "primary": "[data-testid=\"market-highlights-description-toggle\"]",
+      "source_testid": "market-highlights-description-toggle",
+      "source": "device-observed",
+      "description": "资讯正文展开收起",
+      "page": "market-highlights",
+      "platform": ["desktop"],
+      "feature": ["home"],
+      "last_verified": "2026-12-31"
+    },
+    "market.news.asset": {
+      "primary": "[data-testid^=\"market-highlights-asset-\"]",
+      "source_testid": "market-highlights-asset-",
+      "source": "device-observed",
+      "description": "资讯关联资产，后缀为资产键",
+      "page": "market-highlights",
+      "platform": ["desktop"],
+      "feature": ["home"],
+      "last_verified": "2026-12-31"
+    },
+    "market.news.popover": {
+      "primary": "[data-testid=\"popover-panel\"]",
+      "source_testid": "popover-panel",
+      "source": "device-observed",
+      "description": "来源与免责声明浮层",
+      "page": "market-highlights",
+      "platform": ["desktop"],
+      "feature": ["home"],
+      "last_verified": "2026-12-31"
+    },
+    "market.banner.body": {
+      "primary": "[data-testid=\"market-banner-detail-body\"]",
+      "source_testid": "market-banner-detail-body",
+      "source": "device-observed",
+      "description": "板块列表页主体",
+      "page": "market-banner-detail",
+      "platform": ["desktop"],
+      "feature": ["home"],
+      "last_verified": "2026-12-31"
+    },
+    "market.banner.tab": {
+      "primary": "[data-testid^=\"market-banner-detail-tab-\"]",
+      "source_testid": "market-banner-detail-tab-",
+      "source": "device-observed",
+      "description": "板块列表现货/合约标签",
+      "page": "market-banner-detail",
+      "platform": ["desktop"],
+      "feature": ["home"],
+      "last_verified": "2026-12-31"
+    },
+    "market.banner.star": {
+      "primary": "[data-testid^=\"market-stock-star-\"], [data-testid^=\"market-token-star-\"], [data-testid=\"market-intl-icon-btn\"]",
+      "source_testid": "market-stock-star-",
+      "source": "device-observed",
+      "description": "板块列表与热点资产的收藏星标",
+      "page": "market-banner-detail",
+      "platform": ["desktop"],
+      "feature": ["home"],
+      "last_verified": "2026-12-31"
+    },
+    "market.home.row-host": {
+      "primary": "[data-native-list-row-key]",
+      "source": "device-observed",
+      "description": "列表行外层，含资产唯一键与行序号",
+      "page": "market-home",
+      "platform": ["desktop"],
+      "feature": ["home"],
+      "last_verified": "2026-12-31"
+    },
+    "market.home.cell": {
+      "primary": "[data-column-key]",
+      "source": "device-observed",
+      "description": "列表行单元格，按列键读取",
+      "page": "market-home",
+      "platform": ["desktop"],
+      "feature": ["home"],
+      "last_verified": "2026-12-31"
+    },
+    "market.home.row-star": {
+      "primary": "[data-native-list-action=\"favorite\"]",
+      "source": "device-observed",
+      "description": "列表行内收藏星标，aria-pressed 表示是否已收藏",
+      "page": "market-home",
+      "platform": ["desktop"],
+      "feature": ["home"],
+      "last_verified": "2026-12-31"
+    },
+    "market.home.subscript": {
+      "primary": "[data-nl-segment=\"subscript\"]",
+      "source": "device-observed",
+      "description": "极低价格中的下标零个数",
+      "page": "market-home",
+      "platform": ["desktop"],
+      "feature": ["home"],
+      "last_verified": "2026-12-31"
+    },
+    "market.home.time-option": {
+      "primary": "[data-testid^=\"market-time-range-\"]:not([data-testid=\"market-time-range-dropdown\"])",
+      "source_testid": "market-time-range-",
+      "source": "device-observed",
+      "description": "热门时间筛选下拉选项",
+      "page": "market-home",
+      "platform": ["desktop"],
+      "feature": ["home"],
+      "last_verified": "2026-12-31"
+    },
+    "market.home.network-option": {
+      "primary": "[data-testid^=\"market-network-\"]",
+      "source_testid": "market-network-",
+      "source": "device-observed",
+      "description": "热门网络筛选的全部与快捷网络项",
+      "page": "market-home",
+      "platform": ["desktop"],
+      "feature": ["home"],
+      "last_verified": "2026-12-31"
+    },
+    "market.detail.top-coins": {
+      "primary": "[data-testid=\"market-top-coins-detail-desktop\"]",
+      "source_testid": "market-top-coins-detail-desktop",
+      "source": "device-observed",
+      "description": "主流币桌面详情布局",
+      "page": "market-detail",
+      "platform": ["desktop"],
+      "feature": ["home"],
+      "last_verified": "2026-12-31"
+    },
+    "market.detail.token": {
+      "primary": "[data-testid=\"market-token-detail-standard-desktop\"]",
+      "source_testid": "market-token-detail-standard-desktop",
+      "source": "device-observed",
+      "description": "普通代币桌面详情布局",
+      "page": "market-detail",
+      "platform": ["desktop"],
+      "feature": ["home"],
+      "last_verified": "2026-12-31"
+    },
+    "market.detail.stock": {
+      "primary": "[data-testid=\"stock-token-detail-desktop\"]",
+      "source_testid": "stock-token-detail-desktop",
+      "source": "device-observed",
+      "description": "股票桌面详情布局",
+      "page": "market-detail",
+      "platform": ["desktop"],
+      "feature": ["home"],
+      "last_verified": "2026-12-31"
+    },
+    "market.detail.title": {
+      "primary": "[data-testid=\"market-token-selector-trigger\"], [data-testid=\"trending-header-token-selector\"], [data-testid=\"stock-header-token-selector\"]",
+      "source_testid": "market-token-selector-trigger",
+      "source": "device-observed",
+      "description": "详情页标题区的资产名称与代码",
+      "page": "market-detail",
+      "platform": ["desktop"],
+      "feature": ["home"],
+      "last_verified": "2026-12-31"
+    },
+    "market.detail.price": {
+      "primary": "[data-testid=\"market-token-detail-price-header\"], [data-testid=\"stock-price-header\"]",
+      "source_testid": "market-token-detail-price-header",
+      "source": "device-observed",
+      "description": "详情页主价格与涨跌幅",
+      "page": "market-detail",
+      "platform": ["desktop"],
+      "feature": ["home"],
+      "last_verified": "2026-12-31"
+    },
+    "market.detail.star": {
+      "primary": "[data-testid^=\"market-token-star-\"]",
+      "source_testid": "market-token-star-",
+      "source": "device-observed",
+      "description": "详情页收藏星标，限定在详情页内",
+      "page": "market-detail",
+      "platform": ["desktop"],
+      "feature": ["home"],
+      "last_verified": "2026-12-31"
+    },
+    "market.detail.share": {
+      "primary": "[data-testid=\"market-url-icon-btn\"]",
+      "source_testid": "market-url-icon-btn",
+      "source": "app-monorepo",
+      "description": "详情页分享按钮",
+      "page": "market-detail",
+      "platform": ["desktop"],
+      "feature": ["detail"],
+      "last_verified": "2026-12-31"
+    },
+    "market.detail.security-dialog": {
+      "primary": "[role=\"dialog\"][data-testid=\"market-token-security-dialog\"]",
+      "source_testid": "market-token-security-dialog",
+      "source": "app-monorepo",
+      "ui_display_name": "风险",
+      "description": "普通代币详情风险检测弹窗",
+      "page": "market-detail",
+      "platform": ["desktop"],
+      "feature": ["detail", "risk"],
+      "last_verified": "2026-12-31"
+    },
+    "market.detail.token-trade": {
+      "primary": "[data-testid=\"market-token-detail-standard-trade\"]",
+      "source_testid": "market-token-detail-standard-trade",
+      "source": "app-monorepo",
+      "description": "普通代币桌面右侧交易区",
+      "page": "market-detail",
+      "platform": ["desktop"],
+      "feature": ["detail"],
+      "last_verified": "2026-12-31"
+    },
+    "market.detail.stock-trade": {
+      "primary": "[data-testid=\"stock-token-detail-trade\"]",
+      "source_testid": "stock-token-detail-trade",
+      "source": "app-monorepo",
+      "description": "股票桌面右侧交易区",
+      "page": "market-detail",
+      "platform": ["desktop"],
+      "feature": ["detail"],
+      "last_verified": "2026-12-31"
+    },
+    "market.detail.stock-price-share": {
+      "primary": "[data-testid=\"stock-price-mode-share\"]",
+      "source_testid": "stock-price-mode-share",
+      "source": "app-monorepo",
+      "ui_display_name": "正股价",
+      "description": "股票详情正股价切换",
+      "page": "market-detail",
+      "platform": ["desktop"],
+      "feature": ["detail"],
+      "last_verified": "2026-12-31"
+    },
+    "market.detail.stock-price-token": {
+      "primary": "[data-testid=\"stock-price-mode-token\"]",
+      "source_testid": "stock-price-mode-token",
+      "source": "app-monorepo",
+      "ui_display_name": "代币价格",
+      "description": "股票详情代币价格切换",
+      "page": "market-detail",
+      "platform": ["desktop"],
+      "feature": ["detail"],
+      "last_verified": "2026-12-31"
+    },
+    "market.detail.stock-tab-overview": {
+      "primary": "[data-testid=\"stock-detail-tab-overview\"]",
+      "source_testid": "stock-detail-tab-overview",
+      "source": "app-monorepo",
+      "ui_display_name": "概览",
+      "description": "股票详情概览标签",
+      "page": "market-detail",
+      "platform": ["desktop"],
+      "feature": ["detail"],
+      "last_verified": "2026-12-31"
+    },
+    "market.detail.stock-tab-position": {
+      "primary": "[data-testid=\"stock-detail-tab-position\"]",
+      "source_testid": "stock-detail-tab-position",
+      "source": "app-monorepo",
+      "ui_display_name": "我的仓位",
+      "description": "股票详情我的仓位标签",
+      "page": "market-detail",
+      "platform": ["desktop"],
+      "feature": ["detail"],
+      "last_verified": "2026-12-31"
+    },
+    "market.detail.stock-about": {
+      "primary": "[data-testid=\"stock-detail-about\"]",
+      "source_testid": "stock-detail-about",
+      "source": "app-monorepo",
+      "description": "股票详情公司简介",
+      "page": "market-detail",
+      "platform": ["desktop"],
+      "feature": ["detail"],
+      "last_verified": "2026-12-31"
+    },
+    "market.detail.stock-events": {
+      "primary": "[data-testid=\"stock-detail-events\"]",
+      "source_testid": "stock-detail-events",
+      "source": "app-monorepo",
+      "ui_display_name": "事件",
+      "description": "股票详情事件区块",
+      "page": "market-detail",
+      "platform": ["desktop"],
+      "feature": ["detail"],
+      "last_verified": "2026-12-31"
+    },
+    "market.detail.stock-ratings": {
+      "primary": "[data-testid=\"stock-detail-analyst-ratings\"]",
+      "source_testid": "stock-detail-analyst-ratings",
+      "source": "app-monorepo",
+      "ui_display_name": "分析师评级",
+      "description": "股票详情分析师评级",
+      "page": "market-detail",
+      "platform": ["desktop"],
+      "feature": ["detail"],
+      "last_verified": "2026-12-31"
+    },
+    "market.detail.stock-news": {
+      "primary": "[data-testid=\"stock-detail-news\"]",
+      "source_testid": "stock-detail-news",
+      "source": "app-monorepo",
+      "ui_display_name": "新闻",
+      "description": "股票详情新闻列表",
+      "page": "market-detail",
+      "platform": ["desktop"],
+      "feature": ["detail"],
+      "last_verified": "2026-12-31"
+    },
+    "market.detail.stock-trade-target": {
+      "primary": "[data-testid=\"stock-trade-target\"]",
+      "source_testid": "stock-trade-target",
+      "source": "app-monorepo",
+      "description": "股票详情交易标的与代币变体",
+      "page": "market-detail",
+      "platform": ["desktop"],
+      "feature": ["detail"],
+      "last_verified": "2026-12-31"
+    },
+    "market.detail.trade-unavailable": {
+      "primary": "[data-testid=\"market-top-coins-trade-unavailable\"]",
+      "source_testid": "market-top-coins-trade-unavailable",
+      "source": "app-monorepo",
+      "ui_display_name": "交易不可用",
+      "description": "主流币详情交易关闭时的右侧面板",
+      "page": "market-detail",
+      "platform": ["desktop"],
+      "feature": ["detail"],
+      "last_verified": "2026-12-31"
+    },
+    "market.detail.about": {
+      "primary": "[data-testid=\"market-detail-about\"]",
+      "source_testid": "market-detail-about",
+      "source": "app-monorepo",
+      "description": "主流币详情项目简介",
+      "page": "market-detail",
+      "platform": ["desktop"],
+      "feature": ["detail"],
+      "last_verified": "2026-12-31"
+    },
+    "market.detail.copy": {
+      "primary": "[data-testid=\"market-icon\"]:has(use[href*=\"Copy3Outline\"])",
+      "source_testid": "market-icon",
+      "source": "device-observed",
+      "ui_display_name": "复制",
+      "description": "普通代币详情标题区复制完整合约地址",
+      "page": "market-detail",
+      "platform": ["desktop"],
+      "feature": ["detail"],
+      "last_verified": "2026-12-31"
+    },
+    "market.detail.risk": {
+      "primary": "[data-sentry-source-file*=\"TokenSecurityAlert.tsx\"]",
+      "source_testid": "market-token-security-dialog",
+      "source": "device-observed",
+      "ui_display_name": "风险",
+      "description": "普通代币详情标题区风险入口，桌面无独立 testid",
+      "page": "market-detail",
+      "platform": ["desktop"],
+      "feature": ["detail", "risk"],
+      "last_verified": "2026-12-31"
+    },
+    "market.detail.stock-closed-at": {
+      "primary": "[data-testid=\"stock-share-closed-at\"]",
+      "source_testid": "stock-share-closed-at",
+      "source": "app-monorepo",
+      "ui_display_name": "收盘",
+      "description": "股票详情休市收盘时间",
+      "page": "market-detail",
+      "platform": ["desktop"],
+      "feature": ["detail"],
+      "last_verified": "2026-12-31"
+    },
+    "market.detail.stock-closed-pending": {
+      "primary": "[data-testid=\"stock-share-closed-at-pending\"]",
+      "source_testid": "stock-share-closed-at-pending",
+      "source": "app-monorepo",
+      "description": "股票详情休市时间加载占位",
+      "page": "market-detail",
+      "platform": ["desktop"],
+      "feature": ["detail"],
+      "last_verified": "2026-12-31"
+    },
+    "market.detail.activity-range": {
+      "primary": "[data-testid^=\"market-chart-range-\"]",
+      "source_testid": "market-chart-range-",
+      "source": "app-monorepo",
+      "description": "普通代币详情买卖活动时间范围 1h/4h/8h/24h",
+      "page": "market-detail",
+      "platform": ["desktop"],
+      "feature": ["detail"],
+      "last_verified": "2026-12-31"
+    },
+    "market.home.column": {
+      "primary": "[data-testid^=\"list-column-\"]",
+      "source_testid": "list-column-",
+      "source": "device-observed",
+      "description": "列表表头单元格前缀，限定在吸顶表头内读取",
+      "page": "market-home",
+      "platform": ["desktop"],
+      "feature": ["home"],
+      "last_verified": "2026-12-30"
+    },
+    "market.home.news": {
+      "primary": "[data-testid=\"market-highlights-strip\"]",
+      "source_testid": "market-highlights-strip",
+      "source": "device-observed",
+      "description": "顶部资讯动态条",
+      "page": "market-home",
+      "platform": ["desktop"],
+      "feature": ["home"],
+      "last_verified": "2026-12-30"
+    },
+    "market.home.card-scroller": {
+      "primary": "[data-testid=\"market-banner-scroll-view\"]",
+      "source_testid": "market-banner-scroll-view",
+      "source": "device-observed",
+      "description": "板块卡片横向滚动区",
+      "page": "market-home",
+      "platform": ["desktop"],
+      "feature": ["home"],
+      "last_verified": "2026-12-30"
+    },
+    "market.home.card-next": {
+      "primary": "[data-testid=\"market-banner-scroll-right\"]",
+      "source_testid": "market-banner-scroll-right",
+      "source": "device-observed",
+      "description": "板块卡片右侧翻页箭头",
+      "page": "market-home",
+      "platform": ["desktop"],
+      "feature": ["home"],
+      "last_verified": "2026-12-30"
+    },
+    "market.home.card-prev": {
+      "primary": "[data-testid=\"market-banner-scroll-left\"]",
+      "source_testid": "market-banner-scroll-left",
+      "source": "device-observed",
+      "description": "板块卡片左侧翻页箭头",
+      "page": "market-home",
+      "platform": ["desktop"],
+      "feature": ["home"],
+      "last_verified": "2026-12-30"
+    },
+    "market.home.sidebar-device": {
+      "primary": "[data-testid=\"devicemanagement\"]",
+      "source_testid": "devicemanagement",
+      "source": "device-observed",
+      "description": "侧栏底部设备入口",
+      "page": "market-home",
+      "platform": ["desktop"],
+      "feature": ["home"],
+      "last_verified": "2026-12-30"
+    },
+    "market.home.tabs": {
+      "primary": "[data-testid=\"market-tabs\"]",
+      "source_testid": "market-tabs",
+      "description": "独立市场主标签及热门筛选区（DesktopLayout）",
+      "page": "market-home",
+      "platform": ["desktop"],
+      "feature": ["home"],
+      "last_verified": "2026-12-30"
+    },
+    "market.home.header": {
+      "primary": "[data-testid=\"market-sticky-header-portal\"]",
+      "source_testid": "market-sticky-header-portal",
+      "description": "当前列表吸顶表头和二级筛选",
+      "page": "market-home",
+      "platform": ["desktop"],
+      "feature": ["home"],
+      "last_verified": "2026-12-30"
+    },
+    "market.home.trending": {
+      "primary": "[data-testid=\"market-normal-token-list\"]",
+      "source_testid": "market-normal-token-list",
+      "description": "热门代币列表",
+      "page": "market-home",
+      "platform": ["desktop"],
+      "feature": ["home"],
+      "last_verified": "2026-12-30"
+    },
+    "market.home.stocks": {
+      "primary": "[data-testid=\"market-stock-list\"]",
+      "source_testid": "market-stock-list",
+      "description": "股票列表",
+      "page": "market-home",
+      "platform": ["desktop"],
+      "feature": ["home"],
+      "last_verified": "2026-12-30"
+    },
+    "market.home.top-coins": {
+      "primary": "[data-testid=\"market-top-coins-list\"]",
+      "source_testid": "market-top-coins-list",
+      "description": "主流币列表",
+      "page": "market-home",
+      "platform": ["desktop"],
+      "feature": ["home"],
+      "last_verified": "2026-12-30"
+    },
+    "market.home.perps": {
+      "primary": "[data-testid=\"market-perps-list\"]",
+      "source_testid": "market-perps-list",
+      "description": "合约列表",
+      "page": "market-home",
+      "platform": ["desktop"],
+      "feature": ["home"],
+      "last_verified": "2026-12-30"
+    },
+    "market.home.row": {
+      "primary": "[data-testid^=\"market-token-row-\"], [data-testid^=\"market-stock-row-\"], [data-testid^=\"market-top-coins-row-\"]",
+      "source_testid": "market-token-row-{symbol}",
+      "description": "WebMarketTokenList 中普通、合约、自选、股票和主流币行情行",
+      "page": "market-home",
+      "platform": ["desktop"],
+      "feature": ["home"],
+      "last_verified": "2026-12-30"
+    },
+    "market.home.time": {
+      "primary": "[data-testid=\"market-time-range-dropdown\"]",
+      "source_testid": "market-time-range-dropdown",
+      "description": "热门时间筛选",
+      "page": "market-home",
+      "platform": ["desktop"],
+      "feature": ["home"],
+      "last_verified": "2026-12-30"
+    },
+    "market.home.network": {
+      "primary": "[data-testid=\"market-compact-network-selector\"]",
+      "source_testid": "market-compact-network-selector",
+      "description": "热门网络范围筛选",
+      "page": "market-home",
+      "platform": ["desktop"],
+      "feature": ["home"],
+      "last_verified": "2026-12-30"
+    },
+    "market.home.card": {
+      "primary": "[data-testid=\"market-banner-item\"]",
+      "source_testid": "market-banner-item",
+      "description": "板块卡片，排除加载骨架",
+      "page": "market-home",
+      "platform": ["desktop"],
+      "feature": ["home"],
+      "last_verified": "2026-12-30"
+    },
+    "market.home.card-title": {
+      "primary": "[data-testid=\"market-banner-title\"]",
+      "source_testid": "market-banner-title",
+      "description": "板块标题",
+      "page": "market-home",
+      "platform": ["desktop"],
+      "feature": ["home"],
+      "last_verified": "2026-12-30"
+    },
+    "market.home.card-row": {
+      "primary": "[data-testid=\"market-banner-token-row\"]",
+      "source_testid": "market-banner-token-row",
+      "description": "板块内单个行情行",
+      "page": "market-home",
+      "platform": ["desktop"],
+      "feature": ["home"],
+      "last_verified": "2026-12-30"
+    },
     "market.action.button": {
       "primary": "[data-testid=\"action-button\"]",
       "source_testid": "action-button",
@@ -158,6 +1028,46 @@
       "feature": [
         "market"
       ]
+    },
+    "market.chart.mode-simple": {
+      "primary": "[data-testid=\"market-token-chart-mode-simple\"], [data-testid=\"stock-chart-mode-simple\"]",
+      "source_testid": "market-token-chart-mode-simple",
+      "ui_display_name": "简易",
+      "description": "详情页图表简易模式",
+      "page": "market-detail",
+      "platform": ["desktop"],
+      "feature": ["chart"],
+      "last_verified": "2026-12-31"
+    },
+    "market.chart.mode-pro": {
+      "primary": "[data-testid=\"market-token-chart-mode-pro\"], [data-testid=\"stock-chart-mode-pro\"]",
+      "source_testid": "market-token-chart-mode-pro",
+      "ui_display_name": "专业",
+      "description": "详情页图表专业模式",
+      "page": "market-detail",
+      "platform": ["desktop"],
+      "feature": ["chart"],
+      "last_verified": "2026-12-31"
+    },
+    "market.chart.indicators": {
+      "primary": "[data-testid=\"trading-view-native-indicators-trigger\"]",
+      "source_testid": "trading-view-native-indicators-trigger",
+      "ui_display_name": "指标",
+      "description": "专业图表指标入口",
+      "page": "market-detail",
+      "platform": ["desktop"],
+      "feature": ["chart"],
+      "last_verified": "2026-12-31"
+    },
+    "market.chart.settings": {
+      "primary": "[data-testid=\"trading-view-native-chart-settings-trigger\"]",
+      "source_testid": "trading-view-native-chart-settings-trigger",
+      "ui_display_name": "图表设置",
+      "description": "专业图表设置入口",
+      "page": "market-detail",
+      "platform": ["desktop"],
+      "feature": ["chart"],
+      "last_verified": "2026-12-31"
     },
     "market.market-detail-chart": {
       "primary": "[data-testid=\"market-detail-chart\"]",

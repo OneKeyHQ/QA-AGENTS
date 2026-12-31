@@ -1,10 +1,10 @@
 export const MARKET_MAIN_TABS = ['自选', '热门', '股票', '合约'];
-export const MARKET_WATCHLIST_SUBTABS = ['全部', '现货', '合约'];
+export const MARKET_WATCHLIST_SUBTABS = ['全部', '加密货币', '股票', '合约'];
 export const MARKET_PUBLIC_TOKEN_MAIN_TAB = '热门';
 export const MARKET_STOCK_MAIN_TAB = '股票';
 export const MARKET_PERP_MAIN_TAB = '合约';
 export const MARKET_WATCHLIST_MAIN_TAB = '自选';
-export const MARKET_SPOT_WATCHLIST_SUBTAB = '现货';
+export const MARKET_SPOT_WATCHLIST_SUBTAB = '加密货币';
 
 const MARKET_TAB_ALIASES = {
   '自选': ['自选', '自選'],
@@ -12,6 +12,8 @@ const MARKET_TAB_ALIASES = {
   '股票': ['股票'],
   '合约': ['合约', '合約'],
   '全部': ['全部'],
+  '主流币': ['主流币', '主流幣'],
+  '加密货币': ['加密货币', '加密貨幣'],
   '现货': ['现货', '現貨'],
 };
 
@@ -24,6 +26,8 @@ const MARKET_LABEL_ALIASES = {
   '市值': ['市值', 'Market Cap'],
   '流动性': ['流动性', '流動性', 'Liquidity'],
   '交易额': ['交易额', '交易額', 'Volume'],
+  '成交额': ['成交额', '成交額', 'Volume'],
+  '创建时长': ['创建时长', '建立時長'],
   '创建时间': ['创建时间', '建立時間', 'Created'],
   '合约持仓量': ['合约持仓量', '合約持倉量', 'Open Interest'],
   '资金费率': ['资金费率', '資金費率', 'Funding Rate'],
@@ -32,7 +36,8 @@ const MARKET_LABEL_ALIASES = {
   '指数': ['指数', '指數', 'Index'],
   '大宗商品': ['大宗商品', '商品', 'Commodities'],
   '外汇': ['外汇', '外匯', 'Forex'],
-  '预上市': ['预上市', '預上市', 'Pre-Market'],
+  '预上线': ['预上线', '預上線'],
+  '新上架': ['新上架'],
 };
 
 export function marketTabLabels(tab) {
@@ -63,7 +68,7 @@ export function classifyMarketTabs(textContent = '') {
   const firstMainIndex = Math.min(...visibleMainTabs.flatMap((tab) => marketTabLabels(tab)
     .map((label) => normalized.indexOf(label))
     .filter((index) => index >= 0)));
-  const spotIndex = Math.min(...marketTabLabels(MARKET_SPOT_WATCHLIST_SUBTAB)
+  const spotIndex = Math.min(...marketTabLabels('现货')
     .map((label) => normalized.indexOf(label))
     .filter((index) => index >= 0));
   return {
