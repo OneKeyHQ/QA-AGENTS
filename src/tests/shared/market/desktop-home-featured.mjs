@@ -48,7 +48,7 @@ const percent = /^[+−-]?\d[\d,]*(?:\.\d+)?%$/;
 
 // ── Highlights ───────────────────────────────────────────────
 
-export function readStrip(s) {
+function readStrip(s) {
   const strip = [...document.querySelectorAll(s.strip)].find(el => el.getBoundingClientRect().width);
   if (!strip) return null;
   const items = [...strip.querySelectorAll('[role="button"]')];
@@ -87,7 +87,7 @@ export function assertStrip(state) {
   return state;
 }
 
-export function readNews({ s, scroll }) {
+function readNews({ s, scroll }) {
   const shown = el => el.getBoundingClientRect().width > 0 && el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
   const all = (root, css) => [...root.querySelectorAll(css)].filter(shown);
   const text = el => el?.innerText?.trim() || '';
@@ -180,7 +180,7 @@ export function assertAssetDetail(state, asset) {
 
 // ── Banners ──────────────────────────────────────────────────
 
-export function readBanners(s) {
+function readBanners(s) {
   const lines = el => (el?.innerText ?? '').split(/\n+/).map(v => v.trim()).filter(Boolean);
   const scroller = [...document.querySelectorAll(s.bannerScroller)].find(el => el.getBoundingClientRect().width);
   if (!scroller) return [];
@@ -200,7 +200,7 @@ export function readBanners(s) {
 }
 
 // Banner tables reuse list-column-* for header and body cells, and perps rows carry no testid.
-export function readBanner({ s, scroll }) {
+function readBanner({ s, scroll }) {
   const shown = el => el.getBoundingClientRect().width > 0 && el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
   const text = el => el?.innerText?.trim() || '';
   const lines = el => text(el).split(/\n+/).map(v => v.trim()).filter(Boolean);

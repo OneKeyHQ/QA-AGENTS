@@ -143,7 +143,7 @@ export function assertRecommend(s, count) {
 
 // ── Sidebar snapshot ─────────────────────────────────────────
 
-export function readSidebar(s) {
+function readSidebar(s) {
   const shown = el => {
     const r = el.getBoundingClientRect();
     return r.width > 0 && r.height > 0 && r.right > 0 && r.left < innerWidth &&
@@ -318,7 +318,7 @@ async function menuDo(page, index) {
   await menuItems(page).first().waitFor({ state: 'hidden', timeout });
 }
 
-export function readRecommend({ card, add }) {
+function readRecommend({ card, add }) {
   const shown = el => el.getBoundingClientRect().width > 0;
   const button = [...document.querySelectorAll(add)].find(shown);
   return {

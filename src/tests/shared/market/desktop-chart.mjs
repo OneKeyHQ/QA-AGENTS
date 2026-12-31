@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 import { createStepTracker, safeStep } from '../../helpers/components.mjs';
 import { assertNoSearchApproval, unlockSearchWalletIfNeeded } from '../utility/universal-search-platform.mjs';
-import { guard, sidebar } from './desktop-home.mjs';
+import { guard, selector, sidebar } from './desktop-home.mjs';
 import { goHome, open, openDetail } from './desktop-home-actions.mjs';
 
 const timeout = 12000;
@@ -18,6 +18,9 @@ const STOCK_RANGES = [['1D', '1日'], ['1W', '1周'], ['1M', '1月'], ['1Y', '1�
 const INTERVALS = [['1', '1分'], ['5', '5分'], ['15', '15分'], ['30', '30分'], ['60', '1时'], ['240', '4时'], ['1D', '1日']];
 const MORE = [['1W', '1周'], ['1M', '1月']];
 const TYPES = ['蜡烛图', '平均 K 线', '美国线', '折线图', '面积图'];
+const indicatorsTrigger = selector('market.chart.indicators');
+const settingsTrigger = selector('market.chart.settings');
+const engineTrigger = '[data-testid="trading-view-chart-switch-trigger"]';
 
 async function hits(page, css) {
   return page.evaluate(selector => [...document.querySelectorAll(selector)].flatMap((el, i) => {
@@ -96,11 +99,9 @@ async function openAsset(page, kind) {
 }
 
 async function modeButton(page, mode) {
-  const ids = mode === 'simple'
-    ? ['market-token-chart-mode-simple', 'stock-chart-mode-simple']
-    : ['market-token-chart-mode-pro', 'stock-chart-mode-pro'];
-  for (const id of ids) {
-    if ((await hits(page, `[data-testid="${id}"]`)).length) return `[data-testid="${id}"]`;
+  const selectors = selector(mode === 'simple' ? 'market.chart.mode-simple' : 'market.chart.mode-pro');
+  for (const css of selectors.split(', ')) {
+    if ((await hits(page, css)).length) return css;
   }
   throw new Error(`没有${mode === 'simple' ? '简易' : '专业'}入口`);
 }
@@ -113,9 +114,9 @@ async function setMode(page, mode) {
     await page.locator('[data-testid="stock-simple-chart-content"]').filter({ visible: true }).first()
       .waitFor({ state: 'visible', timeout });
   } else {
-    await page.locator('[data-testid="trading-view-native-indicators-trigger"]').filter({ visible: true }).first()
+    await page.locator(indicatorsTrigger).filter({ visible: true }).first()
       .waitFor({ state: 'visible', timeout });
-    const engine = await page.locator('[data-testid="trading-view-chart-switch-trigger"]').filter({ visible: true }).first().innerText();
+    const engine = await page.locator(engineTrigger).filter({ visible: true }).first().innerText();
     assert.match(engine, /原生版/, `专业图表引擎为 ${engine}`);
   }
 }
@@ -143,7 +144,7 @@ async function chartMark(page) {
   const shot = await page.screenshot({ clip: { x: box.x, y: box.y, width: box.w, height: box.h }, timeout: 5000 });
   let hash = 2166136261;
   for (let i = 0; i < shot.length; i += 17) hash = Math.imul(hash ^ shot[i], 16777619);
-  return { hash: hash >>> 0, box, bytes: shot.length };
+  return { hash: hash >>> 0 };
 }
 
 async function chartBaseline(page) {
@@ -191,7 +192,6 @@ async function selectedRange(page, stock) {
 
 async function clickRange(page, stock, id) {
   const prefix = stock ? 'stock-chart-range-' : 'market-token-chart-range-';
-  const before = await chartMark(page);
   await clickCss(page, `[data-testid="${prefix}${id}"]`);
   const end = Date.now() + timeout;
   while (Date.now() < end) {
@@ -199,14 +199,13 @@ async function clickRange(page, stock, id) {
     await delay(200);
   }
   assert.equal(await selectedRange(page, stock), id, `范围 ${id} 未选中`);
-  await chartMark(page);
 }
 
 const indicatorDialog = page => page.locator('[role="dialog"][data-testid="trading-view-indicator-settings-dialog"]').filter({ visible: true });
 
 async function openIndicators(page) {
   await closeLayers(page);
-  await clickCss(page, '[data-testid="trading-view-native-indicators-trigger"]');
+  await clickCss(page, indicatorsTrigger);
   await indicatorDialog(page).waitFor({ state: 'visible', timeout });
 }
 
@@ -312,7 +311,7 @@ function paneVisible(page, id) {
 
 async function openSettings(page) {
   await closeLayers(page);
-  await clickCss(page, '[data-testid="trading-view-native-chart-settings-trigger"]');
+  await clickCss(page, settingsTrigger);
   await page.locator('[data-testid="trading-view-settings-section-candles"]').filter({ visible: true }).first()
     .waitFor({ state: 'visible', timeout });
 }
@@ -674,16 +673,16 @@ export function desktopChart(screenshotDir) {
     await step(page, t, 'BTC 显示简易和专业', async () => {
       await modeButton(page, 'simple');
       await modeButton(page, 'pro');
-      const mark = await chartMark(page);
-      return `绘图 ${mark.box.w.toFixed(0)}x${mark.box.h.toFixed(0)}`;
+      const { w, h } = await chartBox(page);
+      return `绘图 ${w.toFixed(0)}x${h.toFixed(0)}`;
     });
     await step(page, t, 'BTC 在简易和专业之间切换', async () => {
       await setMode(page, 'simple');
       const ranges = await rangeState(page, false);
       assert.deepEqual(ranges.map(item => item.text), TOKEN_RANGES.map(([, label]) => label));
-      assert.equal(await page.locator('[data-testid="trading-view-native-indicators-trigger"]').filter({ visible: true }).count(), 0);
+      assert.equal(await page.locator(indicatorsTrigger).filter({ visible: true }).count(), 0);
       await setMode(page, 'pro');
-      assert.ok(await page.locator('[data-testid="trading-view-chart-switch-trigger"]').filter({ visible: true }).count());
+      assert.ok(await page.locator(engineTrigger).filter({ visible: true }).count());
       return '简易显示范围，专业显示原生版';
     });
     for (const kind of ['token', 'stock']) {
@@ -721,9 +720,6 @@ export function desktopChart(screenshotDir) {
         const state = await rangeState(page, stock);
         assert.deepEqual(state.map(item => item.id), ranges.map(([id]) => id));
         assert.deepEqual(state.map(item => item.text), ranges.map(([, text]) => text));
-        if (stock) {
-          assert.equal(state.some(item => item.id === '1H' || item.id === 'All'), false, '股票简易图出现 1时或全部');
-        }
         return state.map(item => item.text).join('、');
       });
       await step(page, t, `${label}逐项切换范围`, async () => {
@@ -1069,8 +1065,8 @@ export function desktopChart(screenshotDir) {
         await openAsset(page, kind);
         await setMode(page, 'pro');
         await chartBox(page);
-        for (const id of ['trading-view-native-indicators-trigger', 'trading-view-native-chart-settings-trigger', 'trading-view-chart-switch-trigger']) {
-          assert.ok((await hits(page, `[data-testid="${id}"]`)).length, `${label} 缺少 ${id}`);
+        for (const css of [indicatorsTrigger, settingsTrigger, engineTrigger]) {
+          assert.ok((await hits(page, css)).length, `${label} 缺少 ${css}`);
         }
         await openIndicators(page);
         const main = await page.locator('[data-testid="trading-view-indicator-sidebar"]').filter({ visible: true }).first().innerText();

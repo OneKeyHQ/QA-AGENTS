@@ -9,14 +9,23 @@ import { redactExecutionText } from '../../helpers/execution-policy.mjs';
 import { desktopHomeSmoke } from '../../shared/market/desktop-home.mjs';
 import { desktopHomeActions } from '../../shared/market/desktop-home-actions.mjs';
 import { desktopHomeFeatured } from '../../shared/market/desktop-home-featured.mjs';
-import { createMarketHomeTests } from '../../shared/market/home.mjs';
 import { createDesktopMarketModule } from '../../shared/market/desktop-suite.mjs';
 
 const SCREENSHOT_DIR = resolve(RESULTS_DIR, 'market-home');
-const { testCases } = createMarketHomeTests({
-  prefix: 'MARKET-HOME',
-  homeSmoke: { ...desktopHomeSmoke(SCREENSHOT_DIR), ...desktopHomeActions(SCREENSHOT_DIR), ...desktopHomeFeatured(SCREENSHOT_DIR) },
-});
+const { layout, tabs } = desktopHomeSmoke(SCREENSHOT_DIR);
+const { trending, filters, sorting, details, favorite } = desktopHomeActions(SCREENSHOT_DIR);
+const { highlights, banners } = desktopHomeFeatured(SCREENSHOT_DIR);
+const testCases = [
+  ['001', '入口与布局', layout],
+  ['002', '主标签切换', tabs],
+  ['003', '热门时间与网络筛选', trending],
+  ['004', '二级筛选切换', filters],
+  ['005', '列表排序与滚动分页', sorting],
+  ['006', '详情跳转与返回', details],
+  ['007', '收藏与取消收藏同步', favorite],
+  ['008', '市场热点', highlights],
+  ['009', '板块列表', banners],
+].map(([n, name, fn]) => ({ id: `MARKET-HOME-${n}`, name: `Market-首页-${name}冒烟`, fn }));
 
 const suite = createDesktopMarketModule({
   displayName: '首页',

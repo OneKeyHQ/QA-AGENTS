@@ -51,13 +51,6 @@ const natives = {
   SUI: { kind: '任意', symbol: 'SUI', name: 'Sui', query: 'sui' },
 };
 
-const riskNets = {
-  eth: { chainId: 'evm--1', goplus: '1', route: 'eth' },
-  bsc: { chainId: 'evm--56', goplus: '56', route: 'bsc' },
-  sol: { chainId: 'sol--101', goplus: 'solana', route: 'sol' },
-  sui: { chainId: 'sui--mainnet', goplus: 'sui', route: 'sui' },
-};
-
 const tokenWord = symbol => new RegExp(`(?:^|[^A-Za-z0-9])${symbol.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:[^A-Za-z0-9]|$)`, 'i');
 const sameAssetKey = (want, key) => {
   const norm = value => {
@@ -109,7 +102,7 @@ function assertPlaceholderFields(body, labels) {
   return '缺数字段显示占位';
 }
 
-export function readDetailPage(s) {
+function readDetailPage(s) {
   const shown = el => {
     const r = el.getBoundingClientRect();
     return !el.closest('[aria-hidden="true"], [inert]') &&
@@ -134,8 +127,9 @@ export function readDetailPage(s) {
   const chart = all(page, 'canvas, webview, iframe').length > 0 || /图表|圖表/.test(body);
   // 图标容器自身 aria-hidden，不能用路由级 shown() 判断图标是否存在。
   const copy = all(page, s.copy).some(el => [...el.querySelectorAll('use')].some(u => /Copy3Outline/.test(hrefOf(u))));
-  const bug = [...page.querySelectorAll('use')].find(u => /BugOutline/.test(hrefOf(u)) && page.contains(u));
-  const ranges = ['1h', '4h', '8h', '24h'].filter(range => all(page, `[data-testid="market-chart-range-${range}"]`).length);
+  const bug = [...page.querySelectorAll('use')].some(u => /BugOutline/.test(hrefOf(u)));
+  const rangeIds = new Set(all(page, s.activityRange).map(el => el.dataset.testid));
+  const ranges = ['1h', '4h', '8h', '24h'].filter(range => rangeIds.has(`market-chart-range-${range}`));
   const shareMode = all(page, s.shareMode)[0];
   const tokenMode = all(page, s.tokenMode)[0];
   const variant = el => el?.getAttribute('variant') || el?.dataset?.variant || '';
@@ -174,19 +168,20 @@ const detailSel = {
   topTrade: selector('market.detail.top-trade-ready'),
   tradeUnavailable: selector('market.detail.trade-unavailable'),
   posEmpty: selector('market.detail.portfolio-empty'),
+  activityRange: selector('market.detail.activity-range'),
 };
 
 const readPage = page => page.evaluate(readDetailPage, detailSel);
 const waitPage = (page, check) => waitFor(page, readDetailPage, detailSel, check, slow);
 
-export function assertLayout(state, kind) {
+function assertLayout(state, kind) {
   assert.ok(state.open, '详情页未打开');
   assert.deepEqual(state.kinds, [kind === '普通' ? '热门' : kind], `未打开${kind}详情布局`);
   assert.ok(state.price.some(v => /^\$\d/.test(v) || v === '--'), '详情缺少主价格');
   return state;
 }
 
-export function assertTopCoinsTabs(state) {
+function assertTopCoinsTabs(state) {
   assertLayout(state, '主流币');
   assert.ok(state.tabs.includes('概览') || state.tabs.includes('概覽'), '主流币详情缺少概览');
   assert.ok(state.tabs.some(t => /我的[仓倉]位/.test(t)), '主流币详情缺少我的仓位');
@@ -199,7 +194,7 @@ export function assertTopCoinsTabs(state) {
   return `${state.title.join(' ')} ${state.price[0]}`;
 }
 
-export function assertTokenTabs(state) {
+function assertTokenTabs(state) {
   assertLayout(state, '普通');
   assert.ok(state.tabs.includes('交易'), '普通代币详情缺少交易标签');
   assert.ok(state.tabs.some(t => /我的[仓倉]位/.test(t)), '普通代币详情缺少我的仓位');
@@ -209,7 +204,7 @@ export function assertTokenTabs(state) {
   return `${state.title.join(' ')} ${state.price[0]}`;
 }
 
-export function assertStockTabs(state) {
+function assertStockTabs(state) {
   assertLayout(state, '股票');
   assert.ok(state.tabs.includes('概览') || state.tabs.includes('概覽'), '股票详情缺少概览');
   assert.ok(state.tabs.some(t => /我的[仓倉]位/.test(t)), '股票详情缺少我的仓位');
@@ -291,8 +286,10 @@ async function ensureHome(page) {
 }
 
 async function openRisk(page) {
-  const state = await waitPage(page, s => { assert.ok(s.open, '详情未打开'); return s; });
-  if (!state.risk) return null;
+  await waitPage(page, s => {
+    assert.ok(s.open, '详情未打开');
+    assert.ok(s.risk, '普通代币详情未显示风险入口');
+  });
   const detail = foreground(page, 'market.market-detail-page');
   let entry = detail.locator(selector('market.detail.risk')).filter({ visible: true });
   if (!await entry.count()) {
@@ -305,7 +302,7 @@ async function openRisk(page) {
   assert.equal(await dialog.count(), 1, '风险弹窗不是唯一前台实例');
   const text = await dialog.innerText();
   assert.ok(/风险|風險/.test(text), '风险弹窗未打开');
-  return { text, dialog };
+  return text;
 }
 
 async function assertSelectorCategory(page, { tab, chip }) {
@@ -1061,22 +1058,17 @@ export function desktopDetail(screenshotDir) {
     await must('缺数显示占位', async () => waitPage(page, s => assertPlaceholderFields(s.body, ['市值', '流动性', '持币地址', '24小时交易量', 'FDV'])));
   });
 
-  const riskSample = { net: 'eth', address: '0x839e71613f9aa06e5701cf6de63e303616b0dde3' };
+  const riskSample = { route: 'eth', address: '0x839e71613f9aa06e5701cf6de63e303616b0dde3' };
   const openRiskSample = async page => {
-    await fromSearch(page, riskSample.address, {
-      kind: '热门', address: riskSample.address, route: riskNets[riskSample.net].route, symbol: '',
-    });
-    await waitPage(page, s => { assert.ok(s.open, '详情未打开'); assert.ok(s.risk, '普通代币详情未显示风险入口'); return s; });
-    const dialog = await openRisk(page);
-    assert.ok(dialog, '风险面板未打开');
-    return dialog;
+    await fromSearch(page, riskSample.address, riskSample);
+    return openRisk(page);
   };
 
   const riskPanel = flow('MARKET-DETAIL-018', async ({ page, must }) => {
     await must('打开合约代币风险弹窗', async () => {
-      const dialog = await openRiskSample(page);
+      const text = await openRiskSample(page);
       await closeRisk(page);
-      return `${riskSample.address} ${dialog.text.split('\n')[0]}`;
+      return `${riskSample.address} ${text.split('\n')[0]}`;
     });
   });
 

@@ -34,7 +34,6 @@ import {
  * @param {object} opts
  * @param {string} opts.prefix - Test ID prefix, e.g. 'MARKET-HOME' | 'WEB-MARKET-HOME' | 'EXT-MARKET-HOME'
  * @param {string} [opts.namePrefix] - Display name prefix, e.g. '' | 'Web-' | 'Ext-'
- * @param {Record<string, Function>} [opts.homeSmoke] - Desktop wide layout only
  * @param {(page) => Promise<void>} opts.goToMarket - Navigate to Market home
  * @param {(page) => Promise<void>} opts.triggerSearch - Click the element that opens the search modal
  * @param {(page, tab: string) => Promise<void>} opts.clickMainTab - Click a main tab (自选/热门/股票/合约)
@@ -45,7 +44,6 @@ import {
 export function createMarketHomeTests({
   prefix,
   namePrefix = '',
-  homeSmoke,
   goToMarket,
   triggerSearch,
   clickMainTab,
@@ -543,22 +541,12 @@ export function createMarketHomeTests({
   // ── Registry ──────────────────────────────────────────────
 
   const testCases = [
-    { id: `${prefix}-001`, name: `${namePrefix}Market-首页-入口与布局${homeSmoke ? '冒烟' : ''}`, fn: homeSmoke?.layout ?? test001 },
-    { id: `${prefix}-002`, name: `${namePrefix}Market-首页-主标签切换${homeSmoke ? '冒烟' : ''}`, fn: homeSmoke?.tabs ?? test002 },
-    ...(homeSmoke ? [
-      ['003', '热门时间与网络筛选', homeSmoke.trending],
-      ['004', '二级筛选切换', homeSmoke.filters],
-      ['005', '列表排序与滚动分页', homeSmoke.sorting],
-      ['006', '详情跳转与返回', homeSmoke.details],
-      ['007', '收藏与取消收藏同步', homeSmoke.favorite],
-      ['008', '市场热点', homeSmoke.highlights],
-      ['009', '板块列表', homeSmoke.banners],
-    ].map(([n, name, fn]) => ({ id: `${prefix}-${n}`, name: `${namePrefix}Market-首页-${name}冒烟`, fn })) : [
-      { id: `${prefix}-003`, name: `${namePrefix}Market-首页-热门榜单筛选`, fn: test003 },
-      { id: `${prefix}-004`, name: `${namePrefix}Market-首页-合约二级筛选与列表字段`, fn: test004 },
-      { id: `${prefix}-005`, name: `${namePrefix}Market-首页-热门列表数据与滚动分页`, fn: test005 },
-      { id: `${prefix}-006`, name: `${namePrefix}Market-首页-详情返回状态保持与实时更新`, fn: test006 },
-    ]),
+    { id: `${prefix}-001`, name: `${namePrefix}Market-首页-入口与布局`, fn: test001 },
+    { id: `${prefix}-002`, name: `${namePrefix}Market-首页-主标签切换`, fn: test002 },
+    { id: `${prefix}-003`, name: `${namePrefix}Market-首页-热门榜单筛选`, fn: test003 },
+    { id: `${prefix}-004`, name: `${namePrefix}Market-首页-合约二级筛选与列表字段`, fn: test004 },
+    { id: `${prefix}-005`, name: `${namePrefix}Market-首页-热门列表数据与滚动分页`, fn: test005 },
+    { id: `${prefix}-006`, name: `${namePrefix}Market-首页-详情返回状态保持与实时更新`, fn: test006 },
   ];
 
   async function setup(page) {

@@ -1,7 +1,5 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readFileSync } from 'node:fs';
-import { testCases, run } from '../../src/tests/desktop/market/favorite.test.mjs';
 import {
   assertAdded, assertFavoriteRow, assertGroups, assertMenu, assertOrder, assertRecommend, assertRemoved,
   assertSideOrder, assertSideSort, assertSidebar, ident, moved, sideKind,
@@ -9,15 +7,6 @@ import {
 
 const token = 'evm--1:0xAbCdEf0000000000000000000000000000001234:0';
 const list = ['asset:btc', 'stock:AAPL', 'perps:ETH'];
-
-test('Desktop favorite command selects the seven registered cases; invalid IDs fail before connection', async () => {
-  const { scripts } = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url)));
-  const ids = Array.from({ length: 7 }, (_, i) => `MARKET-FAV-00${i + 1}`);
-  assert.deepEqual(scripts['test:market:favorite'].split(' ').slice(3), ids);
-  assert.deepEqual(testCases.map(tc => tc.id), ids);
-  await assert.rejects(run(['MARKET-FAV-000']), /编号/);
-  await assert.rejects(run(['MARKET-FAV-002', 'MARKET-FAV-002']), /重复/);
-});
 
 test('identity ignores EVM case and row counters only', () => {
   assert.equal(ident(token), ident(token.toLowerCase().replace(/:0$/, '')));

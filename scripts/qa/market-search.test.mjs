@@ -1,7 +1,5 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readFileSync } from 'node:fs';
-import { testCases, run } from '../../src/tests/desktop/market/search.test.mjs';
 import {
   activeChip, assertAddress, assertBrowse, assertContract, assertDefault, assertLanding, assertMiss, assertNative,
   assertRecent, assertResults, assertSort, assertStockHit, assertStockRow, assertTokenRow, assertTypeTab, columns,
@@ -36,15 +34,6 @@ const results = (kind, extra) => base(kind, {
 });
 const many = n => Array.from({ length: n }, (_, i) => token(`T${i}`));
 const more = { id: 'market-token-selector-market-search-show-more', label: '显示更多' };
-
-test('Desktop search command selects the eight registered cases; invalid IDs fail before connection', async () => {
-  const { scripts } = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url)));
-  const ids = Array.from({ length: 8 }, (_, i) => `MARKET-SEARCH-00${i + 1}`);
-  assert.deepEqual(scripts['test:market:search'].split(' ').slice(3), ids);
-  assert.deepEqual(testCases.map(tc => tc.id), ids);
-  await assert.rejects(run(['MARKET-SEARCH-000']), /编号/);
-  await assert.rejects(run(['MARKET-SEARCH-002', 'MARKET-SEARCH-002']), /重复/);
-});
 
 test('default view rejects stale input, duplicates and mismatched history', () => {
   assertDefault(home());

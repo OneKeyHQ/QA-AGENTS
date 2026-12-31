@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { mustStopAfterResult } from '../../src/tests/helpers/execution-policy.mjs';
-import { testCases, run } from '../../src/tests/desktop/market/home.test.mjs';
 import {
   assertCards, assertLayout, assertPanel, assertSearch, assertSearchCleared, desktopHomeSmoke,
   exactNativeSearchRow, readMarketHome, readSearch, selectedTab,
@@ -47,13 +46,24 @@ function snapshot(tab = '热门') {
   };
 }
 
-test('Desktop smoke command selects the nine registered cases; invalid IDs fail before connection', async () => {
+test('Desktop Market commands use the registered cases; invalid IDs fail before connection', async () => {
   const { scripts } = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url)));
-  const ids = Array.from({ length: 9 }, (_, i) => `MARKET-HOME-00${i + 1}`);
-  assert.deepEqual(scripts['test:market:smoke'].split(' ').slice(3), ids);
-  assert.deepEqual(testCases.map(tc => tc.id), ids);
-  await assert.rejects(run(['MARKET-HOME-000']), /编号/);
-  await assert.rejects(run(['MARKET-HOME-002', 'MARKET-HOME-002']), /重复/);
+  for (const [command, file, prefix, count] of [
+    ['smoke', 'home', 'HOME', 9],
+    ['search', 'search', 'SEARCH', 8],
+    ['favorite', 'favorite', 'FAV', 7],
+    ['chart', 'chart', 'CHART', 12],
+    ['detail', 'detail', 'DETAIL', 19],
+  ]) {
+    const path = `src/tests/desktop/market/${file}.test.mjs`;
+    assert.equal(scripts[`test:market:${command}`], `node --env-file-if-exists=.env ${path}`);
+    const { testCases, run } = await import(`../../${path}`);
+    const ids = Array.from({ length: count }, (_, i) => `MARKET-${prefix}-${String(i + 1).padStart(3, '0')}`);
+    assert.deepEqual(testCases.map(tc => tc.id), ids);
+    assert.ok(testCases.every(tc => typeof tc.fn === 'function'));
+    await assert.rejects(run([`MARKET-${prefix}-000`]), /编号/);
+    await assert.rejects(run([ids[0], ids[0]]), /重复/);
+  }
 });
 
 test('only main labels count; duplicate, missing and ambiguous active labels fail', () => {

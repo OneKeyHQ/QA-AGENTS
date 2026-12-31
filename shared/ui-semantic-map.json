@@ -1,6 +1,6 @@
 {
   "version": "1.2.0",
-  "lastUpdated": "2026-12-31T08:25:48.624Z",
+  "lastUpdated": "2026-12-31T09:43:30.579Z",
   "description": "Generated from shared/locators/*.json. Edit module files, not this one. Run scripts/build-locator-map.mjs to rebuild.",
   "elements": {
     "address-book.delete-confirm": {
@@ -8612,35 +8612,6 @@
       "feature": [
         "detail",
         "risk"
-      ],
-      "last_verified": "2026-12-31"
-    },
-    "market.detail.stock-closed-at": {
-      "primary": "[data-testid=\"stock-share-closed-at\"]",
-      "source_testid": "stock-share-closed-at",
-      "source": "app-monorepo",
-      "ui_display_name": "收盘",
-      "description": "股票详情休市收盘时间",
-      "page": "market-detail",
-      "platform": [
-        "desktop"
-      ],
-      "feature": [
-        "detail"
-      ],
-      "last_verified": "2026-12-31"
-    },
-    "market.detail.stock-closed-pending": {
-      "primary": "[data-testid=\"stock-share-closed-at-pending\"]",
-      "source_testid": "stock-share-closed-at-pending",
-      "source": "app-monorepo",
-      "description": "股票详情休市时间加载占位",
-      "page": "market-detail",
-      "platform": [
-        "desktop"
-      ],
-      "feature": [
-        "detail"
       ],
       "last_verified": "2026-12-31"
     },

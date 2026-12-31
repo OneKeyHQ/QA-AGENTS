@@ -63,7 +63,7 @@ export const samples = {
 // ── Snapshot ─────────────────────────────────────────────────
 
 // One snapshot of the open search surface. `scroll` moves its list first; `chip` returns that chip's element.
-export function readSurface({ s, scroll, chip }) {
+function readSurface({ s, scroll, chip }) {
   const shown = el => {
     const r = el.getBoundingClientRect();
     return r.width > 0 && r.height > 0 && el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
@@ -465,7 +465,7 @@ export function assertLanding(state, target) {
   return assertDetail(state, '热门', { key: `${chain}:${address}`, id: '', cells: { name: [symbol] } });
 }
 
-export function expectedRecent(before, { id, label }) {
+function expectedRecent(before, { id, label }) {
   const rest = before.filter(r => r.id !== id && r.label.toLowerCase() !== label.toLowerCase());
   return [{ id, label }, ...rest].slice(0, 20);
 }
@@ -1111,4 +1111,4 @@ export function desktopSearch(screenshotDir) {
   ];
 }
 
-export { clearInput, closeAll, closeSearch, ensure, hittable, inside, keyOf, land, locate, openSearch, pickChip, readNow, search, settled, switchTab, wait };
+export { closeAll, closeSearch, inside, land, locate, openSearch, readNow, search, settled, switchTab, wait };

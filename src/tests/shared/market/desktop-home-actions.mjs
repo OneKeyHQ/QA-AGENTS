@@ -36,7 +36,7 @@ const dom = {
 
 // Reads the active list in one snapshot, including rows rendered below the fold.
 // `scroll` moves the shared scroller before reading.
-export function readList({ s, scroll }) {
+function readList({ s, scroll }) {
   const shown = el => !el.closest('[aria-hidden="true"], [inert]') &&
     el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) &&
     el.getBoundingClientRect().width > 0;
@@ -296,7 +296,7 @@ const detailDom = {
   perpRoot: selector('perps.layout.root'),
 };
 
-export function readDetail(s) {
+function readDetail(s) {
   const shown = el => {
     const r = el.getBoundingClientRect();
     return !el.closest('[aria-hidden="true"], [inert]') &&
@@ -984,6 +984,6 @@ export function desktopHomeActions(screenshotDir) {
 }
 
 export {
-  allKeys, chipNamed, click, cycle, findListRows, goHome, isRecommend, isUnstarredNative, kind, nameOf, onHome, open, openDetail, park, pick, read, revealListRow,
+  allKeys, chipNamed, click, cycle, findListRows, goHome, isUnstarredNative, kind, nameOf, onHome, open, openDetail, park, pick, read, revealListRow,
   restoreSort, rowOf, rowStar, setNetwork, settled, sortable, sortPlan, symbolOf, waitDetail, waitList, waitWatchlist, watchlist,
 };
