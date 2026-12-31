@@ -12,14 +12,14 @@
 // 价格与列表只核对身份和格式，不做实时报价对账。交易只看面板身份，不提交。
 // Desktop 6.9.0 实机：图标容器自带 aria-hidden，复制/风险认 market-icon 与 BugOutline；
 // 热门行键末尾 :0 不是合约地址；活动范围为 1h/4h/8h/24h；分享复制 https://app.onekey.so/market/... ；
-// 股票评级文案为买入/持有/卖出；休市显示 stock-share-closed-at。从详情回列表须先离开详情再读首页。
+// 股票评级文案为买入/持有/卖出；正股收盘时间戳不代表当前会话休市。从详情回列表须先离开详情再读首页。
 // K-071、K-134、K-184、K-190、K-193、K-274、K-600、K-607、K-666。
 import assert from 'node:assert/strict';
 import { createStepTracker, safeStep } from '../../helpers/components.mjs';
-import { loadMarketConfig, marketHeaders } from '../../api/market/lib/config.mjs';
-import { enter, foreground, selector, simplify, waitFor } from './desktop-home.mjs';
+import { projectReactAll } from '../perps/react-projection.mjs';
+import { enter, foreground, selectedTab, selector, simplify, waitFor, waitHome } from './desktop-home.mjs';
 import {
-  activeChip, click, goHome, open, openDetail,
+  activeChip, chainOfRoute, click, findListRows, goHome, nameOf, networkRoute, open, openDetail, revealListRow, starOn, tokenKeyParts, waitWatchlist, watchlist,
 } from './desktop-home-actions.mjs';
 import {
   activeTab, closeSearch, land, openSearch, readNow, search, surfaces, switchTab, symbolOf,
@@ -29,7 +29,7 @@ const slow = 20000;
 const G = surfaces.global;
 const D = surfaces.detail;
 const skip = reason => `SKIP: ${reason}`;
-const names = row => row.cells.name ?? row.cells.company ?? row.cells.nameTokenAge ?? [];
+const names = nameOf;
 const zh = value => simplify(String(value ?? ''));
 const has = (text, ...needles) => needles.some(n => text.includes(zh(n)));
 const shortAddr = address => `${address.slice(0, 6)}...${address.slice(-4)}`;
@@ -40,15 +40,7 @@ const sameAddr = (shown, full) => {
   const [head, tail] = s.split('...');
   return full.toLowerCase().startsWith(head.toLowerCase()) && full.toLowerCase().endsWith(tail.toLowerCase());
 };
-const addressOf = row => {
-  const key = String(row.key ?? '').replace(/^s:/, '');
-  const cut = key.indexOf(':');
-  let address = cut >= 0 ? key.slice(cut + 1) : key;
-  // 热门/自选行键是 network:address:index，末尾 :0 不是合约的一部分。SUI 地址本身含冒号。
-  if (/:0$/.test(key) && key.split(':').length >= 3) address = address.replace(/:0$/, '');
-  return address;
-};
-const shownValue = value => typeof value === 'boolean' ? (value ? '是' : '否') : String(value ?? '');
+const addressOf = row => tokenKeyParts(row.key).address;
 
 const tokens = s => s.rows.filter(r => r.kind === 'token');
 const natives = {
@@ -66,107 +58,55 @@ const riskNets = {
   sui: { chainId: 'sui--mainnet', goplus: 'sui', route: 'sui' },
 };
 
-// Historical candidates from 2026-12-30_Market-风险代币检测.md. Runtime GoPlus re-check is required.
-export const riskCandidates = {
-  risk: [
-    { net: 'eth', address: '0x839e71613f9aa06e5701cf6de63e303616b0dde3', item: '是否为蜜罐' },
-    { net: 'eth', address: '0x612f44152635E6C1930D9bEDC4db1FE4902542cd', item: '所有者可更改余额' },
-    { net: 'bsc', address: '0x8076C74C5e3F5852037F31Ff0093Eeb8c8ADd8D3', item: '买税' },
-    { net: 'bsc', address: '0xfe19f0b51438fd612f6fd59c1dbb3ea319f433ba', item: '所有者可更改余额' },
-    { net: 'sol', address: '2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo', item: '所有者可更改余额' },
-    { net: 'sol', address: 'GAobyzjinWvCNDDpz8YPgYe25BXr7TjrarVWKoJKYvtg', item: '是否不可转账' },
-    { net: 'sui', address: '0xdba34672e30cb065b1f93e3ab55318768fd6fef66c15942c9f7cb846e2f900e7::usdc::USDC', item: '有黑名单机制' },
-    { net: 'sui', address: '0x2e6adbc3d186ac36408211f0edb6c4fcd08f7df00d7ab8b657ebd5d16db107ba::tpeo::TPEO', item: '元数据是否可修改' },
-  ],
-  caution: [
-    { net: 'bsc', address: '0x42981d0bfbAf196529376EE702F2a9Eb9092fcB5', item: '是否为代理合约' },
-    { net: 'eth', address: '0x865377367054516e17014CcdED1e7d814EDC9ce4', item: '可增发' },
-    { net: 'sol', address: 'GAobyzjinWvCNDDpz8YPgYe25BXr7TjrarVWKoJKYvtg', item: '是否不可转账' },
-    { net: 'sui', address: '0xdeeb7a4662eec9f2f3def03fb937a663dddaa2e215b8078a284d026b7946c270::deep::DEEP', item: '可增发' },
-  ],
-  safe: [
-    { net: 'eth', address: '0x514910771AF9Ca656af840dff83E8264EcF986CA', item: '买税' },
-    { net: 'sol', address: '6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN', item: '所有者可更改余额' },
-  ],
+const tokenWord = symbol => new RegExp(`(?:^|[^A-Za-z0-9])${symbol.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:[^A-Za-z0-9]|$)`, 'i');
+const sameAssetKey = (want, key) => {
+  const norm = value => {
+    const raw = String(value ?? '').replace(/^s:/, '');
+    if (/^(asset|stock|perps):/.test(raw)) return raw.toLowerCase();
+    const { chain, address } = tokenKeyParts(raw);
+    return `${chain}:${chain.startsWith('evm--') ? address.toLowerCase() : address}`;
+  };
+  return Boolean(want) && norm(want) === norm(key);
 };
 
-const goplusUrl = (net, address) => {
-  if (net === 'sol') return `https://api.gopluslabs.io/api/v1/solana/token_security?contract_addresses=${encodeURIComponent(address)}`;
-  if (net === 'sui') return `https://api.gopluslabs.io/api/v1/sui/token_security?contract_addresses=${encodeURIComponent(address)}`;
-  return `https://api.gopluslabs.io/api/v1/token_security/${riskNets[net].goplus}?contract_addresses=${encodeURIComponent(address)}`;
-};
-
-async function getJson(url, opts) {
-  const res = await fetch(url, { ...opts, signal: AbortSignal.timeout(15000) });
-  if (!res.ok) throw new Error(`${url} HTTP ${res.status}`);
-  return res.json();
+export function detailAssetKey(url) {
+  const u = new URL(url);
+  const path = decodeURIComponent(u.pathname);
+  if (path.startsWith('/market/stock/')) return `stock:${path.split('/').filter(Boolean).at(-1)}`;
+  const id = u.searchParams.get('marketTokenId');
+  if (id) return `asset:${id}`;
+  const parts = path.split('/').filter(Boolean);
+  assert.ok(parts[1] === 'token' && parts[2] && parts[3], '无法从当前详情识别资产');
+  const chain = chainOfRoute(parts[2]);
+  assert.ok(chain, `未知网络短码：${parts[2]}`);
+  return `${chain}:${parts.slice(3).join('/')}`;
 }
 
-function pickResult(result, address) {
-  if (!result || typeof result !== 'object') return null;
-  const key = Object.keys(result).find(k => k.toLowerCase() === address.toLowerCase()) ?? Object.keys(result)[0];
-  return key ? result[key] : null;
+export function assertShareClipboard(copied, pageUrl) {
+  assert.ok(copied, '分享后剪贴板为空');
+  let copiedUrl;
+  try { copiedUrl = new URL(copied); }
+  catch { assert.fail('分享内容不是链接'); }
+  const page = new URL(pageUrl);
+  assert.equal(copiedUrl.origin, 'https://app.onekey.so', '分享内容不是当前详情链接');
+  const copiedPath = decodeURIComponent(copiedUrl.pathname);
+  const pagePath = decodeURIComponent(page.pathname);
+  assert.equal(copiedPath, pagePath, '分享链接未对应当前详情');
+  const parts = pagePath.split('/').filter(Boolean);
+  assert.equal(parts[0], 'market', '当前详情路径不符');
+  assert.equal(parts[1], 'token', '当前详情路径不符');
+  assert.ok(parts[2] && parts[3], '分享链接缺少网络或合约');
+  return '已复制当前详情链接';
 }
 
-export async function fetchGoPlus(net, address) {
-  const data = await getJson(goplusUrl(net, address));
-  assert.equal(data.code, 1, `GoPlus 查询失败：${data.message ?? data.code}`);
-  const row = pickResult(data.result, address);
-  assert.ok(row, `GoPlus 未返回 ${address}`);
-  return row;
-}
-
-export async function fetchSecurity(chainId, address) {
-  const { baseUrl } = loadMarketConfig();
-  const data = await getJson(`${baseUrl}/utility/v2/market/token/security/batch`, {
-    method: 'POST',
-    headers: { ...marketHeaders(), 'content-type': 'application/json' },
-    body: JSON.stringify({ tokenAddressList: [{ contractAddress: address, chainId }] }),
+function assertPlaceholderFields(body, labels) {
+  if (![...String(body).matchAll(/--/g)].length) return '当前指标均有数据';
+  const valued = labels.filter(label => {
+    const hit = String(body).match(new RegExp(`${label}[\\s\\S]{0,32}`));
+    return hit && !/--/.test(hit[0]) && /\d/.test(hit[0]);
   });
-  assert.equal(data.code, 0, `OneKey 风险接口失败：${data.message ?? data.code}`);
-  const payload = data.data ?? {};
-  const row = pickResult(payload, address);
-  assert.ok(row && typeof row === 'object', `OneKey 风险接口未返回 ${chainId} ${address}`);
-  return row;
-}
-
-const itemsOf = data => Object.entries(data).filter(([, v]) => v && typeof v === 'object' && v.riskType)
-  .map(([key, v]) => ({ key, label: v.content, value: v.value, riskType: v.riskType }));
-
-export function gradeOf(items) {
-  const risk = items.filter(i => i.riskType === 'risk').length;
-  const caution = items.filter(i => i.riskType === 'caution').length;
-  return { risk, caution, status: risk ? 'risk' : caution ? 'caution' : items.length ? 'safe' : 'none' };
-}
-
-const goplusFlag = (row, key) => {
-  const v = row?.[key];
-  if (v && typeof v === 'object' && 'status' in v) return String(v.status);
-  return v == null ? '' : String(v);
-};
-
-const GOPLUS_KEYS = {
-  买税: 'buy_tax', 卖税: 'sell_tax', 转账税: 'transfer_tax',
-  是否为蜜罐: 'is_honeypot', 有黑名单机制: 'is_blacklisted', 有白名单机制: 'is_whitelisted',
-  可以收回所有权: 'can_take_back_ownership', 是否无法全部卖出: 'cannot_sell_all', 是否无法购买: 'cannot_buy',
-  能否外部合约调用: 'external_call', 是否隐藏拥有者: 'hidden_owner', 反鲸鱼机制: 'is_anti_whale',
-  可暂停转账: 'transfer_pausable', 可增发: 'is_mintable', 是否可增发: 'mintable', 合约开源: 'is_open_source',
-  是否为代理合约: 'is_proxy', 所有者可更改余额: 'owner_change_balance', 可自毁: 'selfdestruct',
-  交易冷却: 'trading_cooldown', 可关闭账户: 'closable', 可冻结账户: 'freezable',
-  元数据是否可修改: 'metadata_mutable', 是否不可转账: 'non_transferable',
-  转账费用可升级: 'transfer_fee_upgradable', 合约是否可升级: 'contract_upgradeable',
-};
-
-export function assertGoPlusAgrees(goplus, item) {
-  const field = GOPLUS_KEYS[zh(item.label)] ?? GOPLUS_KEYS[item.label];
-  if (!field) return;
-  const flag = goplusFlag(goplus, field);
-  if (!flag) return;
-  const unsafe = /^(1|true|yes)$/i.test(flag) || (/%$/.test(String(item.value)) && Number(flag) > 0);
-  if (item.riskType === 'safe') assert.ok(!unsafe || field === 'is_open_source', `${item.label}：GoPlus 为 ${flag}，界面却标为安全`);
-  if (['risk', 'caution'].includes(item.riskType) && /^(0|false|no)$/i.test(flag) && field !== 'is_open_source') {
-    assert.fail(`${item.label}：GoPlus 为 ${flag}，界面却标为${item.riskType === 'risk' ? '风险项' : '注意项'}`);
-  }
+  assert.ok(valued.length, '缺数时其他字段消失');
+  return '缺数字段显示占位';
 }
 
 export function readDetailPage(s) {
@@ -195,21 +135,21 @@ export function readDetailPage(s) {
   // 图标容器自身 aria-hidden，不能用路由级 shown() 判断图标是否存在。
   const copy = all(page, s.copy).some(el => [...el.querySelectorAll('use')].some(u => /Copy3Outline/.test(hrefOf(u))));
   const bug = [...page.querySelectorAll('use')].find(u => /BugOutline/.test(hrefOf(u)) && page.contains(u));
-  const riskHost = bug?.closest('div');
-  const riskCount = riskHost ? (text(riskHost.parentElement ?? riskHost).match(/\d+/) ?? [])[0] ?? '' : '';
   const ranges = ['1h', '4h', '8h', '24h'].filter(range => all(page, `[data-testid="market-chart-range-${range}"]`).length);
   const shareMode = all(page, s.shareMode)[0];
   const tokenMode = all(page, s.tokenMode)[0];
   const variant = el => el?.getAttribute('variant') || el?.dataset?.variant || '';
   const filled = el => el && !/^(transparent|rgba\(.*,\s*0\))$/.test(getComputedStyle(el).backgroundColor);
   const modeOn = el => variant(el) === 'secondary' || (!variant(el) && filled(el));
-  const trade = all(page, `${s.tokenTrade}, ${s.stockTrade}, ${s.topTrade}`).at(-1);
+  const trade = all(page, `${s.tokenTrade}, ${s.stockTrade}, ${s.topTrade}, ${s.tradeUnavailable}`).at(-1);
+  const posEmpty = all(page, s.posEmpty).length > 0;
   return {
     open: true, url: location.href, kinds, title, price, body, tabs: uniqTabs, star, share, chart, copy,
-    risk: Boolean(bug), riskCount, trade: text(trade), ranges,
-    session: all(page, s.closedAt).length ? 'closed'
-      : all(page, s.closedPending).length ? ''
-      : all(page, s.shareMode).length && all(page, s.tokenMode).length ? 'open' : '',
+    risk: Boolean(bug), trade: text(trade), ranges, posEmpty,
+    tabOn: [...page.querySelectorAll('div,span,button')].filter(shown)
+      .find(el => /^(概览|概覽|我的仓位|我的倉位)$/.test(text(el)) && Number.parseFloat(getComputedStyle(el).borderBottomWidth) >= 2)
+      ?.innerText?.trim() ?? '',
+    sessionBadge: price.find(line => /^(?:盘[中前后]|盤[中前後]|隔夜|休市|暂停|暫停)(?:$|\s)/.test(line)) ?? '',
     priceMode: modeOn(shareMode) && !modeOn(tokenMode) ? 'share' : modeOn(tokenMode) && !modeOn(shareMode) ? 'token' : '',
     sharePrice: text(shareMode), tokenPrice: text(tokenMode),
   };
@@ -227,13 +167,13 @@ const detailSel = {
   star: selector('market.detail.star'),
   share: selector('market.detail.share'),
   copy: selector('market.detail.copy'),
-  closedAt: selector('market.detail.stock-closed-at'),
-  closedPending: selector('market.detail.stock-closed-pending'),
   shareMode: selector('market.detail.stock-price-share'),
   tokenMode: selector('market.detail.stock-price-token'),
   tokenTrade: selector('market.detail.token-trade'),
   stockTrade: selector('market.detail.stock-trade'),
-  topTrade: '[data-testid="market-top-coins-detail-desktop"]',
+  topTrade: selector('market.detail.top-trade-ready'),
+  tradeUnavailable: selector('market.detail.trade-unavailable'),
+  posEmpty: selector('market.detail.portfolio-empty'),
 };
 
 const readPage = page => page.evaluate(readDetailPage, detailSel);
@@ -393,18 +333,13 @@ async function closeRisk(page) {
   await dialog.waitFor({ state: 'hidden', timeout: 8000 });
 }
 
-function parseRiskDialog(text) {
-  const lines = text.split(/\n+/).map(v => v.trim()).filter(Boolean);
-  return { lines, text };
-}
-
 const starBtn = page => foreground(page, 'market.market-detail-page').locator(detailSel.star).filter({ visible: true });
 
 async function toggleStar(page) {
   await click(page, starBtn(page));
 }
 
-function rememberStar(page, setFavoriteRestore, before, reopen) {
+function rememberStar(page, setFavoriteRestore, before, reopen, keys) {
   setFavoriteRestore(async () => {
     let now = await readPage(page);
     if (!now.open) {
@@ -415,7 +350,36 @@ function rememberStar(page, setFavoriteRestore, before, reopen) {
       await toggleStar(page);
       await waitPage(page, s => { assert.equal(s.star, before, '收藏状态未恢复'); return s.star; });
     }
+    if (keys) {
+      await ensureHome(page);
+      await waitWatchlist(page, keys);
+    }
   });
+}
+
+async function keepFavorite(page, setFavoriteRestore, reopen) {
+  const before = await waitPage(page, s => s.star);
+  if (starOn(before)) return skip('样本已收藏，无法在恢复后保持原自选顺序');
+  await ensureHome(page);
+  const w = await watchlist(page);
+  await reopen();
+  rememberStar(page, setFavoriteRestore, before, reopen, w.keys);
+  await toggleStar(page);
+  const mid = await waitPage(page, s => { assert.notEqual(s.star, before, '收藏状态未切换'); return s; });
+  const want = detailAssetKey(mid.url);
+  await ensureHome(page);
+  const added = await watchlist(page);
+  assert.equal(added.keys.length, w.keys.length + 1, '自选未新增 1 项');
+  assert.ok(sameAssetKey(want, added.keys[0]), '新收藏未排在自选首位');
+  assert.ok(!w.keys.some(k => sameAssetKey(want, k)), '重复收藏当前资产');
+  await reopen();
+  await waitPage(page, s => { assert.equal(s.star, mid.star, '再次进入后收藏状态未保持'); return s.star; });
+  await toggleStar(page);
+  await waitPage(page, s => { assert.equal(s.star, before, '收藏状态未恢复'); return '已恢复收藏'; });
+  await ensureHome(page);
+  await waitWatchlist(page, w.keys);
+  setFavoriteRestore(null);
+  return '收藏切换并已恢复原顺序';
 }
 
 async function clipboard(page) {
@@ -423,15 +387,16 @@ async function clipboard(page) {
   catch { return null; }
 }
 
+const CLIP_MARK = 'qa-market-clipboard-mark';
+
 async function waitClipboard(page, pred, ms = 8000) {
   const end = Date.now() + ms;
-  let last = await clipboard(page);
   while (Date.now() < end) {
-    last = await clipboard(page);
+    const last = await clipboard(page);
     if (pred(last)) return last;
     await page.waitForTimeout(200);
   }
-  return last;
+  throw new Error('剪贴板未写入本次结果');
 }
 
 async function writeClipboard(page, value) {
@@ -439,49 +404,97 @@ async function writeClipboard(page, value) {
   catch { return false; }
 }
 
-async function verifiedSample(grade) {
-  const misses = [];
-  for (const sample of riskCandidates[grade]) {
-    try {
-      const goplus = await fetchGoPlus(sample.net, sample.address);
-      const security = await fetchSecurity(riskNets[sample.net].chainId, sample.address);
-      const items = itemsOf(security);
-      const g = gradeOf(items);
-      if (grade === 'risk' && g.risk < 1) { misses.push(`${sample.address} 当前无风险项`); continue; }
-      if (grade === 'caution' && (g.risk > 0 || g.caution < 1)) { misses.push(`${sample.address} 当前不是仅注意项`); continue; }
-      if (grade === 'safe') {
-        const item = items.find(i => zh(i.label) === zh(sample.item) || i.label === sample.item);
-        if (!item || item.riskType !== 'safe') { misses.push(`${sample.address} 的 ${sample.item} 当前不是安全`); continue; }
-      }
-      return { ...sample, goplus, items, grade: g, security };
-    } catch (error) {
-      misses.push(`${sample.address}：${error.message}`);
+export async function withClipboard(page, t, run) {
+  const before = await clipboard(page);
+  if (before == null) return skip('当前环境不能读取剪贴板');
+  if (!await writeClipboard(page, CLIP_MARK)) return skip('当前环境不能写入剪贴板');
+  let actionCompleted = false;
+  try {
+    const result = await run();
+    actionCompleted = true;
+    return result;
+  } finally {
+    if (!await writeClipboard(page, before) || await clipboard(page) !== before) {
+      t.add('恢复：剪贴板', 'failed', '原剪贴板内容未恢复');
+      if (actionCompleted) throw new Error('原剪贴板内容未恢复');
     }
   }
-  return { miss: misses.join('；') || '没有可用样本' };
 }
 
-async function dailyUnsafe() {
-  const picked = [];
-  const misses = [];
-  for (const net of Object.keys(riskNets)) {
-    const found = [];
-    for (const sample of riskCandidates.risk.filter(s => s.net === net).concat(riskCandidates.caution.filter(s => s.net === net))) {
-      if (found.length >= 2) break;
-      try {
-        await fetchGoPlus(sample.net, sample.address);
-        const items = itemsOf(await fetchSecurity(riskNets[sample.net].chainId, sample.address));
-        const g = gradeOf(items);
-        if (g.risk + g.caution < 1) continue;
-        found.push({ ...sample, items, grade: g, goplus: await fetchGoPlus(sample.net, sample.address) });
-      } catch (error) {
-        misses.push(`${net} ${sample.address}：${error.message}`);
-      }
+async function assertTradeIdentity(page, { kind, symbol, name } = {}) {
+  if (kind === '股票') {
+    const target = foreground(page, 'market.detail.stock-trade-target');
+    await target.waitFor({ state: 'visible', timeout: slow });
+    const stock = await waitPage(page, s => {
+      assert.equal(detailAssetKey(s.url), `stock:${symbol}`, '当前详情不是目标股票');
+      assert.ok(s.title.includes(symbol) && (!name || s.title.includes(name)), '当前股票标题不匹配');
+      return s;
+    });
+    const trigger = target.locator(selector('market.detail.stock-variant-trigger')).filter({ visible: true });
+    await trigger.waitFor({ state: 'visible', timeout: slow });
+    const rows = page.locator(selector('market.detail.stock-variant-row')).filter({ visible: true });
+    const shown = await trigger.innerText();
+    await click(page, trigger);
+    try {
+      await rows.first().waitFor({ state: 'visible', timeout: slow });
+      // The trigger index is from the source list; the dropdown reorders variants.
+      const selected = (await projectReactAll(rows, fiber => {
+        for (let f = fiber; f; f = f.return) {
+          const p = f.memoizedProps;
+          if (typeof p?.selected === 'boolean' && typeof p?.variant?.tokenId === 'string') {
+            return p.selected ? { symbol: p.variant.symbol, issuer: p.variant.issuer } : null;
+          }
+        }
+        return null;
+      })).filter(Boolean);
+      assert.equal(selected.length, 1, '当前股票的变体列表没有唯一所选项');
+      const [{ symbol: expectedToken, issuer }] = selected;
+      assert.match(expectedToken ?? '', /^[A-Za-z0-9._-]+$/, '所选变体缺少代币代码');
+      const panelSymbol = shown.trim().split(/\s+/)[0];
+      assert.equal(panelSymbol, expectedToken, '交易面板未显示当前股票的所选代币变体');
+      const issuerCode = issuer?.trim().toLowerCase();
+      const issuerLabels = new Map([
+        ['bstock', 'bStocks'], ['bstocks', 'bStocks'], ['coingecko', 'Ondo'],
+        ['ondo', 'Ondo'], ['xstock', 'xStocks'], ['xstocks', 'xStocks'],
+      ]);
+      const issuerLabel = issuerLabels.get(issuerCode) ?? issuer?.trim();
+      if (issuerLabel) assert.ok(tokenWord(issuerLabel).test(shown), `交易面板未显示所选代币的发行方 ${issuerLabel}`);
+      assert.equal(detailAssetKey(page.url()), detailAssetKey(stock.url), '读取变体时当前股票被切换');
+      return [symbol, expectedToken, issuerLabel].filter(Boolean).join(' / ');
+    } finally {
+      await page.keyboard.press('Escape');
+      await rows.first().waitFor({ state: 'hidden', timeout: slow });
     }
-    if (found.length < 2) misses.push(`${net} 经复核的不安全合约不足 2 个`);
-    picked.push(...found);
   }
-  return { picked, misses };
+  const to = page.locator(selector('swap.swap-to-token-selector')).filter({ visible: true });
+  assert.ok(await to.count(), '兑换面板缺少买入标的');
+  const shown = (await to.first().innerText()).replace(/\s+/g, ' ').trim();
+  assert.ok(tokenWord(symbol).test(shown), `交易面板买入标的不是 ${symbol}`);
+  return shown;
+}
+
+async function stockSession(page, symbol) {
+  const header = foreground(page, 'market.detail.price');
+  const until = Date.now() + slow;
+  for (;;) {
+    try {
+      const [market] = await projectReactAll(header, fiber => {
+        for (let f = fiber; f; f = f.return) {
+          const value = f.memoizedProps?.value;
+          if (value?.isStockRoute && value.stockId && value.stockDetail?.marketStatus) {
+            const { isOpen, session } = value.stockDetail.marketStatus;
+            return { stockId: value.stockId, isOpen, session };
+          }
+        }
+        return null;
+      });
+      if (market?.stockId === symbol && typeof market.isOpen === 'boolean') return market;
+    } catch (error) {
+      if (!/Uncommitted React|Detached React|React child absent|Inconsistent React branches/.test(error.message)) throw error;
+    }
+    if (Date.now() >= until) throw new Error(`${symbol} 的当前市场开休市状态未加载`);
+    await page.waitForTimeout(150);
+  }
 }
 
 export function desktopDetail(screenshotDir) {
@@ -602,11 +615,16 @@ export function desktopDetail(screenshotDir) {
       assert.ok((s.body.match(/[+-]?\d+(\.\d+)?%/g) ?? []).length >= 4, '价格表现缺少百分比');
       return '价格表现齐全';
     }));
-    await must('核对简介区块', async () => waitPage(page, s => {
-      if (!has(s.body, '关于', '關於')) return skip('当前资产无简介区块');
-      assert.ok(has(s.body, '关于 BTC', '關於 BTC', '关于', '關於'), '缺少关于标题');
+    await must('核对简介区块', async () => {
+      const about = foreground(page, 'market.detail.about');
+      if (!await about.count()) return skip('当前资产无简介区块');
+      const title = await about.innerText();
+      assert.ok(has(title, '关于', '關於'), '缺少关于标题');
+      const desc = foreground(page, 'market.detail.about-description');
+      assert.ok(await desc.count(), '缺少简介正文');
+      assert.ok((await desc.innerText()).trim(), '简介正文为空');
       return '已显示简介';
-    }));
+    });
     await must('桌面概览按三列观察', async () => waitPage(page, s => {
       assert.ok(has(s.body, '市值'), '概览未加载');
       return '桌面宽屏概览已展示指标';
@@ -634,25 +652,16 @@ export function desktopDetail(screenshotDir) {
   const topTrade = flow('MARKET-DETAIL-005', async ({ page, must, setFavoriteRestore }) => {
     await must('核对右侧兑换面板身份', async () => {
       await fromList(page, '主流币', r => names(r)[0] === 'BTC');
-      return waitPage(page, s => {
-        if (has(s.body, '交易不可用', '交易不可用')) return skip('当前路由关闭交易');
-        assert.ok(/BTC/.test(s.trade + s.body), '交易面板标的不是 BTC');
-        return '交易面板对应当前资产';
+      const s = await waitPage(page, x => {
+        if (has(x.trade, '交易不可用')) return skip('当前路由关闭交易');
+        assert.ok(x.trade, '交易面板未加载');
+        return x;
       });
+      if (typeof s === 'string') return s;
+      await assertTradeIdentity(page, { kind: '主流币', symbol: 'BTC' });
+      return '交易面板对应当前资产';
     });
-    await must('收藏后再次进入状态保持', async () => {
-      const before = await waitPage(page, s => s.star);
-      rememberStar(page, setFavoriteRestore, before, () => fromList(page, '主流币', r => names(r)[0] === 'BTC'));
-      await toggleStar(page);
-      const mid = await waitPage(page, s => { assert.notEqual(s.star, before, '收藏状态未切换'); return s.star; });
-      await ensureHome(page);
-      await fromList(page, '主流币', r => names(r)[0] === 'BTC');
-      await waitPage(page, s => { assert.equal(s.star, mid, '再次进入后收藏状态未保持'); return s.star; });
-      await toggleStar(page);
-      await waitPage(page, s => { assert.equal(s.star, before, '收藏状态未恢复'); return '已恢复收藏'; });
-      setFavoriteRestore(null);
-      return '收藏切换并已恢复';
-    });
+    await must('收藏后再次进入状态保持', async () => keepFavorite(page, setFavoriteRestore, () => fromList(page, '主流币', r => names(r)[0] === 'BTC')));
     await must('返回后保留主流币标签', async () => {
       await ensureHome(page);
       const list = await open(page, '主流币');
@@ -671,9 +680,7 @@ export function desktopDetail(screenshotDir) {
       await openTab(page, '概览');
       return waitPage(page, s => {
         assert.ok(has(s.body, '市值'), '概览未加载完成');
-        if (![...s.body.matchAll(/--/g)].length) return '当前指标均有数据';
-        assert.ok(s.price.some(v => /^\$\d/.test(v)) || has(s.body, '市值'), '缺数时其他字段消失');
-        return '缺数字段显示占位';
+        return assertPlaceholderFields(s.body, ['市值', '24小时交易量', '流通供应量', 'FDV']);
       });
     });
     await must('切换资产后不残留上一资产指标', async () => {
@@ -730,22 +737,25 @@ export function desktopDetail(screenshotDir) {
     await must('标题入口打开股票分类', async () => {
       return assertSelectorCategory(page, { tab: '股票' });
     });
+    const market = await must('读取该股票的当前市场状态', async () => {
+      const state = await stockSession(page, 'AAPL');
+      return { ...state, detail: `${state.session || '市场状态'} / ${state.isOpen ? '开盘' : '休市'}` };
+    });
     await must('核对当前开休市默认价格来源', async () => waitPage(page, s => {
       assert.ok(s.sharePrice && s.tokenPrice, '缺少正股价 / 代币价格切换');
-      assert.ok(s.session, '开休市状态仍在加载');
-      if (s.session === 'open') assert.equal(s.priceMode, 'share', '开盘应默认正股价');
+      if (market.isOpen) assert.equal(s.priceMode, 'share', '开盘应默认正股价');
       else assert.equal(s.priceMode, 'token', '休市应默认代币价格');
-      return `${s.session} 默认 ${s.priceMode}`;
+      return `${market.session || (market.isOpen ? '开盘' : '休市')} 默认 ${s.priceMode}`;
     }));
     await must('开盘默认正股价', async () => {
       const s = await readPage(page);
-      if (s.session !== 'open') return skip('当前非开盘时段，开盘默认正股价受阻');
+      if (!market.isOpen) return skip('当前非开盘时段，开盘默认正股价受阻');
       assert.equal(s.priceMode, 'share', '开盘默认不是正股价');
       return s.price[0];
     });
     await must('休市默认代币价格', async () => {
       const s = await readPage(page);
-      if (s.session !== 'closed') return skip('当前非休市时段，休市默认代币价格受阻');
+      if (market.isOpen) return skip('当前非休市时段，休市默认代币价格受阻');
       assert.equal(s.priceMode, 'token', '休市默认不是代币价格');
       return s.price[0];
     });
@@ -758,9 +768,9 @@ export function desktopDetail(screenshotDir) {
       return waitPage(page, s => { assert.equal(s.priceMode, before.priceMode, '切回后价格来源未恢复'); return `${before.price[0]} → ${mid.price[0]} → ${s.price[0]}`; });
     });
     await must('核对开休市状态与图表', async () => waitPage(page, s => {
-      assert.ok(s.session || /开盘|休市|交易/.test(s.body), '未显示开休市状态');
+      assert.ok(s.sessionBadge, '价格区未显示当前市场时段徽标');
       assert.ok(s.chart, '未显示图表区域');
-      return s.session || '已显示状态';
+      return s.sessionBadge;
     }));
   });
 
@@ -802,8 +812,12 @@ export function desktopDetail(screenshotDir) {
         seen.push('分析师评级');
       }
       if (has(s.body, '财务指标', '財務指標')) {
-        assert.ok(has(s.body, '年度') && has(s.body, '季度'), '财务指标缺少年度/季度');
-        seen.push('财务指标');
+        const period = await waitPage(page, fresh => {
+          assert.ok(has(fresh.body, '财务指标', '財務指標') &&
+            has(fresh.body, '年度') && has(fresh.body, '季度'), '财务指标加载后仍缺少年度/季度');
+          return '财务指标（年度、季度）';
+        });
+        seen.push(period);
       }
       if (await foreground(page, 'market.detail.stock-news').count()) seen.push('新闻');
       return seen.join('、') || '当前股票无事件、评级、财务或新闻区块';
@@ -814,43 +828,79 @@ export function desktopDetail(screenshotDir) {
     await must('打开股票我的仓位', async () => {
       await fromList(page, '股票', r => r.key === 'stock:AAPL' || names(r).includes('AAPL'));
       await click(page, foreground(page, 'market.detail.stock-tab-position'));
-      return waitPage(page, s => { assert.ok(has(s.body, '我的仓位', '我的倉位'), '未进入我的仓位'); return '已打开我的仓位'; });
+      return waitPage(page, s => {
+        assert.ok(/我的[仓倉]位/.test(s.tabOn), `未选中我的仓位：${s.tabOn || '无'}`);
+        assert.ok(!has(s.body, '分析师评级', '分析師評級', '财务指标', '財務指標'), '仍停留在概览');
+        if (s.posEmpty || has(s.body, '暂无仓位', '暫無倉位', 'No positions')) {
+          assert.ok(s.posEmpty, '仓位空态未出现「暂无仓位」');
+          assert.ok(!/\d+(\.\d+)?\s*(股|shares?)/i.test(s.body), '无持仓时仍显示仓位数量');
+          return '无持仓，未显示数量';
+        }
+        assert.ok(/AAPL/.test(s.title.join(' ')), '仓位页标的不是 AAPL');
+        assert.ok(!has(s.body, '暂无仓位', '暫無倉位', 'No positions'), '有持仓时仍显示暂无仓位');
+        assert.ok(/\d+(\.\d+)?\s*(股|shares?)/i.test(s.body) || /数量|數量|持仓|持倉/.test(s.body) && /\d/.test(s.body), '有持仓时未显示数量');
+        assert.ok(/\$\d/.test(s.body), '有持仓时未显示估值');
+        return '已展示当前股票仓位';
+      });
     });
     await must('如有多个代币变体则切换交易标的', async () => {
       await click(page, foreground(page, 'market.detail.stock-tab-overview'));
       const target = foreground(page, 'market.detail.stock-trade-target');
       if (!await target.count()) return skip('当前股票没有可切换的代币变体入口');
-      const before = await waitPage(page, s => s.title.join(' '));
-      return `${before} 仍停留在同一股票`;
+      const beforeTitle = await waitPage(page, s => s.title.join(' '));
+      const beforeTarget = (await target.innerText()).replace(/\s+/g, ' ').trim();
+      const trigger = foreground(page, 'market.detail.stock-variant-trigger');
+      if (!await trigger.count()) return skip('当前股票没有可切换的代币变体入口');
+      await click(page, trigger);
+      const rows = page.locator(selector('market.detail.stock-variant-row')).filter({ visible: true });
+      const count = await rows.count();
+      if (count < 2) {
+        await page.keyboard.press('Escape');
+        return skip('当前股票只有一个代币变体');
+      }
+      await click(page, rows.nth(1));
+      const after = await waitPage(page, s => {
+        assert.ok(s.title.includes('AAPL') && /AAPL|苹果|Apple/i.test(s.title.join(' ')), '切换变体后未停留在同一股票');
+        return s;
+      });
+      const afterTarget = (await foreground(page, 'market.detail.stock-trade-target').innerText()).replace(/\s+/g, ' ').trim();
+      assert.notEqual(afterTarget, beforeTarget, '交易标的未切换为所选变体');
+      await click(page, foreground(page, 'market.detail.stock-variant-trigger'));
+      await click(page, page.locator(selector('market.detail.stock-variant-row')).filter({ visible: true }).nth(0));
+      const restored = (await foreground(page, 'market.detail.stock-trade-target').innerText()).replace(/\s+/g, ' ').trim();
+      assert.equal(restored, beforeTarget, '变体未恢复为切换前标的');
+      return `${after.title.join(' ')} ${beforeTitle}`;
     });
   });
 
   const stockTrade = flow('MARKET-DETAIL-011', async ({ page, must, setFavoriteRestore }) => {
     await must('核对右侧交易面板身份', async () => {
       await fromList(page, '股票', r => r.key === 'stock:AAPL' || names(r).includes('AAPL'));
-      return waitPage(page, s => {
-        assert.ok(/AAPL|苹果|Apple/i.test(s.trade + s.title.join(' ') + s.body), '交易面板标的不是当前股票');
-        return '交易面板对应当前股票';
-      });
+      await waitPage(page, s => { assert.ok(s.trade, '交易面板未加载'); return s; });
+      return assertTradeIdentity(page, { kind: '股票', symbol: 'AAPL', name: '苹果' });
     });
     await must('收藏后再次进入状态保持', async () => {
-      const before = await waitPage(page, s => s.star);
-      rememberStar(page, setFavoriteRestore, before, () => fromList(page, '股票', r => r.key === 'stock:AAPL' || names(r).includes('AAPL')));
-      await toggleStar(page);
-      const mid = await waitPage(page, s => { assert.notEqual(s.star, before, '收藏状态未切换'); return s.star; });
       await ensureHome(page);
-      await fromList(page, '股票', r => r.key === 'stock:AAPL' || names(r).includes('AAPL'));
-      await waitPage(page, s => { assert.equal(s.star, mid, '再次进入后收藏状态未保持'); return s.star; });
-      await toggleStar(page);
-      await waitPage(page, s => { assert.equal(s.star, before, '收藏状态未恢复'); return '已恢复收藏'; });
-      setFavoriteRestore(null);
-      return '已恢复收藏';
+      await open(page, '股票');
+      const [sample] = await findListRows(page, '股票', row => row.key.startsWith('stock:') && row.star === false);
+      if (!sample) return skip('股票列表没有未收藏样本');
+      const reopen = async () => {
+        await open(page, '股票');
+        const row = await revealListRow(page, '股票', item => item.key === sample.key);
+        await openDetail(page, '股票', row);
+        await waitPage(page, state => assert.ok(sameAssetKey(detailAssetKey(state.url), sample.key), '收藏样本详情身份不符'));
+      };
+      await reopen();
+      return keepFavorite(page, setFavoriteRestore, reopen);
     });
     await must('返回后保留股票列表', async () => {
+      await fromList(page, '股票', r => r.key === 'stock:AAPL');
       await ensureHome(page);
-      const now = await open(page, '股票');
-      assert.equal(now.tab, '股票', '返回后未停留在股票');
-      return '股票';
+      return waitHome(page, state => {
+        const tab = selectedTab(state);
+        assert.equal(tab, '股票', '返回后未停留在股票');
+        return tab;
+      });
     });
   });
 
@@ -881,7 +931,7 @@ export function desktopDetail(screenshotDir) {
     });
     await must('搜索同一合约进入同一详情', async () => {
       await ensureHome(page);
-      await fromSearch(page, opened.address, { kind: '热门', symbol: opened.symbol, address: opened.address });
+      await fromSearch(page, opened.address, { kind: '热门', symbol: opened.symbol, address: opened.address, route: networkRoute(tokenKeyParts(opened.row.key).chain) });
       return waitPage(page, s => { assertTokenTabs(s); return s.title.join(' '); });
     });
     await must('再打开 BTC 与 AAPL 后回到原代币', async () => {
@@ -892,7 +942,7 @@ export function desktopDetail(screenshotDir) {
       await fromList(page, '股票', r => r.key === 'stock:AAPL' || names(r).includes('AAPL'));
       await waitPage(page, assertStockTabs);
       await ensureHome(page);
-      await fromSearch(page, opened.address, { kind: '热门', symbol: opened.symbol, address: opened.address });
+      await fromSearch(page, opened.address, { kind: '热门', symbol: opened.symbol, address: opened.address, route: networkRoute(tokenKeyParts(opened.row.key).chain) });
       return waitPage(page, assertTokenTabs);
     });
     await must('返回后保留热门及原排序', async () => {
@@ -904,7 +954,7 @@ export function desktopDetail(screenshotDir) {
     });
   });
 
-  const tokenPrice = flow('MARKET-DETAIL-014', async ({ page, must }) => {
+  const tokenPrice = flow('MARKET-DETAIL-014', async ({ page, must, t }) => {
     const opened = await must('打开合约代币并核对标题地址', async () => {
       const { row } = await fromList(page, '热门', r => r.key.includes(':') && !/^stock:/.test(r.key));
       const address = addressOf(row);
@@ -917,17 +967,14 @@ export function desktopDetail(screenshotDir) {
       });
       return { address, symbol: names(row)[0], detail: s.title.join(' ') };
     });
-    await must('复制完整合约地址', async () => {
-      const before = await clipboard(page);
-      if (before == null) return skip('当前环境不能读取剪贴板');
+    await must('复制完整合约地址', async () => withClipboard(page, t, async () => {
       const icon = foreground(page, 'market.market-detail-page').locator(selector('market.detail.copy')).filter({ visible: true });
       assert.ok(await icon.count(), '找不到复制按钮');
       await click(page, icon.first());
       const copied = await waitClipboard(page, v => v === opened.address);
-      if (before != null) await writeClipboard(page, before);
-      assert.equal(copied, opened.address, `复制内容不是完整合约地址：${copied}`);
-      return copied;
-    });
+      assert.equal(copied, opened.address, '复制内容不是完整合约地址');
+      return '已复制完整合约地址';
+    }));
     await must('核对主价格、涨跌幅和图表', async () => waitPage(page, s => {
       assert.ok(s.price.some(v => /^\$\d/.test(v)), '主价格不是 USD');
       assert.ok(s.price.some(v => /%/.test(v)), '缺少涨跌幅');
@@ -984,47 +1031,34 @@ export function desktopDetail(screenshotDir) {
     await must('核对右侧兑换面板身份', async () => {
       await ensureHome(page);
       const { row } = await fromList(page, '热门', r => r.key.includes(':') && !/^stock:/.test(r.key));
-      return waitPage(page, s => {
-        assert.ok(s.trade.includes(names(row)[0]) || s.body.includes(names(row)[0]), '交易面板标的与详情不一致');
-        return names(row)[0];
-      });
+      await waitPage(page, s => { assert.ok(s.trade, '交易面板未加载'); return s; });
+      await assertTradeIdentity(page, { kind: '热门', symbol: names(row)[0] });
+      return names(row)[0];
     });
   });
 
-  const tokenShare = flow('MARKET-DETAIL-017', async ({ page, must, setFavoriteRestore }) => {
+  const tokenShare = flow('MARKET-DETAIL-017', async ({ page, must, t, setFavoriteRestore }) => {
     await must('收藏后再次进入状态保持', async () => {
-      const { row } = await fromList(page, '热门', r => r.key.includes(':') && !/^stock:/.test(r.key));
-      const before = await waitPage(page, s => s.star);
-      rememberStar(page, setFavoriteRestore, before, () => fromList(page, '热门', r => r.key === row.key));
-      await toggleStar(page);
-      const mid = await waitPage(page, s => { assert.notEqual(s.star, before, '收藏状态未切换'); return s.star; });
-      await ensureHome(page);
-      await fromList(page, '热门', r => r.key === row.key);
-      await waitPage(page, s => { assert.equal(s.star, mid, '再次进入后收藏状态未保持'); return s.star; });
-      await toggleStar(page);
-      await waitPage(page, s => { assert.equal(s.star, before, '收藏状态未恢复'); return names(row)[0]; });
-      setFavoriteRestore(null);
-      return names(row)[0];
+      const list = await open(page, '热门');
+      const row = list.rows.find(r => r.inView && r.key.includes(':') && !/^stock:/.test(r.key) && r.star === false)
+        ?? list.rows.find(r => r.key.includes(':') && !/^stock:/.test(r.key) && r.star === false);
+      if (!row) return skip('热门列表没有未收藏的合约代币');
+      await openDetail(page, '热门', row);
+      return keepFavorite(page, setFavoriteRestore, () => fromList(page, '热门', r => r.key === row.key));
     });
     await must('打开分享并核对内容', async () => {
-      const before = await clipboard(page);
       if (!await foreground(page, 'market.detail.share').count()) return skip('详情页没有分享按钮');
-      await click(page, foreground(page, 'market.detail.share'));
-      const now = await readPage(page);
-      const path = decodeURIComponent(new URL(now.url).pathname);
-      const token = path.split('/').filter(Boolean).at(-1);
-      const copied = await waitClipboard(page, v => Boolean(v) && /^https:\/\/app\.onekey\.so\/market\//.test(v) &&
-        Boolean(token) && v.toLowerCase().includes(token.toLowerCase()));
-      if (before != null) await writeClipboard(page, before);
-      if (!copied) return skip('分享后不能读取剪贴板');
-      assert.match(copied, /^https:\/\/app\.onekey\.so\/market\//, `分享内容不是当前详情链接：${copied}`);
-      assert.ok(token && copied.toLowerCase().includes(token.toLowerCase()), `分享链接未对应当前详情：${copied}`);
-      return copied;
+      return withClipboard(page, t, async () => {
+        await click(page, foreground(page, 'market.detail.share'));
+        const now = await readPage(page);
+        const copied = await waitClipboard(page, v => {
+          try { assertShareClipboard(v, now.url); return true; }
+          catch { return false; }
+        });
+        return assertShareClipboard(copied, now.url);
+      });
     });
-    await must('缺数显示占位', async () => waitPage(page, s => {
-      if (!s.body.includes('--')) return '当前指标均有数据';
-      return '缺数字段显示占位';
-    }));
+    await must('缺数显示占位', async () => waitPage(page, s => assertPlaceholderFields(s.body, ['市值', '流动性', '持币地址', '24小时交易量', 'FDV'])));
   });
 
   const riskSample = { net: 'eth', address: '0x839e71613f9aa06e5701cf6de63e303616b0dde3' };

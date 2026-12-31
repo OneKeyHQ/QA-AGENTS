@@ -99,6 +99,10 @@ test('sidebar mirrors the home list', () => {
   assertSideOrder(bar(rows), list);
   assert.throws(() => assertSideOrder(bar([coin, perp, stock]), list), /不符/);
   assert.throws(() => assertSideOrder(bar([coin]), list), /条数/);
+  const link = side('LINK', ['LINK', '0xAbCd...1234', '$1B']);
+  assertSideOrder(bar([link]), [token]);
+  assert.throws(() => assertSideOrder(bar([side('LINK', ['LINK', '$1B'])]), [token]), /缺少合约地址/);
+  assert.throws(() => assertSideOrder(bar([stock]), [token]), /不符/);
   assert.throws(() => assertSidebar(bar([])), /没有数据/);
   assert.throws(() => assertSidebar(bar([{ ...coin, star: '#StarOutline' }])), /星标/);
   assertSidebar({ ...bar([]), text: '自选\n未找到结果' }, { allowEmpty: true });

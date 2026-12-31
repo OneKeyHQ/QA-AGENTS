@@ -7,6 +7,7 @@
 import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 import { assertNoSearchApproval } from '../utility/universal-search-platform.mjs';
+import { committedFiber } from '../perps/react-projection.mjs';
 import {
   assertQuote, expectedColumns, guard, panelIdentity, select, selector, sidebar, simplify, timeout, visible, waitFor, waitHome,
 } from './desktop-home.mjs';
@@ -38,6 +39,7 @@ const dom = {
   bannerTitle: selector('market.home.card-title'),
   bannerRow: selector('market.home.card-row'),
   bannerScroller: selector('market.home.card-scroller'),
+  resolveFiber: committedFiber.toString(),
 };
 
 const leverage = /^\d+x$/;
@@ -214,8 +216,9 @@ export function readBanner({ s, scroll }) {
       const whole = sub.parentElement.textContent.trim();
       const i = out.indexOf(whole);
       if (i < 0) continue;
-      const at = [...sub.parentElement.childNodes].slice(0, [...sub.parentElement.childNodes].indexOf(sub))
+      let at = [...sub.parentElement.childNodes].slice(0, [...sub.parentElement.childNodes].indexOf(sub))
         .reduce((n, node) => n + node.textContent.length, 0);
+      at -= sub.parentElement.textContent.length - sub.parentElement.textContent.trimStart().length;
       out[i] = whole.slice(0, at) + [...sub.textContent].map(d => '₀₁₂₃₄₅₆₇₈₉'[d]).join('') + whole.slice(at + sub.textContent.length);
     }
     return out;
@@ -242,6 +245,26 @@ export function readBanner({ s, scroll }) {
       .filter(href => /Chevron(GrabberVer|DownSmall|TopSmall)Outline/.test(href))
       .map(href => href.includes('Down') ? 'desc' : href.includes('Top') ? 'asc' : ''),
   })) : [];
+  // The banner's desktop Table does not have the homepage NativeList row key.
+  // Read only the committed Table row's data, never infer a network from a ticker or logo.
+  const resolveFiber = s.resolveFiber && Function(`return (${s.resolveFiber})`)();
+  const tokenKey = (row, symbol) => {
+    if (!resolveFiber || !symbol) return '';
+    const node = [row, ...row.querySelectorAll('[data-testid^="market-token-row-"]')]
+      .find(el => el.dataset.testid === `market-token-row-${symbol}`);
+    const raw = node && Object.keys(node).find(k => k.startsWith('__reactFiber$'));
+    if (!raw) return '';
+    let fiber;
+    try { fiber = resolveFiber(node[raw]); } catch { return ''; }
+    const keys = new Set();
+    for (let f = fiber; f; f = f.return) {
+      const item = f.memoizedProps?.item;
+      if (item?.symbol === symbol && /^[\w]+--[\w-]+$/.test(item.networkId ?? '') && typeof item.address === 'string') {
+        keys.add(`${item.networkId}:${item.address}:${item.isNative ? 1 : 0}`);
+      }
+    }
+    return keys.size === 1 ? [...keys][0] : '';
+  };
   const rows = rest.map((row, i) => {
     const r = row.getBoundingClientRect();
     const star = row.querySelector(s.star);
@@ -251,6 +274,9 @@ export function readBanner({ s, scroll }) {
       id: star?.dataset.testid ?? '',
       star: star?.querySelector('use')?.getAttribute('href') ?? '',
       inView: Boolean(view) && r.top >= view.top - 1 && r.bottom <= view.bottom + 1,
+      nativeKey: (row.closest('[data-native-list-row-key]')?.getAttribute('data-native-list-row-key') ?? '').replace(/^s:/, '') ||
+        (first === 'list-column-nameTokenAge' || columns.some(c => c.key === 'nameTokenAge')
+          ? tokenKey(row, star?.dataset.testid?.replace(/^market-token-star-/, '')) : ''),
       cells: Object.fromEntries([...row.querySelectorAll(s.column)].map(c => [key(c), cell(c)])),
     };
   });
@@ -278,7 +304,8 @@ export function bannerRow(row, kind) {
     return { ...row, id: cells[0] ?? '', key: `perps:${dex}${cells[0]}`, cells: { ...row.cells, name: cells } };
   }
   if (kind === '股票') return { ...row, id: `market-stock-row-${symbol}`, key: `stock:${symbol}`, cells: { ...row.cells, company: cells } };
-  return { ...row, id: `market-token-row-${symbol}`, key: `${symbol}:${cells.at(-1)}`, cells: { ...row.cells, nameTokenAge: cells } };
+  assert.ok(row.nativeKey && /--/.test(row.nativeKey.split(':')[0] ?? ''), '板块代币行缺少网络标识');
+  return { ...row, id: `market-token-row-${symbol}`, key: row.nativeKey, cells: { ...row.cells, nameTokenAge: cells } };
 }
 const rowName = row => (row.cells.company ?? row.cells.name ?? row.cells.nameTokenAge)[0];
 
@@ -325,19 +352,13 @@ export function missingPreview(assets, rows) {
 }
 
 export function assertBannerDetail(state, kind, row) {
-  if (kind === '合约') {
-    const [symbol, , third] = row.cells.name;
-    // The third line is the venue for builder markets and the full name otherwise.
-    const coin = state.perp.includes(third) ? `${third}:${symbol}` : symbol;
-    return assertDetail(state, kind, { ...row, key: `perps:${coin}` });
-  }
-  if (kind === '股票') return assertDetail(state, kind, row);
-  const name = row.cells.nameTokenAge;
-  const short = name.at(-1).match(/^(\w+)\.{3}(\w+)$/);
+  if (kind === '合约' || kind === '股票') return assertDetail(state, kind, row);
+  const name = row.cells.nameTokenAge ?? row.cells.name ?? [];
+  const short = name.at(-1)?.match(/^(\w+)\.{3}(\w+)$/);
   const address = decodeURIComponent(new URL(state.url).pathname).split('/').at(-1);
   if (short) assert.ok(address.toLowerCase().startsWith(short[1].toLowerCase()) && address.toLowerCase().endsWith(short[2].toLowerCase()),
     `详情合约地址不符：${address}`);
-  return assertDetail(state, kind, { ...row, key: `:${address}` });
+  return assertDetail(state, kind, row);
 }
 
 // ── Interactions ─────────────────────────────────────────────
@@ -416,8 +437,8 @@ const settledBanner = (page, opts, check = () => {}) => still(
   fn => waitFor(page, readBanner, { s: dom }, fn, slow),
   st => { const v = assertBanner(st, opts); check(v); return v; },
   v => [v.kind, v.top, v.rows.map(r => r.key), sortState(v)]);
-const bannerCell = (page, state, key, slot = 0) => bannerBody(page).locator(`[data-testid="list-column-${key}"]`).nth(slot);
-const bannerStar = (page, state, row) => bannerCell(page, state, state.first.replace('list-column-', ''), row.slot).locator(dom.star);
+const bannerCell = (page, key, slot = 0) => bannerBody(page).locator(`[data-testid="list-column-${key}"]`).nth(slot);
+const bannerStar = (page, state, row) => bannerCell(page, state.first.replace('list-column-', ''), row.slot).locator(dom.star);
 const onBanner = page => /^\/market\/banner\//.test(new URL(page.url()).pathname);
 
 async function leave(page) {
@@ -478,8 +499,8 @@ async function switchTab(page, tab, title) {
   return settledBanner(page, { title, tab });
 }
 
-async function sortBanner(page, state, opts, key, part, order) {
-  await click(page, bannerCell(page, state, key).locator('svg').nth(part));
+async function sortBanner(page, opts, key, part, order) {
+  await click(page, bannerCell(page, key).locator('svg').nth(part));
   return settledBanner(page, opts, st => {
     assert.equal(sortState(st), order ? `${key}:${part}:${order}` : '', `${key}：排序箭头不符`);
     if (order) assertSorted(st.rows, key, order, part);
@@ -611,7 +632,7 @@ export function desktopHomeFeatured(screenshotDir) {
         return waitWatchlist(page, w.keys);
       }, () => clean]);
       await must(`在弹窗收藏 ${fav.cells[0]}`, async () => { await openNews(page); await click(page, newsStar(page, fav.card, fav.key)); return expectStar(true); });
-      await must('自选新增 1 项', async () => { await closeNews(page); return waitWatchlist(page, [...w.keys, fav.key]); });
+      await must('自选新增 1 项', async () => { await closeNews(page); return waitWatchlist(page, [fav.key, ...w.keys]); });
       await must(`重新打开弹窗取消收藏 ${fav.cells[0]}`, async () => { await openNews(page); await expectStar(true); await click(page, newsStar(page, fav.card, fav.key)); return expectStar(false); });
       await must('自选移除 1 项', async () => { await closeNews(page); const r = await waitWatchlist(page, w.keys); clean = true; return r; });
     });
@@ -654,13 +675,13 @@ export function desktopHomeFeatured(screenshotDir) {
       const label = `${state.title}/${kind === '热门' ? '加密货币' : kind}`;
       const [[a, pa], [b, pb]] = sortPlan[kind];
       if (state.rows.length >= 3) await must(`${label}：排序三态与切换排序列`, async () => {
-        const desc = assertSorted((await sortBanner(page, state, opts, a, pa, 'desc')).rows, a, 'desc', pa);
-        await sortBanner(page, state, opts, a, pa, 'asc');
-        await sortBanner(page, state, opts, a, pa, '');
-        await sortBanner(page, state, opts, a, pa, 'desc');
-        await sortBanner(page, state, opts, b, pb, 'desc');
-        await sortBanner(page, state, opts, b, pb, 'asc');
-        await sortBanner(page, state, opts, b, pb, '');
+        const desc = assertSorted((await sortBanner(page, opts, a, pa, 'desc')).rows, a, 'desc', pa);
+        await sortBanner(page, opts, a, pa, 'asc');
+        await sortBanner(page, opts, a, pa, '');
+        await sortBanner(page, opts, a, pa, 'desc');
+        await sortBanner(page, opts, b, pb, 'desc');
+        await sortBanner(page, opts, b, pb, 'asc');
+        await sortBanner(page, opts, b, pb, '');
         return `${a} ${desc}`;
       });
       if (!scrolled && state.max > 300) {
@@ -681,7 +702,7 @@ export function desktopHomeFeatured(screenshotDir) {
         const s = await settledBanner(page, opts);
         const row = s.rows.find(r => r.inView);
         assert.ok(row, '没有可见行');
-        await click(page, bannerCell(page, s, kind === '热门' ? 'marketCapPrice' : 'price', row.slot));
+        await click(page, bannerCell(page, kind === '热门' ? 'marketCapPrice' : 'price', row.slot));
         return { ...row, detail: await waitDetail(page, d => assertBannerDetail(d, kind, row)) };
       });
       await must(`${label}：返回原板块列表和标签`, async () => {
@@ -735,7 +756,7 @@ export function desktopHomeFeatured(screenshotDir) {
         return waitWatchlist(page, w.keys);
       }, () => clean]);
       await must(`${card.title}：收藏 ${rowName(fav)}`, async () => { await openBanner(page, card); return toggle(true); });
-      await must('自选新增 1 项', async () => { await home(page); return waitWatchlist(page, [...w.keys, fav.key]); });
+      await must('自选新增 1 项', async () => { await home(page); return waitWatchlist(page, [fav.key, ...w.keys]); });
       await must(`${card.title}：重新进入并取消收藏`, async () => { await openBanner(page, card); return toggle(false); });
       await must('自选移除 1 项', async () => { await home(page); const r = await waitWatchlist(page, w.keys); clean = true; return r; });
     });

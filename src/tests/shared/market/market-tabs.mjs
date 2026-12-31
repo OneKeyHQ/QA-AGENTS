@@ -62,6 +62,19 @@ function hasAnyLabel(text, tab) {
 }
 
 export function classifyMarketTabs(textContent = '') {
+  if (textContent && typeof textContent === 'object') {
+    const main = (textContent.main ?? []).map((item) => String(item).trim()).filter(Boolean);
+    const sub = (textContent.sub ?? []).map((item) => String(item).trim()).filter(Boolean);
+    const visibleMainTabs = MARKET_MAIN_TABS.filter((tab) => main.some((label) => marketTabLabels(tab).includes(label)));
+    const visibleWatchlistSubTabs = MARKET_WATCHLIST_SUBTABS.filter((tab) => sub.some((label) => marketTabLabels(tab).includes(label)));
+    return {
+      visibleMainTabs,
+      visibleWatchlistSubTabs,
+      hasCurrentMainTabs: visibleMainTabs.length === MARKET_MAIN_TABS.length,
+      hasCurrentWatchlistSubTabs: visibleWatchlistSubTabs.length === MARKET_WATCHLIST_SUBTABS.length,
+      hasLegacySpotMainTab: main.some((label) => marketTabLabels('现货').includes(label)),
+    };
+  }
   const normalized = String(textContent).replace(/\s+/g, ' ').trim();
   const visibleMainTabs = MARKET_MAIN_TABS.filter((tab) => hasAnyLabel(normalized, tab));
   const visibleWatchlistSubTabs = MARKET_WATCHLIST_SUBTABS.filter((tab) => hasAnyLabel(normalized, tab));
@@ -75,6 +88,7 @@ export function classifyMarketTabs(textContent = '') {
     visibleMainTabs,
     visibleWatchlistSubTabs,
     hasCurrentMainTabs: visibleMainTabs.length === MARKET_MAIN_TABS.length,
+    hasCurrentWatchlistSubTabs: visibleWatchlistSubTabs.length === MARKET_WATCHLIST_SUBTABS.length,
     hasLegacySpotMainTab: spotIndex >= 0 && spotIndex < firstMainIndex,
   };
 }

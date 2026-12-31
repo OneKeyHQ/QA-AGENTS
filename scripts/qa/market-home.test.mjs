@@ -5,15 +5,26 @@ import { mustStopAfterResult } from '../../src/tests/helpers/execution-policy.mj
 import { testCases, run } from '../../src/tests/desktop/market/home.test.mjs';
 import {
   assertCards, assertLayout, assertPanel, assertSearch, assertSearchCleared, desktopHomeSmoke,
-  readMarketHome, readSearch, selectedTab,
+  exactNativeSearchRow, readMarketHome, readSearch, selectedTab,
 } from '../../src/tests/shared/market/desktop-home.mjs';
 import {
   assertAnchored, assertAssetDetail, assertBanner, assertBannerDetail, assertNews, assertStrip, bannerRow, missingPreview,
 } from '../../src/tests/shared/market/desktop-home-featured.mjs';
 import {
   activeChip, assertDetail, assertDisjoint, assertNetwork, assertPerpRow, assertRows, assertSorted,
-  assertWatchlist, parseNumber, sortState, starOn,
+  assertWatchlist, isUnstarredNative, parseNumber, sortState, starOn,
 } from '../../src/tests/shared/market/desktop-home-actions.mjs';
+import { assertShareClipboard, detailAssetKey, withClipboard } from '../../src/tests/shared/market/desktop-detail.mjs';
+
+test('native favorites use live rows without reusing an existing favorite or a same-symbol contract', () => {
+  const row = { key: 'asset:avax', star: false, cells: { name: ['AVAX', 'Avalanche'] } };
+  assert.equal(isUnstarredNative(row, ['asset:btc', 'asset:eth', 'asset:sol']), true);
+  assert.equal(isUnstarredNative(row, ['asset:avax']), false);
+  assert.equal(isUnstarredNative({ ...row, star: true }, []), false);
+  assert.equal(isUnstarredNative({ ...row, star: null }, []), false);
+  assert.equal(isUnstarredNative({ ...row, key: 'evm--43114:0xabc:0' }, []), false);
+  assert.equal(isUnstarredNative({ ...row, cells: { name: ['AVAX'] } }, []), false);
+});
 
 const tabs = ['自选', '热门', '股票', '主流币', '合约'];
 const header = {
@@ -197,6 +208,14 @@ test('search rejects the default list, a stale query and a non-native first row'
   assert.throws(() => assertCards({ ...snapshot(), prev: true }), /首页/);
 });
 
+test('home favorite sync ignores a same-name contract result and requires a real star', () => {
+  const native = { cells: ['TRX', 'TRON', '$0.285', '+1.00%'], contract: false, star: '#onekey-StarOutline' };
+  const wrapped = { ...native, contract: true, star: '#onekey-StarSolid' };
+  assert.equal(exactNativeSearchRow({ tabs: 3, rows: [wrapped, native] }, 'TRX', 'TRON'), native);
+  assert.throws(() => exactNativeSearchRow({ tabs: 3, rows: [wrapped] }, 'TRX', 'TRON'), /命中 0 条/);
+  assert.throws(() => exactNativeSearchRow({ tabs: 3, rows: [{ ...native, star: '' }] }, 'TRX', 'TRON'), /收藏图标/);
+});
+
 const row = (key, cells = {}, index = 0) => ({ key, index, id: `market-token-row-${cells.name?.[0] ?? 'X'}`, cells: { name: ['X'], ...cells } });
 const col = (...values) => values.map((v, i) => row(`k${i}`, { v: [v] }, i));
 
@@ -237,14 +256,18 @@ test('detail must match the clicked asset and layout; watchlist compares exact s
   assert.throws(() => assertDetail({ ...page, kinds: ['热门'] }, '主流币', eth), /布局/);
   assert.throws(() => assertDetail({ ...page, url: 'file:///market/token/eth?marketTokenId=btc' }, '主流币', eth), /标识/);
   const token = row('evm--1:0xabc:0', { name: ['LINK'] });
+  assert.match(assertDetail({ ...page, kinds: ['热门'], title: ['LINK'], url: 'file:///market/token/eth/0xabc' }, '热门', token), /LINK/);
   assert.throws(() => assertDetail({ ...page, kinds: ['热门'], title: ['LINK'], url: 'file:///market/token/eth/0xdef' }, '热门', token), /地址/);
+  assert.throws(() => assertDetail({ ...page, kinds: ['热门'], title: ['LINK'], url: 'file:///market/token/bsc/0xabc' }, '热门', token), /网络/);
+  assert.throws(() => assertDetail({ ...page, kinds: ['热门'], title: ['LINK'], url: 'file:///market/token/eth/0xabc' }, '热门', row(':0xabc', { name: ['LINK'] })), /来源网络/);
   const nvda = row('perps:xyz:NVDA', { name: ['NVDA', '10x', 'xyz'] });
   assertDetail({ url: 'file:///perps', perp: ['NVDAUSDC', '永续', 'xyz'] }, '合约', nvda);
   assert.throws(() => assertDetail({ url: 'file:///perps', perp: ['BTCDUSDC'] }, '合约', row('perps:BTC', { name: ['BTC'] })), /交易对/);
   assert.equal(starOn('#onekey-StarSolid'), true);
   assert.throws(() => starOn(''), /星标/);
-  assertWatchlist(['b', 'a'], ['a', 'b']);
-  assert.throws(() => assertWatchlist(['a'], ['a', 'b']), /自选集合/);
+  assertWatchlist(['a', 'b'], ['a', 'b']);
+  assert.throws(() => assertWatchlist(['b', 'a'], ['a', 'b']), /顺序/);
+  assert.throws(() => assertWatchlist(['a'], ['a', 'b']), /顺序/);
 });
 
 test('highlights reject excess assets, wrong leverage, missed anchors and crossed assets', () => {
@@ -286,8 +309,50 @@ test('banner lists reject wrong tabs, mixed asset types and missing preview asse
   assert.throws(() => assertBanner({ ...state, rows: [row, row] }), /重复行/);
   assert.deepEqual(missingPreview(['苹果', '微软'], rows), ['微软']);
   assert.equal(bannerRow({ ...row, cells: { name: ['N', 'NOW', '10x', 'xyz'] } }, '合约').key, 'perps:xyz:NOW');
-  const token = bannerRow({ ...row, id: 'market-token-star-SHIB', cells: { nameTokenAge: ['SHIB', 'SHIBA INU', '0x95ad...c4ce'] } }, '热门');
+  const perp = bannerRow({ ...row, cells: { name: ['N', 'NOW', '10x', 'xyz'] } }, '合约');
+  assertBannerDetail({ url: 'file:///perps', perp: ['NOWUSDC', '永续', 'xyz'] }, '合约', perp);
+  assert.throws(() => assertBannerDetail({ url: 'file:///perps', perp: ['NOWUSDC', '永续'] }, '合约', perp), /来源/);
+  assert.throws(() => bannerRow({ ...row, id: 'market-token-star-SHIB', cells: { nameTokenAge: ['SHIB', 'SHIBA INU', '0x95ad...c4ce'] } }, '热门'), /网络标识/);
+  const token = bannerRow({ ...row, id: 'market-token-star-SHIB', nativeKey: 'evm--1:0x95ad00c4ce:0', cells: { nameTokenAge: ['SHIB', 'SHIBA INU', '0x95ad...c4ce'] } }, '热门');
   const page = { url: 'file:///market/token/eth/0x95ad00c4ce', kinds: ['热门'], title: ['SHIB'], price: ['$0.05', '+1%'] };
   assertBannerDetail(page, '热门', token);
   assert.throws(() => assertBannerDetail({ ...page, url: 'file:///market/token/eth/0x1111c4ce' }, '热门', token), /地址/);
+  assert.throws(() => assertBannerDetail({ ...page, url: 'file:///market/token/bsc/0x95ad00c4ce' }, '热门', token), /网络/);
+});
+
+test('share clipboard and detail identity reject stale or mismatched links', () => {
+  const page = 'https://web.onekey.so/market/token/eth/0xabc';
+  assert.equal(assertShareClipboard('https://app.onekey.so/market/token/eth/0xabc', page), '已复制当前详情链接');
+  assert.throws(() => assertShareClipboard('https://app.onekey.so/market/token/bsc/0xabc', page), /当前详情/);
+  assert.throws(() => assertShareClipboard('qa-market-clipboard-mark', page), /不是链接/);
+  assert.equal(detailAssetKey(page), 'evm--1:0xabc');
+  assert.equal(detailAssetKey('https://web.onekey.so/market/stock/AAPL'), 'stock:AAPL');
+  assert.equal(detailAssetKey('https://web.onekey.so/market/token/btc?marketTokenId=btc'), 'asset:btc');
+});
+
+test('clipboard cleanup reads back the original and stops the queue on failure', async () => {
+  const original = 'local clipboard fixture';
+  let contents = original;
+  let ignoreRestore = false;
+  const page = {
+    evaluate: async (_fn, value) => {
+      if (value === undefined) return contents;
+      if (!ignoreRestore || value !== original) contents = value;
+    },
+  };
+  const steps = [];
+  const tracker = { add: (name, status, detail) => steps.push({ name, status, detail }) };
+  const copy = async () => { contents = 'public copied result'; return 'copied'; };
+  assert.equal(await withClipboard(page, tracker, copy), 'copied');
+  assert.equal(contents, original);
+  assert.deepEqual(steps, []);
+
+  ignoreRestore = true;
+  await assert.rejects(withClipboard(page, tracker, copy), /原剪贴板内容未恢复/);
+  assert.ok(mustStopAfterResult({ steps }));
+  assert.ok(!JSON.stringify(steps).includes(original));
+
+  contents = original;
+  const firstError = new Error('copy failed');
+  await assert.rejects(withClipboard(page, tracker, async () => { throw firstError; }), error => error === firstError);
 });

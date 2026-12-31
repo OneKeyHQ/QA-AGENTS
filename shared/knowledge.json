@@ -1,5 +1,5 @@
 {
-  "version": "2.5.39",
+  "version": "2.5.41",
   "lastUpdated": "2026-12-31",
   "categoryIndex": {
     "_description": "按类别索引，AI 先看这里快速定位相关条目，不用扫全文",
@@ -248,7 +248,7 @@
       "category": "assertion",
       "platform": "desktop",
       "pattern": "TV canvas 内容可用 getImageData hash 做开关前后对比",
-      "details": "TradingView 图表内容（买卖点标记、持仓线等）在 canvas 上渲染，DOM 中不可见。通过 canvas.getContext('2d').getImageData() 取像素数据计算 hash。重要：必须取 FULL canvas 尺寸（c.width, c.height），不能只取 200x200 区域——持仓线可能在图表中下部，小区域取样检测不到。用 step=100 的步长遍历避免超时。toggle 后需等 4 秒让 canvas 完成重绘。买卖点标记用小区域取样即可检测，但持仓线需要全量。",
+      "details": "TradingView 图表内容（买卖点标记、持仓线等）在 canvas 上渲染，DOM 中不可见。通过 canvas.getContext('2d').getImageData() 取像素数据计算 hash。重要：必须取 FULL canvas 尺寸（c.width, c.height），不能只取 200x200 区域——持仓线可能在图表中下部，小区域取样检测不到。用 step=100 的步长遍历避免超时。toggle 后需等 4 秒让 canvas 完成重绘。买卖点标记用小区域取样即可检测，但持仓线需要全量。Market Desktop 6.9.0 原生图表：设置或指标弹窗打开后，底层画布被判为隐藏，不能此时取基线截图。先对未遮挡的画布取样，再打开弹窗，确认并验证弹窗退出后比较重绘和设置回显。调色板不提供所有主题原色；若原色不能通过当前 UI 恢复，不提交该颜色变更，标明该步骤受阻。",
       "confidence": 0.97
     },
     {
@@ -5433,7 +5433,7 @@
       "platform": "desktop",
       "confidence": 0.95,
       "pattern": "Market 6.9.0 资讯条需先悬停暂停轮播；板块列表表头与单元格共用 list-column，合约行无 testid",
-      "details": "2026-12-31 Desktop TF 6.9.0：资讯条每 4 秒轮播，末尾多一份首条副本，当前项为 tabindex=0，只有文字区域响应悬停。对当前项直接 locator.hover 会在轮播中超时，应先把鼠标移到文字上暂停，再按坐标点击。弹窗正文有一份 aria-hidden 的测量副本，资产星标是资产按钮的同级节点。板块列表页的表头和单元格都用 list-column-*，合约行没有行 testid，按首列单元格向上找到只含一个首列的祖先作为一行；缺 Logo 时名称前多一个首字母。这里极低价的下标是字号更小的同级 span，没有 data-nl-segment。详情返回只退一层，回首页要再退一次。见 desktop-home-featured.mjs。"
+      "details": "2026-12-31 Desktop TF 6.9.0：资讯条每 4 秒轮播，末尾多一份首条副本，当前项为 tabindex=0，只有文字区域响应悬停。对当前项直接 locator.hover 会在轮播中超时，应先把鼠标移到文字上暂停，再按坐标点击。弹窗正文有一份 aria-hidden 的测量副本，资产星标是资产按钮的同级节点。板块列表页的表头和单元格都用 list-column-*，合约行没有行 testid，按首列单元格向上找到只含一个首列的祖先作为一行；缺 Logo 时名称前多一个首字母。板块代币详情必须同时比对网络与合约。首页虚拟列表可能提供 data-native-list-row-key；Meme 板块实机使用 MarketTokenListBase 的 Table，无此属性。回读当前已提交的对应行 item.networkId / item.address，禁止用代码或图标猜链。这里极低价的下标是字号更小的同级 span，没有 data-nl-segment；替换下标前要扣掉父节点前导空白。详情返回只退一层，回首页要再退一次。见 desktop-home-featured.mjs。"
     },
     {
       "id": "K-666",
@@ -5441,7 +5441,7 @@
       "platform": "desktop",
       "confidence": 0.95,
       "pattern": "Market 6.9.0 自选刚新增后滚动可能回弹；详情页自选侧栏行无资产标识，拖拽要避开星标",
-      "details": "2026-12-31 Desktop TF 6.9.0：新增收藏后立即读取完整自选，设置 scrollTop 后列表可能回弹，报「列表未滚动」。已渲染的行覆盖整个列表高度时直接取用，否则在等待中重新滚动。自选行标识带重复计数后缀（evm--1:0x…:0），比较时去掉后缀并忽略 EVM 大小写。热门行键同样是 network:address:0，详情搜索合约时不能把末尾 :0 拼进地址；SUI 地址本身含冒号，只去掉末尾独立的 :0。从自选进入详情要按资产真实类型断言。详情页侧栏筛选在源码中叫 market-detail-watchlist-sidebar-filter，实际渲染为 select-trigger 和 select-item-*；行只有 market-token-item-<Symbol>，按类型加 Symbol 比对；拖拽从行中部起拖，按在星标上不会移动。从侧栏进入合约交易页后再点 Market，会回到原详情页，需要再返回一次。搜索 eth 会返回多条同名的原生 ETH（各 L2 链），只有首条对应主流币 asset:eth，收藏后用自选行标识确认；搜索收藏后自选约 1 秒才刷新，清理前要等待。同一资产写入未完成时的连点会被忽略，只核对最终一致性。见 desktop-favorite.mjs。"
+      "details": "2026-12-31 Desktop TF 6.9.0：新增收藏后立即读取完整自选，设置 scrollTop 后列表可能回弹，报「列表未滚动」。已渲染的行覆盖整个列表高度时直接取用，否则在等待中重新滚动。自选行标识带重复计数后缀（evm--1:0x…:0 或原生 :1），比较时去掉后缀并忽略 EVM 大小写。热门行键同样是 network:address:0/1，详情搜索合约时不能把末尾计数拼进地址；SUI 地址本身含冒号，只去掉末尾独立的 :0/:1。代币详情路径是 /market/token/{网络短码}/{合约}，必须同时核对短码与合约，不能只比地址。自选比较必须按当前顺序，新收藏排在首位，不能排序后再比。从自选进入详情要按资产真实类型断言。详情页侧栏筛选在源码中叫 market-detail-watchlist-sidebar-filter，实际渲染为 select-trigger 和 select-item-*；行只有 market-token-item-<Symbol>，链上代币须为「加密货币」并加 Symbol，且必须显示并核对缩略地址。仅按 Symbol 比对时，股票会替换同名链上代币。推荐卡片批量添加只认领本次勾选卡片对应的行，不能把列表里其他新增一并认领后清理。拖拽从行中部起拖，按在星标上不会移动。从侧栏进入合约交易页后再点 Market，会回到原详情页，需要再返回一次。主流币搜索不能仅用前排代码、名称和认证标识判断身份：实机 TRX/TRON 同名且认证的结果带 Solana 合约，不等同于主流币 asset:trx；XMR、DOGE 也出现同名合约。主流币联动只用同名同代码、无合约地址且唯一的实际搜索行，星标缺失不能读成未收藏；写入后再用自选行键核对，本批用 GRAM 验证。详情侧栏打开全局搜索时，弹窗接管 URL，底层详情被标记为 aria-hidden；弹窗打开时回读已识别的详情星标和侧栏，关闭后再核对原详情路由。搜索收藏后自选约 1 秒才刷新，清理前要等待。同一资产写入未完成时的连点会被忽略，只核对最终一致性。见 desktop-favorite.mjs。"
     },
     {
       "id": "K-667",
@@ -5449,7 +5449,7 @@
       "platform": "desktop",
       "confidence": 0.95,
       "pattern": "Market 6.9.0 详情页图标容器自带 aria-hidden，复制和风险不能按路由隐藏规则过滤",
-      "details": "2026-12-31 Desktop TF 6.9.0 实机：详情页 Copy3Outline、BugOutline、StarSolid 的 svg/use 都挂在 BasicIconContainer 的 aria-hidden=true 下，href 为 #onekey-Copy3Outline / #onekey-BugOutline。若沿用路由级 closest(aria-hidden) 判断可见，会误报合约代币没有复制按钮、普通代币没有风险入口。应在唯一前台 market-detail-page 内认 market-icon 上的 Copy3Outline，以及 TokenSecurityAlert 行上的 BugOutline 和数量；图标自身的 aria-hidden 不代表控件不可用。活动时间范围 testid 为 market-chart-range-1h/4h/8h/24h，桌面文案是小写 1h。分享按钮 market-url-icon-btn 会把 https://app.onekey.so/market/... 写入剪贴板，桌面不打开分享面板。股票休市显示 stock-share-closed-at（于 … 收盘），开盘不渲染该节点。分析师评级桌面文案是买入/持有/卖出，需先切到概览并等骨架结束。从详情回列表必须先点前台返回并确认详情退出，不能只看 pathname=/market。风险弹窗的 market-token-security-dialog 会同时挂在 role=dialog 外层和内层 Content 上，必须用 [role=dialog][data-testid=market-token-security-dialog] 取唯一实例；关闭用弹窗内 dialog-header-close，Escape 不一定关掉。BTC 详情当前没有赚取入口，Earn 冒烟改用 ETH。2026-12-31 用户确认：仅普通代币详情显示风险入口，主流币详情不显示。Desktop 6.9.0 搜索 SUI 进入主流币详情，标题区没有风险入口；019 不得再要求原生 SUI 打开风险弹窗。Sui 合约代币仍按普通代币详情核对风险入口。热门列表合约不一定渲染 TokenSecurityAlert：2026-12-31 实机 cbZEC 标题区有复制按钮但没有 BugOutline，等待 24 秒仍无风险入口。014 只核对普通代币标题和复制，不要求每枚热门合约都有风险入口；018/019 用已核实样本（如 Ethereum VVS）核对入口和弹窗。"
+      "details": "2026-12-31 Desktop TF 6.9.0 实机：详情页 Copy3Outline、BugOutline、StarSolid 的 svg/use 都挂在 BasicIconContainer 的 aria-hidden=true 下，href 为 #onekey-Copy3Outline / #onekey-BugOutline。若沿用路由级 closest(aria-hidden) 判断可见，会误报合约代币没有复制按钮、普通代币没有风险入口。应在唯一前台 market-detail-page 内认 market-icon 上的 Copy3Outline，以及 TokenSecurityAlert 行上的 BugOutline 和数量；图标自身的 aria-hidden 不代表控件不可用。活动时间范围 testid 为 market-chart-range-1h/4h/8h/24h，桌面文案是小写 1h。分享按钮 market-url-icon-btn 会把 https://app.onekey.so/market/... 写入剪贴板，桌面不打开分享面板。复制和分享前先写入哨兵，再等待本次结果，不能把残留剪贴板当成成功，失败信息也不回写剪贴板原文；分享须与当前详情路径、网络短码和合约一致。主流币简介读 top-coins-about 和 top-coins-about-description。兑换面板身份读 swap-to-token-selector，整词匹配，避免 BTC 命中 WBTC。股票先核对详情路由的上市代码，再与所选代币变体比较；AAPL 可显示 AAPLB，变体菜单排序与入口序号不同。stock-share-closed-at 是上次正股报价时间，盘前或隔夜也可能出现，不能作休市判据；AAPL 的 PRE_MARKET / isOpen=true 实机默认正股价，市场时段徽标与报价时间分别验证。分析师评级和年、季度财报需先切到概览并等骨架结束。从详情回列表必须先点前台返回并确认详情退出，不能只看 pathname=/market。风险弹窗的 market-token-security-dialog 会同时挂在 role=dialog 外层和内层 Content 上，必须用 [role=dialog][data-testid=market-token-security-dialog] 取唯一实例；关闭用弹窗内 dialog-header-close，Escape 不一定关掉。BTC 详情当前没有赚取入口，Earn 冒烟改用 ETH。2026-12-31 用户确认：仅普通代币详情显示风险入口，主流币详情不显示。Desktop 6.9.0 搜索 SUI 进入主流币详情，标题区没有风险入口；019 不得再要求原生 SUI 打开风险弹窗。Sui 合约代币仍按普通代币详情核对风险入口。热门列表合约不一定渲染 TokenSecurityAlert：2026-12-31 实机 cbZEC 标题区有复制按钮但没有 BugOutline，等待 24 秒仍无风险入口。014 只核对普通代币标题和复制，不要求每枚热门合约都有风险入口；018/019 用已核实样本（如 Ethereum VVS）核对入口和弹窗。"
     }
   ],
   "scenarios": {

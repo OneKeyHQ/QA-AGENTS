@@ -5,7 +5,7 @@ import { testCases, run } from '../../src/tests/desktop/market/search.test.mjs';
 import {
   activeChip, assertAddress, assertBrowse, assertContract, assertDefault, assertLanding, assertMiss, assertNative,
   assertRecent, assertResults, assertSort, assertStockHit, assertStockRow, assertTokenRow, assertTypeTab, columns,
-  samples, trendingTarget,
+  nativeFavoriteHit, samples, trendingTarget,
 } from '../../src/tests/shared/market/desktop-search.mjs';
 
 const star = '#StarOutline';
@@ -87,14 +87,30 @@ test('rows and top hits', () => {
   assert.throws(() => assertStockHit(results('global', { rows: [stock('AAP'), aapl] }), samples.stock), /首位/);
 });
 
+test('native favorite selection rejects a verified wrapped token with the same symbol and name', () => {
+  const native = token('TRX', { name: 'TRON' });
+  const wrapped = token('TRX', { name: 'TRON', address: 'GbbesP...LkKc' });
+  assert.equal(nativeFavoriteHit(results('global', { rows: [wrapped, native] }), 'TRX', 'TRON'), native);
+  assert.throws(() => nativeFavoriteHit(results('global', { rows: [wrapped] }), 'TRX', 'TRON'), /命中 0 条/);
+  assert.throws(() => nativeFavoriteHit(results('global', { rows: [native, native] }), 'TRX', 'TRON'), /命中 2 条/);
+  assert.throws(() => nativeFavoriteHit(results('global', { rows: [{ ...native, star: '' }] }), 'TRX', 'TRON'), /收藏图标/);
+});
+
 test('contract search checks address, chain casing and the trade button', () => {
   const [evm, , sol] = samples.contracts;
   const hit = (c, extra) => token(c.symbol, { address: `${c.address.slice(0, 6)}...${c.address.slice(-4)}`, ...extra });
   const view = (kind, rows) => results(kind, { sections: ['代币'], rows });
   assertContract(view('global', [hit(evm, { trade: '交易' })]), evm);
+  const unnamed = { ...hit(evm), id: 'market-token-row-', trade: '' };
+  unnamed.cells = [['', '', unnamed.address], ...unnamed.cells.slice(1)];
+  assertContract(view('global', [hit(evm, { trade: '交易' }), unnamed]), evm);
   assertContract(view('detail', [hit(evm)]), evm);
   assert.throws(() => assertContract(view('global', [hit(evm)]), evm), /交易/);
   assert.throws(() => assertContract(view('detail', [hit(evm), hit(samples.contracts[1])]), evm), /不符/);
+  const fake = hit(evm);
+  fake.cells = [['FAKE', 'Fake', fake.address], ...fake.cells.slice(1)];
+  fake.id = 'market-token-row-FAKE';
+  assert.throws(() => assertContract(view('global', [hit(evm, { trade: '交易' }), fake]), evm), /额外结果/);
   assertAddress('0x5149...86ca', evm.address);
   assert.throws(() => assertAddress('pumpcm...9Dfn', sol.address), /不符/);
 });
@@ -106,6 +122,7 @@ test('a miss is only accepted once loading has finished', () => {
   assert.throws(() => assertMiss({ ...none, text: '全部' }, q), /未找到结果/);
   assert.throws(() => assertMiss(base('global', { value: q }), q), /未结束/);
   assert.throws(() => assertMiss(base('global', { value: q, tabs: tabs(['全部', '代币']), text: q }), q), /行情分类/);
+  assert.throws(() => assertMiss(base('global', { value: q, tabs: tabs(['全部', 'dApps']), text: `搜索 "${q}"`, perps: [['BTC', '40x', '$1']] }), q), /合约/);
   assertMiss(base('global', { value: q, tabs: tabs(['全部', 'dApps']), text: `搜索 "${q}"` }), q);
 });
 
@@ -144,6 +161,7 @@ test('landing page must match chain, contract and type', () => {
   assert.throws(() => assertLanding(page(`/market/token/eth/${bsc.address}`, 'ASTER'), target(bsc)), /网络/);
   assert.throws(() => assertLanding(page(`/market/token/sol/${sol.address.toLowerCase()}`, 'PUMP'), target(sol)), /合约地址/);
   assert.throws(() => assertLanding(page('/market/stock/AAPL', '苹果'), { kind: '股票', symbol: 'AAPL', name: '苹果' }), /股票详情/);
+  assert.throws(() => assertLanding(page(`/market/token/bsc/${bsc.address}`, 'ASTER'), { kind: '热门', symbol: 'ASTER', address: bsc.address }), /网络或合约/);
 });
 
 test('recent search moves to the front once', () => {
@@ -151,6 +169,11 @@ test('recent search moves to the front once', () => {
   const view = recent => home({ recent, clearRecent: true, text: '搜索\n最近搜索\n热门' });
   assertRecent(view([rec, eth]), [eth, rec], rec);
   assert.throws(() => assertRecent(view([eth, rec]), [eth], rec), /首项/);
+  assert.throws(() => assertRecent(view([rec]), [eth, rec], rec), /顺序/);
+  const sol = { id: 'asset:sol', label: 'SOL' };
+  assert.throws(() => assertRecent(view([rec, eth]), [eth, sol], rec), /顺序/);
+  const filled = Array.from({ length: 21 }, (_, i) => ({ id: `asset:t${i}`, label: `T${i}` }));
+  assert.throws(() => assertRecent(view(filled), filled.slice(1), filled[0]), /20/);
   assert.throws(() => assertRecent(view([rec, { id: '0xabc', label: 'btc' }]), [], rec), /重复/);
   assert.throws(() => assertRecent(view([{ id: 'asset:eth', label: 'BTC' }]), [], rec), /资产/);
 });

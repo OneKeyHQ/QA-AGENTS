@@ -23,6 +23,14 @@ test('Market spot is a watchlist sub-tab, not a main tab', () => {
   assert.equal(result.hasLegacySpotMainTab, false);
   assert.deepEqual(result.visibleMainTabs, ['自选', '热门', '股票', '合约']);
   assert.deepEqual(result.visibleWatchlistSubTabs, ['全部', '加密货币', '股票', '合约']);
+  assert.equal(result.hasCurrentWatchlistSubTabs, true);
+});
+
+test('Market tab classification keeps main and sub-tab 股票 independent', () => {
+  const missingSub = classifyMarketTabs({ main: ['自选', '热门', '股票', '合约'], sub: ['全部', '加密货币', '合约'] });
+  assert.equal(missingSub.hasCurrentMainTabs, true);
+  assert.equal(missingSub.hasCurrentWatchlistSubTabs, false);
+  assert.deepEqual(missingSub.visibleWatchlistSubTabs, ['全部', '加密货币', '合约']);
 });
 
 test('Market tab classification accepts Traditional Chinese labels', () => {

@@ -236,18 +236,22 @@ export function readSearch(s) {
   return {
     tabs: all(modals[0], s.tab).length,
     text: modals[0].innerText,
-    rows: all(modals[0], s.row).map(row => ({
-      cells: row.innerText.split(/\n+/).map(v => v.trim()).filter(Boolean),
-      star: row.querySelector(`${s.star} use`)?.getAttribute('href') ?? '',
-    })),
+    rows: all(modals[0], s.row).map(row => {
+      const stars = all(row, s.star);
+      return {
+        cells: row.innerText.split(/\n+/).map(v => v.trim()).filter(Boolean),
+        contract: [...row.querySelectorAll('use')].some(icon => icon.getAttribute('href')?.endsWith('Copy3Outline')),
+        star: stars.length === 1 ? stars[0].querySelector('use')?.getAttribute('href') ?? '' : '',
+      };
+    }),
   };
 }
 
 const searchSelectors = {
   modal: selector('global.modal.container'),
   tab: selector('global.universal-search-tab'),
-  row: selector('market.home.row').split(', ')[0],
-  star: selector('market.market-token-selector-row-star-btn'),
+  row: selector('market.search.row').split(', ').filter(css => !css.includes('market-stock-')).join(', '),
+  star: selector('market.search.star'),
 };
 
 // The default trending list before a query also starts with BTC and has no
@@ -259,6 +263,15 @@ export function assertSearch(state, symbol) {
   assert.equal(cells[0], symbol, `${symbol}：主币未排在代币结果首位`);
   assertQuote(cells, `${symbol} 搜索结果`);
   return state.rows[0];
+}
+
+export function exactNativeSearchRow(state, symbol, name) {
+  assert.ok(state.tabs > 0, `${symbol}：搜索结果分类未出现`);
+  const rows = state.rows.filter(row => !row.contract && row.cells[0] === symbol && row.cells[1] === name);
+  assert.equal(rows.length, 1, `${symbol}：无合约地址的主流币命中 ${rows.length} 条`);
+  assert.match(rows[0].star, /Star(?:Solid|Outline)$/, `${symbol}：搜索结果缺少可判定的收藏图标`);
+  assertQuote(rows[0].cells, `${symbol} 搜索结果`);
+  return rows[0];
 }
 
 export function assertSearchCleared(state) {
@@ -282,13 +295,28 @@ async function waitFor(page, read, arg, check, limit = timeout) {
 const waitHome = (page, check) => waitFor(page, readMarketHome, selectors, check);
 const waitSearch = (page, check) => waitFor(page, readSearch, searchSelectors, check, 15000);
 
-async function searchFor(page, input, symbol) {
+async function searchFor(page, input, symbol, check = row => row, { selectRow = assertSearch, settleFirst = false } = {}) {
   await assertNoSearchApproval(page);
   assert.equal(await input.inputValue({ timeout }), '', '搜索框已有输入');
   const query = symbol.toLowerCase();
   await input.pressSequentially(query, { delay: 45, timeout });
   assert.equal(await input.inputValue({ timeout }), query);
-  return waitSearch(page, state => assertSearch(state, symbol));
+  if (settleFirst) {
+    let signature = '';
+    let stableSince = 0;
+    const state = await waitSearch(page, snapshot => {
+      assert.ok(snapshot.tabs > 1, `${symbol}：当前查询的搜索分类未加载`);
+      const current = JSON.stringify([snapshot.tabs, snapshot.rows.map(row => [row.cells.slice(0, 2), row.contract])]);
+      if (current !== signature) {
+        signature = current;
+        stableSince = Date.now();
+      }
+      assert.ok(Date.now() - stableSince >= 1200, `${symbol}：搜索结果仍在更新`);
+      return snapshot;
+    });
+    return check(selectRow(state, symbol));
+  }
+  return waitSearch(page, state => check(selectRow(state, symbol)));
 }
 
 const maxPages = 20;

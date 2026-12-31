@@ -19,11 +19,6 @@ const INTERVALS = [['1', '1分'], ['5', '5分'], ['15', '15分'], ['30', '30分'
 const MORE = [['1W', '1周'], ['1M', '1月']];
 const TYPES = ['蜡烛图', '平均 K 线', '美国线', '折线图', '面积图'];
 
-const shown = el => {
-  const r = el.getBoundingClientRect();
-  return r.width > 1 && r.height > 1 && el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
-};
-
 async function hits(page, css) {
   return page.evaluate(selector => [...document.querySelectorAll(selector)].flatMap((el, i) => {
     const r = el.getBoundingClientRect();
@@ -37,11 +32,7 @@ async function clickCss(page, css) {
   const end = Date.now() + timeout;
   while (Date.now() < end) {
     const found = await hits(page, css);
-    if (found.length === 1) {
-      await page.locator(css).nth(found[0]).click({ timeout: 4000 });
-      return;
-    }
-    if (found.length > 1) {
+    if (found.length) {
       await page.locator(css).nth(found[0]).click({ timeout: 4000 });
       return;
     }
@@ -53,15 +44,20 @@ async function clickCss(page, css) {
 async function closeLayers(page) {
   for (let i = 0; i < 4; i += 1) {
     const open = await page.evaluate(() => {
-      const close = [...document.querySelectorAll('[data-testid="dialog-header-close"]')].find(el => el.getBoundingClientRect().width > 0);
-      if (close) { close.click(); return true; }
+      const dialogs = [...document.querySelectorAll('[role="dialog"]')]
+        .filter(el => el.getBoundingClientRect().width > 200);
+      const chart = dialogs.find(el => {
+        const text = el.innerText || '';
+        return /图表设置|指標|指标/.test(text)
+          || el.querySelector('[data-testid="trading-view-settings-section-candles"], [data-testid="trading-view-indicator-settings-dialog"], [data-testid="trading-view-indicator-settings-content"]');
+      });
+      const close = chart?.querySelector('[data-testid="dialog-header-close"]');
+      if (close && close.getBoundingClientRect().width > 0) { close.click(); return true; }
       return false;
     });
     if (!open) break;
     await delay(250);
   }
-  await page.keyboard.press('Escape').catch(() => {});
-  await delay(200);
 }
 
 async function ensureHome(page) {
@@ -125,24 +121,34 @@ async function setMode(page, mode) {
 }
 
 async function chartBox(page) {
-  const box = await page.evaluate(() => {
-    const canvases = [...document.querySelectorAll('canvas')].map(el => {
+  const drawingBox = () => {
+    const canvases = [...document.querySelectorAll('canvas')].filter(el =>
+      !el.closest('[aria-hidden="true"], [inert]') &&
+      el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })).map(el => {
       const r = el.getBoundingClientRect();
       return { x: r.x, y: r.y, w: r.width, h: r.height, area: r.width * r.height };
     }).filter(item => item.w > 280 && item.h > 140 && item.y > 80 && item.x < 1200);
     canvases.sort((a, b) => b.area - a.area);
     return canvases[0] || null;
+  };
+  const ready = await page.waitForFunction(drawingBox, null, { timeout, polling: 150 }).catch(error => {
+    if (error.name === 'TimeoutError') throw new Error('图表绘图区不可见', { cause: error });
+    throw error;
   });
-  assert.ok(box, '图表绘图区不可见');
-  return box;
+  try { return await ready.jsonValue(); } finally { await ready.dispose(); }
 }
 
 async function chartMark(page) {
   const box = await chartBox(page);
-  const shot = await page.screenshot({ clip: { x: box.x, y: box.y, width: Math.min(box.w, 640), height: Math.min(box.h, 280) }, timeout: 5000 });
+  const shot = await page.screenshot({ clip: { x: box.x, y: box.y, width: box.w, height: box.h }, timeout: 5000 });
   let hash = 2166136261;
   for (let i = 0; i < shot.length; i += 17) hash = Math.imul(hash ^ shot[i], 16777619);
   return { hash: hash >>> 0, box, bytes: shot.length };
+}
+
+async function chartBaseline(page) {
+  await closeLayers(page);
+  return chartMark(page);
 }
 
 async function waitMarkChange(page, before, label) {
@@ -158,10 +164,11 @@ async function waitMarkChange(page, before, label) {
 
 async function rangeState(page, stock) {
   const prefix = stock ? 'stock-chart-range-' : 'market-token-chart-range-';
-  const allowed = (stock ? STOCK_RANGES : TOKEN_RANGES).map(([id]) => id);
-  return page.evaluate(({ start, ids }) => [...document.querySelectorAll(`[data-testid^="${start}"]`)]
-    .filter(el => el.getBoundingClientRect().width > 0 && ids.includes(el.dataset.testid.slice(start.length)))
-    .map(el => ({ id: el.dataset.testid.slice(start.length), text: el.innerText.trim() })), { start: prefix, ids: allowed });
+  return page.evaluate(({ start, container }) => [...document.querySelectorAll(`[data-testid^="${start}"]`)]
+    .filter(el => el.dataset.testid !== container && el.getBoundingClientRect().width > 0 &&
+      el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }))
+    .map(el => ({ id: el.dataset.testid.slice(start.length), text: el.innerText.trim() })),
+  { start: prefix, container: stock ? 'stock-chart-range-selector' : '' });
 }
 
 async function selectedRange(page, stock) {
@@ -193,25 +200,37 @@ async function clickRange(page, stock, id) {
   }
   assert.equal(await selectedRange(page, stock), id, `范围 ${id} 未选中`);
   await chartMark(page);
-  return before;
 }
+
+const indicatorDialog = page => page.locator('[role="dialog"][data-testid="trading-view-indicator-settings-dialog"]').filter({ visible: true });
 
 async function openIndicators(page) {
   await closeLayers(page);
   await clickCss(page, '[data-testid="trading-view-native-indicators-trigger"]');
-  await page.locator('[data-testid="trading-view-indicator-settings-dialog"]').filter({ visible: true }).first()
-    .waitFor({ state: 'visible', timeout });
+  await indicatorDialog(page).waitFor({ state: 'visible', timeout });
 }
 
 async function indicatorOn(page, id) {
-  return page.evaluate(key => document.querySelector(`[data-testid="trading-view-indicator-sidebar-toggle-${key}"] [aria-checked]`)?.getAttribute('aria-checked') === 'true', id);
+  const toggle = indicatorDialog(page).getByTestId(`trading-view-indicator-sidebar-toggle-${id}`).filter({ visible: true });
+  const checked = await toggle.locator('[aria-checked]').getAttribute('aria-checked', { timeout });
+  assert.match(checked ?? '', /^(true|false)$/, `${id} 缺少可读的勾选状态`);
+  return checked === 'true';
+}
+
+async function selectIndicatorScope(page, scope, witness) {
+  const dialog = indicatorDialog(page);
+  const row = dialog.getByTestId(`trading-view-indicator-sidebar-${witness}`).filter({ visible: true });
+  if (!await row.count()) await dialog.getByTestId(`trading-view-indicator-scope-${scope}`).click({ timeout });
+  await row.waitFor({ state: 'visible', timeout });
 }
 
 async function setIndicator(page, id, on) {
   const scope = MAIN.includes(id) ? 'trading-view-indicator-scope-main' : 'trading-view-indicator-scope-sub';
-  await clickCss(page, `[data-testid="${scope}"]`);
-  await delay(200);
   const row = page.locator(`[data-testid="trading-view-indicator-sidebar-${id}"]`).filter({ visible: true }).first();
+  if (!await row.count()) {
+    await clickCss(page, `[data-testid="${scope}"]`);
+    await delay(200);
+  }
   await row.scrollIntoViewIfNeeded();
   if (await indicatorOn(page, id) !== on) {
     await clickCss(page, `[data-testid="trading-view-indicator-sidebar-toggle-${id}"]`);
@@ -229,17 +248,27 @@ async function confirmIndicators(page) {
 
 async function readIndicators(page) {
   await openIndicators(page);
-  const state = {};
-  for (const id of MAIN) state[id] = await indicatorOn(page, id);
-  await clickCss(page, '[data-testid="trading-view-indicator-scope-sub"]');
-  await delay(200);
-  for (const id of SUB) state[id] = await indicatorOn(page, id);
-  const extras = await page.evaluate(() => [...document.querySelectorAll('[data-testid^="trading-view-indicator-sidebar-toggle-"]')]
-    .map(el => el.dataset.testid.replace('trading-view-indicator-sidebar-toggle-', ''))
-    .filter(id => id.includes('#')));
-  for (const id of extras) state[id] = await indicatorOn(page, id);
-  await closeLayers(page);
-  return state;
+  const dialog = indicatorDialog(page);
+  try {
+    const state = {};
+    for (const [scope, ids] of [['main', MAIN], ['sub', SUB]]) {
+      await selectIndicatorScope(page, scope, ids[0]);
+      for (const id of ids) state[id] = await indicatorOn(page, id);
+      const extras = await dialog.locator('[data-testid^="trading-view-indicator-sidebar-toggle-"]').filter({ visible: true }).evaluateAll(els =>
+        els.map(el => el.dataset.testid.replace('trading-view-indicator-sidebar-toggle-', '')).filter(id => id.includes('#')));
+      for (const id of extras) state[id] = await indicatorOn(page, id);
+      if (scope === 'main') {
+        await dialog.getByTestId('trading-view-indicator-sidebar-EMA').click({ timeout });
+        state.emaPeriod = await dialog.locator('[data-testid="trading-view-indicator-settings-content"] [data-testid="trading-view-indicator-number-input"]')
+          .filter({ visible: true }).first().inputValue({ timeout });
+        assert.ok(state.emaPeriod, 'EMA 周期不可为空');
+      }
+    }
+    return state;
+  } finally {
+    await closeLayers(page);
+    await dialog.waitFor({ state: 'hidden', timeout });
+  }
 }
 
 async function restoreIndicators(page, baseline) {
@@ -250,12 +279,29 @@ async function restoreIndicators(page, baseline) {
     .map(el => el.dataset.testid.replace('trading-view-indicator-sidebar-', ''))
     .filter(id => id.includes('#') && !id.startsWith('toggle-') && !id.startsWith('add-') && !id.startsWith('remove-')));
   for (const id of extras) {
-    if (baseline[id]) continue;
+    if (Object.hasOwn(baseline, id)) {
+      if (await indicatorOn(page, id) !== Boolean(baseline[id])) {
+        await clickCss(page, `[data-testid="trading-view-indicator-sidebar-toggle-${id}"]`);
+      }
+      continue;
+    }
     await page.locator(`[data-testid="trading-view-indicator-sidebar-${id}"]`).filter({ visible: true }).first().hover();
     await delay(150);
     await clickCss(page, `[data-testid="trading-view-indicator-sidebar-remove-${id}"]`);
   }
   for (const id of SUB) await setIndicator(page, id, Boolean(baseline[id]));
+  if (baseline.emaPeriod) {
+    await selectIndicatorScope(page, 'main', 'EMA');
+    await clickCss(page, '[data-testid="trading-view-indicator-sidebar-EMA"]');
+    const input = page.locator('[data-testid="trading-view-indicator-settings-content"] [data-testid="trading-view-indicator-number-input"]')
+      .filter({ visible: true }).first();
+    if (await input.inputValue() !== baseline.emaPeriod) {
+      await input.selectText();
+      await input.press('Backspace');
+      await input.pressSequentially(String(baseline.emaPeriod), { delay: 40 });
+    }
+    assert.equal(await input.inputValue(), String(baseline.emaPeriod), 'EMA 周期未恢复');
+  }
   await confirmIndicators(page);
 }
 
@@ -280,7 +326,12 @@ async function settingsText(page) {
 }
 
 async function checkboxOn(page, id) {
-  return page.evaluate(key => document.querySelector(`[data-testid="trading-view-settings-checkbox-${key}"] [aria-checked]`)?.getAttribute('aria-checked') === 'true', id);
+  const row = page.getByTestId(`trading-view-settings-checkbox-${id}`).filter({ visible: true });
+  const states = await row.evaluateAll(nodes => nodes.map(node =>
+    (node.matches('[aria-checked]') ? node : node.querySelector('[aria-checked]'))?.getAttribute('aria-checked')));
+  assert.equal(states.length, 1, `${id} 未定位到唯一设置开关`);
+  assert.ok(states[0] === 'true' || states[0] === 'false', `${id} 缺少设置开关状态`);
+  return states[0] === 'true';
 }
 
 async function confirmSettings(page) {
@@ -319,17 +370,13 @@ async function restoreColors(page, saved) {
     if ((await picker.getAttribute('aria-label')) === want) continue;
     const hex = want.replace(/^Color picker,\s*/, '');
     if (!hex.startsWith('#')) continue;
-    if (await picker.getAttribute('aria-disabled') === 'true') continue;
+    assert.notEqual(await picker.getAttribute('aria-disabled'), 'true', '颜色选择器仍禁用，无法恢复');
     await picker.click({ force: true });
     await page.locator('[role="radio"][aria-label^="#"]').filter({ visible: true }).first()
       .waitFor({ state: 'visible', timeout: 4000 });
-    const restored = await page.evaluate(value => {
-      const swatch = [...document.querySelectorAll('[role="radio"][aria-label^="#"]')]
-        .find(el => el.getBoundingClientRect().width > 8 && el.getAttribute('aria-label') === value);
-      swatch?.click();
-      return Boolean(swatch);
-    }, hex);
-    assert.ok(restored, `颜色面板没有 ${hex}`);
+    const swatch = page.getByRole('radio', { name: new RegExp(`^${hex}$`, 'i') }).filter({ visible: true });
+    assert.equal(await swatch.count(), 1, `颜色面板没有唯一的 ${hex}`);
+    await swatch.click({ timeout });
     await delay(150);
     await dismissColorPalette(page);
   }
@@ -371,37 +418,49 @@ async function applySettingsBaseline(page, baseline) {
   }
 }
 
-async function changePickerColor(page, picker) {
-  const before = await picker.getAttribute('aria-label');
-  await picker.click({ force: true });
-  await delay(250);
-  const picked = await page.evaluate(() => {
-    const radios = [...document.querySelectorAll('[role="radio"][aria-label^="#"]')]
-      .filter(el => el.getBoundingClientRect().width > 8);
-    const current = radios.find(el => el.getAttribute('aria-checked') === 'true');
-    const next = radios.find(el => el !== current);
-    if (!next) return '';
-    next.click();
-    return next.getAttribute('aria-label') || '';
-  });
-  assert.ok(picked, '颜色面板没有其他颜色');
-  await delay(200);
-  await dismissColorPalette(page);
-  const after = await picker.getAttribute('aria-label');
-  assert.notEqual(after, before, `颜色入口未回显新颜色 ${before}`);
-  return { before, after, picked };
+function candleColorPair(page, id) {
+  return page.getByTestId(`trading-view-settings-checkbox-${id}`).filter({ visible: true })
+    .locator('xpath=ancestor::div[.//*[starts-with(@aria-label, "Color picker,")]][1]')
+    .getByRole('button', { name: /^Color picker,/ }).filter({ visible: true });
+}
+
+async function changePickerColors(page, pickers) {
+  const changes = [];
+  for (const picker of pickers) {
+    const before = await picker.getAttribute('aria-label');
+    assert.match(before ?? '', /^Color picker, /, '颜色入口缺少当前值');
+    await picker.click({ timeout });
+    const radios = page.locator('[role="radio"][aria-label^="#"]').filter({ visible: true });
+    await radios.first().waitFor({ state: 'visible', timeout });
+    const hex = before.replace(/^Color picker,\s*/, '').toUpperCase();
+    const choices = await radios.evaluateAll(elements => elements.map(el => el.getAttribute('aria-label')));
+    // Theme defaults may not be palette options; never commit a color that cannot be restored by this UI.
+    if (!choices.some(value => value.toUpperCase() === hex)) {
+      await dismissColorPalette(page);
+      await closeLayers(page); // discard any color edits made in this draft
+      return null;
+    }
+    const picked = choices.find(value => value.toUpperCase() !== hex);
+    assert.ok(picked, '颜色面板没有其他颜色');
+    await radios.and(page.getByRole('radio', { name: picked, exact: true })).click({ timeout });
+    await dismissColorPalette(page);
+    const after = await picker.getAttribute('aria-label');
+    assert.equal(after?.toUpperCase(), `Color picker, ${picked}`.toUpperCase(), '颜色入口未回显所选色号');
+    changes.push({ before, after });
+  }
+  return changes;
 }
 
 async function readSettings(page) {
   await openSettings(page);
-  const snap = { checks: {}, text: {}, selects: {}, colors: {}, panel: '' };
+  const snap = { checks: {}, selects: {}, colors: {}, panel: '' };
   const groups = {
     candles: ['body', 'border', 'wick'],
     coordinates: ['yAxis', 'priceChange', 'latest-price'],
     layout: ['navigation-buttons', 'crosshair'],
   };
   const selects = {
-    candles: ['trading-view-settings-select-price-change-colors-input'],
+    candles: ['trading-view-settings-select-price-change-colors-input', 'trading-view-settings-select-chart-type-input'],
     coordinates: [],
     layout: [
       'trading-view-settings-select-background-style-input',
@@ -419,7 +478,6 @@ async function readSettings(page) {
       }
     }
     snap.colors[section] = await snapshotColors(page);
-    snap.text[section] = await settingsText(page);
   }
   await clickCss(page, '[data-testid="trading-view-settings-section-layout"]');
   await delay(200);
@@ -431,14 +489,9 @@ async function readSettings(page) {
 
 async function restoreSettings(page, baseline) {
   await openSettings(page);
-  await clickCss(page, '[data-testid="trading-view-settings-mock-reset"]');
-  await delay(400);
-  if (await page.locator('[data-testid="trading-view-settings-mock-confirm"]').filter({ visible: true }).count()) {
-    await confirmSettings(page);
-  }
-  await openSettings(page);
   await applySettingsBaseline(page, baseline);
   await confirmSettings(page);
+  assert.deepEqual(await readSettings(page), baseline, '图表设置未恢复到初始快照');
 }
 
 async function pickSelect(page, testId, want = '') {
@@ -473,12 +526,6 @@ const intervalLabel = id => [...INTERVALS, ...MORE].find(([key]) => key === id)?
 
 async function intervalButtons(page) {
   return page.evaluate(labels => {
-    const alpha = color => {
-      const match = color.match(/rgba?\(([^)]+)\)/);
-      if (!match) return 0;
-      const parts = match[1].split(',').map(part => Number(part.trim()));
-      return parts.length === 4 ? parts[3] : 1;
-    };
     const labelsAll = [...labels, '1周', '1月'];
     return [...document.querySelectorAll('div,button,[role=button]')].flatMap(el => {
       const text = (el.innerText || '').trim();
@@ -566,14 +613,24 @@ async function chooseType(page, label) {
   }, label);
   assert.ok(clicked, `图表类型没有 ${label}`);
   await delay(400);
+  assert.equal(await currentType(page), label, `图表类型未切到 ${label}`);
 }
 
-async function withRestore(page, t, run) {
-  await setMode(page, 'pro').catch(() => {});
-  const indicators = await readIndicators(page);
-  const settings = await readSettings(page);
-  const interval = await currentInterval(page);
-  const type = await currentType(page);
+async function withRestore(page, t, run, scope = 'settings') {
+  let baseline;
+  try {
+    if (scope === 'indicators') baseline = await readIndicators(page);
+    if (scope === 'settings') baseline = await readSettings(page);
+    if (scope === 'toolbar') {
+      baseline = { interval: await currentInterval(page), type: await currentType(page) };
+      assert.ok(baseline.interval && baseline.type, '无法读取初始专业周期和图表类型');
+    }
+  } catch (error) {
+    await closeLayers(page);
+    await dismissChartMenu(page);
+    t.add('前置：读取初始图表状态', 'failed', error.message);
+    return;
+  }
   try {
     await run();
   } finally {
@@ -581,14 +638,21 @@ async function withRestore(page, t, run) {
       await closeLayers(page);
       await dismissChartMenu(page);
       await setMode(page, 'pro');
-      await restoreIndicators(page, indicators);
-      await restoreSettings(page, settings);
-      if (interval) await chooseInterval(page, interval, MORE.some(([id]) => id === interval));
-      if (type) await chooseType(page, type);
+      if (scope === 'indicators') {
+        await restoreIndicators(page, baseline);
+        assert.deepEqual(await readIndicators(page), baseline, '技术指标未恢复到初始快照');
+      }
+      if (scope === 'settings') await restoreSettings(page, baseline);
+      if (scope === 'toolbar') {
+        const { interval, type } = baseline;
+        if (await currentInterval(page) !== interval) await chooseInterval(page, interval, MORE.some(([id]) => id === interval));
+        if (await currentType(page) !== type) await chooseType(page, type);
+      }
       await closeLayers(page);
     } catch (error) {
       t.add('恢复图表状态', 'failed', error.message);
       error.fatalRestore = true;
+      error.caseResult = t.result();
       throw error;
     }
   }
@@ -718,11 +782,12 @@ export function desktopChart(screenshotDir) {
         for (const label of TYPES) {
           const before = await chartMark(page);
           await chooseType(page, label);
-          if (label !== TYPES[0]) await waitMarkChange(page, before, label).catch(async () => chartBox(page));
+          assert.equal(await currentType(page), label, `图表类型未切到 ${label}`);
+          if (label !== TYPES[0]) await waitMarkChange(page, before, label);
         }
         return TYPES.join('、');
       });
-    });
+    }, 'toolbar');
     } catch (error) {
       if (error.fatalRestore) return t.result();
       throw error;
@@ -759,6 +824,7 @@ export function desktopChart(screenshotDir) {
     await withRestore(page, t, async () => {
       await step(page, t, '指标列表', async () => {
         await openIndicators(page);
+        await selectIndicatorScope(page, 'main', MAIN[0]);
         const main = await page.locator('[data-testid="trading-view-indicator-sidebar"]').filter({ visible: true }).first().innerText();
         for (const id of MAIN) assert.match(main, new RegExp(`(?:^|\\n)${id}(?:\\n|$)`));
         await clickCss(page, '[data-testid="trading-view-indicator-scope-sub"]');
@@ -774,10 +840,11 @@ export function desktopChart(screenshotDir) {
       await step(page, t, '逐个开关主图指标', async () => {
         const done = [];
         for (const id of MAIN) {
+          const before = await chartMark(page);
           await openIndicators(page);
+          await selectIndicatorScope(page, 'main', id);
           const was = await indicatorOn(page, id);
           await setIndicator(page, id, !was);
-          const before = await chartMark(page);
           await confirmIndicators(page);
           await waitMarkChange(page, before, id);
           await openIndicators(page);
@@ -840,7 +907,11 @@ export function desktopChart(screenshotDir) {
         await delay(200);
         const countMacd = () => page.evaluate(() => [...document.querySelectorAll('[data-testid^="indicator-pane-resize-MACD"]')]
           .filter(el => el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().x < 1200).length);
+        const macdIds = () => page.evaluate(() => [...document.querySelectorAll('[data-testid^="trading-view-indicator-sidebar-MACD"]')]
+          .map(el => el.dataset.testid.replace('trading-view-indicator-sidebar-', ''))
+          .filter(id => id === 'MACD' || /^MACD#\d+$/.test(id)));
         const beforeCount = await countMacd();
+        const beforeIds = await macdIds();
         await page.locator('[data-testid="trading-view-indicator-sidebar-MACD"]').filter({ visible: true }).first().hover();
         await delay(150);
         await clickCss(page, '[data-testid="trading-view-indicator-sidebar-add-MACD"]');
@@ -848,11 +919,7 @@ export function desktopChart(screenshotDir) {
         assert.equal(await countMacd(), beforeCount + 1, '新增 MACD 实例后副图数量未增加');
         await openIndicators(page);
         await clickCss(page, '[data-testid="trading-view-indicator-scope-sub"]');
-        const extra = await page.evaluate(() => [...document.querySelectorAll('[data-testid^="trading-view-indicator-sidebar-MACD#"]')]
-          .map(el => el.dataset.testid.replace('trading-view-indicator-sidebar-', ''))
-          .filter(id => /^MACD#\d+$/.test(id))
-          .sort()
-          .at(-1));
+        const extra = (await macdIds()).find(id => !beforeIds.includes(id));
         assert.ok(extra, '新增 MACD 实例没有出现在指标列表');
         await page.locator(`[data-testid="trading-view-indicator-sidebar-${extra}"]`).filter({ visible: true }).first().hover();
         await delay(150);
@@ -863,15 +930,17 @@ export function desktopChart(screenshotDir) {
       });
       await step(page, t, '未确认的指标勾选不保留', async () => {
         await openIndicators(page);
+        await selectIndicatorScope(page, 'main', 'BOLL');
         const was = await indicatorOn(page, 'BOLL');
         await setIndicator(page, 'BOLL', !was);
         await closeLayers(page);
         await openIndicators(page);
+        await selectIndicatorScope(page, 'main', 'BOLL');
         assert.equal(await indicatorOn(page, 'BOLL'), was, '未确认的 BOLL 勾选被保留');
         await closeLayers(page);
         return `BOLL 保持 ${was}`;
       });
-    });
+    }, 'indicators');
     await step(page, t, '恢复：回到 Market 首页', async () => {
       await ensureHome(page);
       return '首页';
@@ -1077,73 +1146,84 @@ export function desktopChart(screenshotDir) {
     if (!ready) return t.result();
     await withRestore(page, t, async () => {
       await step(page, t, '切换涨跌颜色', async () => {
+        const before = await chartBaseline(page);
         await openSettings(page);
         await clickCss(page, '[data-testid="trading-view-settings-section-candles"]');
-        const before = await chartMark(page);
         const choice = await pickSelect(page, 'trading-view-settings-select-price-change-colors-input');
         await confirmSettings(page);
         await waitMarkChange(page, before, '涨跌颜色');
         await openSettings(page);
+        await clickCss(page, '[data-testid="trading-view-settings-section-candles"]');
         assert.equal(await fieldValue(page, 'trading-view-settings-select-price-change-colors-input'), choice.picked);
         await closeLayers(page);
         return `${choice.before}→${choice.picked}`;
       });
       for (const id of ['body', 'border', 'wick']) {
         await step(page, t, `切换${id}`, async () => {
+          const before = await chartBaseline(page);
           await openSettings(page);
           await clickCss(page, '[data-testid="trading-view-settings-section-candles"]');
           const was = await checkboxOn(page, id);
-          const before = await chartMark(page);
           await clickCss(page, `[data-testid="trading-view-settings-checkbox-${id}"]`);
           await confirmSettings(page);
           await waitMarkChange(page, before, id);
           await openSettings(page);
+          await clickCss(page, '[data-testid="trading-view-settings-section-candles"]');
           assert.equal(await checkboxOn(page, id), !was);
-          await closeLayers(page);
+          await clickCss(page, `[data-testid="trading-view-settings-checkbox-${id}"]`);
+          await confirmSettings(page);
           return `${id} ${was}→${!was}`;
         });
       }
       await step(page, t, '更换主体涨跌颜色', async () => {
+        let before = await chartBaseline(page);
         await openSettings(page);
         await clickCss(page, '[data-testid="trading-view-settings-section-candles"]');
-        const before = await chartMark(page);
         if (!await checkboxOn(page, 'body')) {
           await clickCss(page, '[data-testid="trading-view-settings-checkbox-body"]');
           await confirmSettings(page);
+          before = await chartMark(page);
           await openSettings(page);
           await clickCss(page, '[data-testid="trading-view-settings-section-candles"]');
         }
-        const pickers = page.locator('[aria-label^="Color picker"][aria-disabled="false"]').filter({ visible: true });
-        assert.ok(await pickers.count() >= 2, '主体涨跌颜色入口不足');
-        const up = await changePickerColor(page, pickers.nth(0));
-        const down = await changePickerColor(page, pickers.nth(1));
+        const pickers = candleColorPair(page, 'body');
+        assert.equal(await pickers.count(), 2, '主体涨跌颜色入口不完整');
+        const changes = await changePickerColors(page, [pickers.nth(0), pickers.nth(1)]);
+        if (!changes) return 'SKIP: 主体原配色不在调色板中，未提交颜色变更';
+        const [up, down] = changes;
         await confirmSettings(page);
         await waitMarkChange(page, before, '主体颜色');
         await openSettings(page);
         await clickCss(page, '[data-testid="trading-view-settings-section-candles"]');
-        const shown = page.locator('[aria-label^="Color picker"][aria-disabled="false"]').filter({ visible: true });
-        assert.equal(await shown.nth(0).getAttribute('aria-label'), up.after);
-        assert.equal(await shown.nth(1).getAttribute('aria-label'), down.after);
+        assert.equal(await pickers.nth(0).getAttribute('aria-label'), up.after);
+        assert.equal(await pickers.nth(1).getAttribute('aria-label'), down.after);
         await closeLayers(page);
         return `${up.before}/${down.before}→${up.after}/${down.after}`;
       });
-      for (const [index, name] of [[2, '边框'], [4, '影线']]) {
+      for (const [id, name] of [['border', '边框'], ['wick', '影线']]) {
         await step(page, t, `更换${name}涨跌颜色`, async () => {
+          let before = await chartBaseline(page);
           await openSettings(page);
           await clickCss(page, '[data-testid="trading-view-settings-section-candles"]');
-          const id = name === '边框' ? 'border' : 'wick';
           if (!await checkboxOn(page, id)) {
             await clickCss(page, `[data-testid="trading-view-settings-checkbox-${id}"]`);
             await confirmSettings(page);
+            before = await chartMark(page);
             await openSettings(page);
             await clickCss(page, '[data-testid="trading-view-settings-section-candles"]');
           }
-          const before = await chartMark(page);
-          const pickers = page.locator('[aria-label^="Color picker"][aria-disabled="false"]').filter({ visible: true });
-          const up = await changePickerColor(page, pickers.nth(index));
-          const down = await changePickerColor(page, pickers.nth(index + 1));
+          const pickers = candleColorPair(page, id);
+          assert.equal(await pickers.count(), 2, `${name}涨跌颜色入口不完整`);
+          const changes = await changePickerColors(page, [pickers.nth(0), pickers.nth(1)]);
+          if (!changes) return `SKIP: ${name}原配色不在调色板中，未提交颜色变更`;
+          const [up, down] = changes;
           await confirmSettings(page);
           await waitMarkChange(page, before, `${name}颜色`);
+          await openSettings(page);
+          await clickCss(page, '[data-testid="trading-view-settings-section-candles"]');
+          assert.equal(await pickers.nth(0).getAttribute('aria-label'), up.after);
+          assert.equal(await pickers.nth(1).getAttribute('aria-label'), down.after);
+          await closeLayers(page);
           return `${up.before}/${down.before}→${up.after}/${down.after}`;
         });
       }
@@ -1177,10 +1257,10 @@ export function desktopChart(screenshotDir) {
     await withRestore(page, t, async () => {
       for (const id of ['yAxis', 'priceChange', 'latest-price']) {
         await step(page, t, `切换${id}`, async () => {
+          const before = await chartBaseline(page);
           await openSettings(page);
           await clickCss(page, '[data-testid="trading-view-settings-section-coordinates"]');
           const was = await checkboxOn(page, id);
-          const before = await chartMark(page);
           await clickCss(page, `[data-testid="trading-view-settings-checkbox-${id}"]`);
           await confirmSettings(page);
           await waitMarkChange(page, before, id);
@@ -1193,22 +1273,27 @@ export function desktopChart(screenshotDir) {
         });
       }
       await step(page, t, '更换最新价格颜色', async () => {
+        let before = await chartBaseline(page);
         await openSettings(page);
         await clickCss(page, '[data-testid="trading-view-settings-section-coordinates"]');
         if (!await checkboxOn(page, 'latest-price')) {
           await clickCss(page, '[data-testid="trading-view-settings-checkbox-latest-price"]');
+          await confirmSettings(page);
+          before = await chartMark(page);
+          await openSettings(page);
+          await clickCss(page, '[data-testid="trading-view-settings-section-coordinates"]');
         }
-        const before = await chartMark(page);
-        const up = page.locator('[data-testid="latest-price-up-color-trigger"], [aria-label^="Color picker"][aria-disabled="false"]').filter({ visible: true }).first();
-        const down = page.locator('[data-testid="latest-price-down-color-trigger"]').filter({ visible: true });
-        const upChange = await changePickerColor(page, (await down.count())
-          ? page.locator('[data-testid="latest-price-up-color-trigger"]').filter({ visible: true }).first()
-          : up);
-        let downChange = null;
-        if (await down.count()) downChange = await changePickerColor(page, down.first());
+        const pickers = ['up', 'down'].map(id => page.getByTestId(`latest-price-${id}-color-trigger`).filter({ visible: true }));
+        for (const picker of pickers) assert.equal(await picker.count(), 1, '最新价格涨跌颜色入口不完整');
+        const changes = await changePickerColors(page, pickers);
+        if (!changes) return 'SKIP: 最新价格原配色不在调色板中，未提交颜色变更';
         await confirmSettings(page);
         await waitMarkChange(page, before, '最新价格颜色');
-        return downChange ? `${upChange.after}/${downChange.after}` : upChange.after;
+        await openSettings(page);
+        await clickCss(page, '[data-testid="trading-view-settings-section-coordinates"]');
+        for (const [index, picker] of pickers.entries()) assert.equal(await picker.getAttribute('aria-label'), changes[index].after);
+        await closeLayers(page);
+        return changes.map(change => change.after).join('/');
       });
     });
     await step(page, t, '恢复：回到 Market 首页', async () => {
@@ -1242,9 +1327,9 @@ export function desktopChart(screenshotDir) {
       });
       for (const [id, name] of [['trading-view-settings-select-background-style-input', '背景'], ['trading-view-settings-select-grid-lines-input', '网格线'], ['trading-view-settings-select-crosshair-line-style-input', '十字线线型']]) {
         await step(page, t, `修改${name}`, async () => {
+          const before = await chartBaseline(page);
           await openSettings(page);
           await clickCss(page, '[data-testid="trading-view-settings-section-layout"]');
-          const before = await chartMark(page);
           const choice = await pickSelect(page, id);
           await confirmSettings(page);
           if (name !== '十字线线型') await waitMarkChange(page, before, name);
@@ -1275,20 +1360,24 @@ export function desktopChart(screenshotDir) {
         return '十字线已关闭，摘要和线型禁用';
       });
       await step(page, t, '更换背景、网格和十字线颜色', async () => {
+        let before = await chartBaseline(page);
         await openSettings(page);
         await clickCss(page, '[data-testid="trading-view-settings-section-layout"]');
         if (!await checkboxOn(page, 'crosshair')) {
           await clickCss(page, '[data-testid="trading-view-settings-checkbox-crosshair"]');
+          await confirmSettings(page);
+          before = await chartMark(page);
+          await openSettings(page);
+          await clickCss(page, '[data-testid="trading-view-settings-section-layout"]');
         }
-        const before = await chartMark(page);
         const pickers = page.locator('[aria-label^="Color picker"][aria-disabled="false"]').filter({ visible: true });
         const count = await pickers.count();
         assert.ok(count >= 1, '版面颜色入口不可用');
-        const changed = [];
-        for (let i = 0; i < count; i += 1) changed.push((await changePickerColor(page, pickers.nth(i))).after);
+        const changed = await changePickerColors(page, Array.from({ length: count }, (_, i) => pickers.nth(i)));
+        if (!changed) return 'SKIP: 版面原配色不在调色板中，未提交颜色变更';
         await confirmSettings(page);
         await waitMarkChange(page, before, '版面颜色');
-        return changed.join(',');
+        return changed.map(change => change.after).join(',');
       });
       await step(page, t, '切换 K 线摘要样式', async () => {
         for (const id of ['top', 'window', 'none']) {
@@ -1343,22 +1432,34 @@ export function desktopChart(screenshotDir) {
         return `${!was}`;
       });
       await step(page, t, '重置后确认恢复默认回显', async () => {
+        const before = await chartMark(page);
         await openSettings(page);
         await clickCss(page, '[data-testid="trading-view-settings-mock-reset"]');
-        await delay(300);
-        if (await page.locator('[data-testid="trading-view-settings-mock-confirm"]').filter({ visible: true }).count()) {
-          await confirmSettings(page);
-        }
+        await page.locator('[data-testid="trading-view-settings-section-candles"]').filter({ visible: true }).first()
+          .waitFor({ state: 'hidden', timeout });
+        assert.equal(await page.locator('[data-testid="trading-view-settings-mock-confirm"]').filter({ visible: true }).count(), 0, '重置后设置弹窗未关闭');
+        await waitMarkChange(page, before, '重置');
         const reset = await readSettings(page);
-        await openSettings(page);
-        await clickCss(page, '[data-testid="trading-view-settings-mock-reset"]');
-        await delay(300);
-        if (await page.locator('[data-testid="trading-view-settings-mock-confirm"]').filter({ visible: true }).count()) {
-          await confirmSettings(page);
+        // Independent defaults from createTradingViewNativeChartSettings(); screenshot checkbox states are not the oracle.
+        const defaults = {
+          body: true, border: true, wick: true,
+          yAxis: true, priceChange: true, 'latest-price': true,
+          'navigation-buttons': false, crosshair: true,
+        };
+        for (const [id, want] of Object.entries(defaults)) {
+          assert.equal(reset.checks[id], want, `${id} 未恢复产品默认`);
         }
-        const again = await readSettings(page);
-        assert.deepEqual(again.checks, reset.checks);
-        return JSON.stringify(reset.checks);
+        const defaultSelects = {
+          'trading-view-settings-select-price-change-colors-input': '绿涨红跌',
+          'trading-view-settings-select-background-style-input': '实色',
+          'trading-view-settings-select-grid-lines-input': '垂直和水平',
+          'trading-view-settings-select-crosshair-line-style-input': '点线',
+        };
+        for (const [id, want] of Object.entries(defaultSelects)) {
+          assert.equal(reset.selects[id], want, `${id} 未恢复产品默认`);
+        }
+        assert.ok(Object.values(reset.colors).some(list => list.length), '重置后缺少颜色选择器');
+        return JSON.stringify({ checks: reset.checks, selects: reset.selects });
       });
       await step(page, t, '普通代币与 BTC 回显相同', async () => {
         await openSettings(page);

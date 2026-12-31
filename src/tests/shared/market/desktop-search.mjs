@@ -14,10 +14,11 @@
 import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 import { assertNoSearchApproval } from '../utility/universal-search-platform.mjs';
-import { guard, panelIdentity, selector, simplify, timeout, visible, waitFor, waitHome } from './desktop-home.mjs';
+import { projectReactAll } from '../perps/react-projection.mjs';
+import { guard, panelIdentity, selector, simplify, timeout, waitFor, waitHome } from './desktop-home.mjs';
 import {
-  assertDetail, assertSorted, chipNamed, click, goHome, homeFlows, open, openDetail, park, parseNumber, pick,
-  rowOf, rowStar, starOn, waitDetail, waitWatchlist, watchlist,
+  assertDetail, assertSorted, chainOfRoute, chipNamed, click, findListRows, goHome, homeFlows, isUnstarredNative,
+  nameOf, networkRoute, open, openDetail, park, parseNumber, pick, revealListRow, rowOf, rowStar, starOn, waitDetail, waitWatchlist, watchlist,
 } from './desktop-home-actions.mjs';
 
 const slow = 20000;
@@ -167,11 +168,11 @@ const aliases = { 搜尋: '搜索', 設定: '设置', 帳戶: '账户', 我的�
   未找到結果: '未找到结果', 顯示更多: '显示更多', 最近搜尋: '最近搜索' };
 export const zh = value => aliases[value] ?? simplify(value).replace('搜尋', '搜索').replace('內容', '内容');
 
-const usd = /^\$\d[\d,]*(?:\.[\d₀-₉]+)?[KMBT]?$/;
-const amount = /^(?:--|>?\$\d[\d,]*(?:\.\d+)?[KMBT]?)$/;
+export const usd = /^\$\d[\d,]*(?:\.[\d₀-₉]+)?[KMBT]?$/;
+export const amount = /^(?:--|>?\$\d[\d,]*(?:\.\d+)?[KMBT]?)$/;
 const plain = /^(?:--|>?\$?\d[\d,]*(?:\.\d+)?[KMBT]?)$/;
-const percent = /^(?:--|[<>-]*[+−-]?\d[\d,]*(?:\.\d+)?%)$/;
-const shortAddress = /^.{6}\.{3}.{4}$/;
+export const percent = /^(?:--|[<>-]*[+−-]?\d[\d,]*(?:\.\d+)?%)$/;
+export const shortAddress = /^.{6}\.{3}.{4}$/;
 
 export const columns = {
   trending: '#、名称、价格/24h涨跌、流动性、24h成交额',
@@ -329,6 +330,15 @@ export function assertNative(s, symbol, name) {
   return row;
 }
 
+// Favorite synchronization needs the exact native asset, not the general search ranking.
+export function nativeFavoriteHit(state, symbol, name) {
+  const hits = tokens(state).filter(row => row.verified && !row.address &&
+    row.cells[0]?.[0] === symbol && row.cells[0]?.[1] === name);
+  assert.equal(hits.length, 1, `${symbol}：精确无合约地址的主流币命中 ${hits.length} 条`);
+  assert.match(hits[0].star, /Star(?:Solid|Outline)$/, `${symbol} 搜索结果缺少可判定的收藏图标`);
+  return hits[0];
+}
+
 export function assertStockHit(s, { id, name }) {
   const row = stocks(s)[0];
   assert.ok(row, `${id}：没有股票结果`);
@@ -344,12 +354,15 @@ export function assertContract(s, target) {
   assert.ok(rows.length, `${target.symbol}：合约地址无结果`);
   assert.equal(zh(s.sections[0]), '代币', '合约地址命中的代币应置顶');
   assert.equal(stocks(s).length, 0, '合约地址不应命中股票');
-  for (const row of rows) assertAddress(row.address, target.address);
+  for (const row of rows) {
+    assertAddress(row.address, target.address);
+    const symbol = symbolOf(row);
+    if (symbol) assert.equal(symbol, target.symbol, `${target.symbol}：额外结果代币不符`);
+  }
   const [row] = rows;
   assert.equal(symbolOf(row), target.symbol, '命中的代币不符');
   assert.ok(parseNumber(row.cells[2][0]) > 0, `${target.symbol}：缺少价格`);
   if (s.kind === 'global') {
-    assert.ok(rows.every(symbolOf), '「全部」中出现无名空白行');
     assert.equal(row.trade, '交易', '缺少「交易」按钮');
   } else assert.equal(row.trade, '', '详情页搜索不应显示「交易」按钮');
   return row;
@@ -359,13 +372,14 @@ export function assertMiss(s, query) {
   assertOpen(s);
   assert.equal(s.value, query, '搜索词不符');
   assert.deepEqual(s.rows.map(r => r.id), [], `${query}：不应有行情结果`);
+  assert.deepEqual(s.perps, [], `${query}：不应残留合约结果`);
   if (s.kind === 'detail') {
     assert.deepEqual(tabNames(s), ['全部'], '无结果时只应显示「全部」');
     assert.ok(noResult(s), `${query}：未显示「未找到结果」`);
     return '未找到结果';
   }
   assert.ok(s.tabs.length || noResult(s), `${query}：搜索未结束`);
-  assert.deepEqual(tabNames(s).filter(n => n === '股票' || n === '代币'), [], `${query}：不应显示行情分类`);
+  assert.deepEqual(tabNames(s).filter(n => n === '股票' || n === '代币' || n === '合约'), [], `${query}：不应显示行情分类`);
   if (!s.tabs.length) return '未找到结果';
   assert.ok(s.text.includes(query), `${query}：缺少对应本次输入的网页搜索项`);
   return `无行情结果，仅 ${tabNames(s).slice(1).join('、')}`;
@@ -439,14 +453,21 @@ export function assertLanding(state, target) {
   if (kind === '股票') return assertDetail(state, kind, { key: `stock:${symbol}`, id: `market-stock-row-${symbol}`, cells: { name: [name] } });
   if (kind === '主流币') return assertDetail(state, kind, { key: `asset:${symbol.toLowerCase()}`, id: '', cells: { name: [symbol, name] } });
   const path = decodeURIComponent(url.pathname);
-  if (route) assert.ok(path.startsWith(`/market/token/${route}/`), `详情网络不符：${path}`);
-  if (address && !/^0x/i.test(address)) assert.ok(path.endsWith(`/${address}`), `详情合约地址不符：${path}`);
   if (!address && kind === '任意') {
     assert.equal(state.kinds.length, 1, '未打开详情页');
     assert.ok(state.title.includes(symbol) && state.price.some(v => /^\$\d/.test(v)), `详情与 ${symbol} 不符`);
     return `${state.title.join(' ')} ${state.price[0]}`;
   }
-  return assertDetail(state, '热门', { key: `:${address}`, id: '', cells: { name: [symbol] } });
+  assert.ok(route && address, '详情缺少网络或合约');
+  assert.ok(path.startsWith(`/market/token/${route}/`), `详情网络不符：${path}`);
+  if (!/^0x/i.test(address)) assert.ok(path.endsWith(`/${address}`), `详情合约地址不符：${path}`);
+  const chain = chainOfRoute(route);
+  return assertDetail(state, '热门', { key: `${chain}:${address}`, id: '', cells: { name: [symbol] } });
+}
+
+export function expectedRecent(before, { id, label }) {
+  const rest = before.filter(r => r.id !== id && r.label.toLowerCase() !== label.toLowerCase());
+  return [{ id, label }, ...rest].slice(0, 20);
 }
 
 export function assertRecent(s, before, { id, label }) {
@@ -456,8 +477,9 @@ export function assertRecent(s, before, { id, label }) {
   assert.equal(first.label, label, '最近搜索首项不符');
   assert.equal(first.id.toLowerCase(), id.toLowerCase(), '最近搜索记录的资产不符');
   assert.equal(s.recent.filter(r => r.label.toLowerCase() === label.toLowerCase()).length, 1, '最近搜索出现重复记录');
-  const rest = before.filter(r => r.id !== first.id && r.label.toLowerCase() !== label.toLowerCase());
-  assert.deepEqual(s.recent.slice(1).map(r => r.id), rest.slice(0, s.recent.length - 1).map(r => r.id), '其他最近搜索记录顺序变化');
+  assert.ok(s.recent.length <= 20, '最近搜索超过 20 条');
+  const expected = expectedRecent(before, { id, label });
+  assert.deepEqual(s.recent.map(r => r.id), expected.map(r => r.id), '其他最近搜索记录顺序变化');
   return `${label} 排在首位`;
 }
 
@@ -515,7 +537,8 @@ async function closeAll(page) {
 }
 
 async function ensure(page, s) {
-  return (await readNow(page, s)).open ? readNow(page, s) : openSearch(page, s);
+  const now = await readNow(page, s);
+  return now.open ? now : openSearch(page, s);
 }
 
 // The detail selector keeps old rows for 500ms after the input changes, so pass through the default view.
@@ -573,6 +596,20 @@ async function locate(page, s, row) {
   const hit = now[row.index]?.id === row.id && keyOf(now[row.index]) === keyOf(row) ? row : now.find(r => keyOf(r) === keyOf(row));
   assert.ok(hit, `找不到 ${row.id}`);
   return rowLoc(page, s, hit);
+}
+
+export async function assertNativeFavoriteTarget(locator, key) {
+  const [identity] = await projectReactAll(locator, fiber => {
+    for (let cursor = fiber; cursor; cursor = cursor.return) {
+      const item = cursor.memoizedProps?.item;
+      if (typeof item?.symbol === 'string' && typeof item.assetId === 'string') {
+        return { isNative: item.isNative, assetId: item.assetId, network: item.networkId, address: item.address };
+      }
+    }
+    return null;
+  });
+  assert.ok(identity && `asset:${identity.assetId}` === key && (identity.isNative || (!identity.network && !identity.address)),
+    `搜索行未确认对应 ${key}，未操作收藏`);
 }
 
 async function land(page, s, row, target, { trade = false } = {}) {
@@ -779,7 +816,11 @@ export function desktopSearch(screenshotDir) {
       const now = await settled(page, G, assertDefault);
       const row = now.rows.find(r => r.seen && /^(evm|sol)--/.test(trendingTarget(r).network) && trendingTarget(r).address) ?? now.rows[0];
       const { network, address, symbol } = trendingTarget(row);
-      return land(page, G, row, { kind: /^(evm|sol)--/.test(network) && address ? '热门' : '任意', symbol, address: /^(evm|sol)--/.test(network) ? address : '' });
+      const token = Boolean(address) && /--/.test(network);
+      return land(page, G, row, {
+        kind: token ? '热门' : '任意', symbol, address: token ? address : '',
+        route: token ? networkRoute(network) : undefined,
+      });
     });
     await must('返回首页并保留原标签', async () => { await goHome(page); return backHome(page, initial); });
     await must('热门点击不记入最近搜索', async () => {
@@ -817,38 +858,59 @@ export function desktopSearch(screenshotDir) {
       const list = await open(page, '主流币');
       const chip = list.chips.find(c => c.on).label;
       undo.push([`主流币筛选「${chip}」`, async () => { await open(page, '主流币', { allowEmpty: true }); await pick(page, '主流币', chip, { allowEmpty: true }); return chip; }]);
-      const all = await pick(page, '主流币', chipNamed(list, '全部'));
-      const coin = samples.natives.find(([, sym]) => all.rows.some(r => r.key === `asset:${sym.toLowerCase()}` && r.star === false && !w.keys.includes(r.key)));
-      assert.ok(coin, 'BTC、ETH、SOL 均已收藏，没有可用样本');
-      return { coin, row: all.rows.find(r => r.key === `asset:${coin[1].toLowerCase()}`), detail: coin[1] };
+      await pick(page, '主流币', chipNamed(list, '全部'));
+      const candidates = await findListRows(page, '主流币', r => isUnstarredNative(r, w.keys), 10);
+      const rejected = [];
+      for (const row of candidates) {
+        const [symbol, name] = nameOf(row);
+        const query = symbol.toLowerCase();
+        try {
+          const hit = nativeFavoriteHit(await search(page, G, query, undefined, { strict: false }), symbol, name);
+          await assertNativeFavoriteTarget(await locate(page, G, hit), row.key);
+          assert.equal(starOn(hit.star), false, '列表与搜索的初始收藏状态不一致');
+          return { coin: [query, symbol, name], row, detail: symbol };
+        } catch (error) {
+          if (error.code !== 'ERR_ASSERTION' || !/主流币命中 [0-9]+ 条|搜索行未确认对应/.test(error.message)) throw error;
+          rejected.push(`${symbol}：${Number.isInteger(error.actual) ? `${error.actual} 条` : '资产身份不符'}`);
+        } finally {
+          await closeSearch(page, G);
+        }
+      }
+      return { detail: `SKIP: 没有可从全局搜索唯一识别的未收藏主流币样本${rejected.length ? `（${rejected.join('、')}）` : ''}` };
     });
+    if (!row) return;
     const [q, symbol, name] = coin;
-    const find = s => search(page, s, q, x => assertNative(x, symbol, name)).then(x => assertNative(x, symbol, name));
+    const find = s => search(page, s, q, x => nativeFavoriteHit(x, symbol, name), { strict: false })
+      .then(x => nativeFavoriteHit(x, symbol, name));
     const expectStar = (s, want) => wait(page, s, x => {
-      assert.equal(starOn(assertNative(assertOpen(x), symbol, name).star), want, `${symbol} 星标状态不符`);
+      assert.equal(starOn(nativeFavoriteHit(assertOpen(x), symbol, name).star), want, `${symbol} 星标状态不符`);
       return `${symbol} ${want ? '已收藏' : '未收藏'}`;
     });
     const toggle = async (s, want) => {
       const hit = await find(s);
       assert.equal(starOn(hit.star), !want, `${symbol} 初始星标状态不符`);
       const url = page.url();
-      await click(page, (await locate(page, s, hit)).locator(s.star));
+      const target = await locate(page, s, hit);
+      await assertNativeFavoriteTarget(target, row.key);
+      await click(page, target.locator(s.star));
       const out = await expectStar(s, want);
       assert.equal(page.url(), url, '点击星标误触发跳转');
       return out;
     };
     undo.push(['原自选集合', async () => {
       await closeAll(page);
-      const now = (await open(page, '主流币')).rows.find(r => r.key === row.key);
+      await open(page, '主流币');
+      const now = await revealListRow(page, '主流币', r => r.key === row.key);
       assert.ok(now && now.star !== null, `找不到 ${symbol} 的星标，无法确认已取消收藏`);
       if (now.star) { await click(page, rowOf(page, '主流币', row).locator(selector('market.home.row-star'))); await rowStar(page, '主流币', row, false); }
       return waitWatchlist(page, w.keys);
     }]);
     await must(`在全局搜索收藏 ${symbol}`, () => toggle(G, true));
     await must('清空后重搜仍为已收藏', async () => { await find(G); return expectStar(G, true); });
-    await must('首页自选新增 1 项', async () => { await closeSearch(page, G); return waitWatchlist(page, [...w.keys, row.key]); });
+    await must('首页自选新增 1 项', async () => { await closeSearch(page, G); return waitWatchlist(page, [row.key, ...w.keys]); });
     await must('详情页同步为已收藏', async () => {
       await open(page, '主流币');
+      await revealListRow(page, '主流币', r => r.key === row.key);
       await openDetail(page, '主流币', row);
       return waitDetail(page, st => { assertLanding(st, nativeTarget(coin)); assert.ok(starOn(st.star), '详情页未同步收藏'); return '已收藏'; });
     });

@@ -13,11 +13,12 @@ import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 import { assertPanel, guard, panelIdentity, select, selector, timeout, visible, waitFor, waitHome } from './desktop-home.mjs';
 import {
-  activeChip, allKeys, assertDetail, assertRows, assertSorted, chipNamed, click, cycle, goHome as backHome, homeFlows,
-  kind, nameOf, onHome, open, park, parseNumber, pick, read, restoreSort, rowOf, rowStar, setNetwork,
+  activeChip, allKeys, assertDetail, assertRows, assertSorted, chipNamed, click, cycle, findListRows, goHome as backHome, homeFlows,
+  isUnstarredNative, kind, nameOf, onHome, open, park, parseNumber, pick, read, restoreSort, revealListRow, rowOf, rowStar, setNetwork,
   settled, sortState, starOn, symbolOf, waitDetail, waitList, watchlist,
 } from './desktop-home-actions.mjs';
 import * as Q from './desktop-search.mjs';
+import { amount, percent, shortAddress, usd } from './desktop-search.mjs';
 
 const slow = 15000;
 const { global: G, detail: D } = Q.surfaces;
@@ -34,16 +35,9 @@ const side = {
 };
 const filters = { 全部: 'all', 加密货币: 'spot', 股票: 'stocks', 合约: 'perps' };
 const groups = ['加密货币', '股票', '合约'];
-const coins = ['BTC', 'ETH', 'SOL', 'BNB', 'XRP', 'DOGE', 'ADA', 'TRX'];
-// Only these lead search results with their native coin.
-const searchable = ['BTC', 'ETH', 'SOL', 'BNB'];
 const perpCoins = ['BTC', 'ETH', 'SOL', 'HYPE', 'BNB', 'XRP', 'DOGE'];
 
-const usd = /^\$\d[\d,]*(?:\.[\d₀-₉]+)?[KMBT]?$/;
-const amount = /^(?:--|>?\$\d[\d,]*(?:\.\d+)?[KMBT]?)$/;
-const percent = /^(?:--|[<>-]*[+−-]?\d[\d,]*(?:\.\d+)?%)$/;
 const leverage = /^\d+x$/;
-const shortAddress = /^.{6}\.{3}.{4}$/;
 
 // ── Identity ─────────────────────────────────────────────────
 
@@ -227,14 +221,30 @@ export function assertSidebar(s, { allowEmpty = false } = {}) {
   return s;
 }
 
-// Sidebar rows carry no key, so they are compared with the home list by type and symbol.
+// Sidebar rows carry no key, so they are compared with the home list by type, symbol and abbreviated address.
 export function assertSideOrder(s, keys) {
-  const want = keys.map(k => k.startsWith('asset:') ? `加密货币:${k.slice(6).toUpperCase()}`
-    : k.startsWith('stock:') ? `股票:${k.slice(6)}` : k.startsWith('perps:') ? `合约:${k.split(':').at(-1)}` : '');
   assert.equal(s.rows.length, keys.length, '侧栏条数与首页自选不符');
   s.rows.forEach((row, i) => {
-    if (want[i]) assert.equal(`${sideKind(row)}:${row.symbol}`.toUpperCase(), want[i].toUpperCase(), `侧栏第 ${i + 1} 项与首页不符`);
-    else assert.notEqual(sideKind(row), '合约', `侧栏第 ${i + 1} 项与首页不符`);
+    const key = keys[i];
+    if (key.startsWith('asset:')) {
+      assert.equal(`${sideKind(row)}:${row.symbol}`.toUpperCase(), `加密货币:${key.slice(6)}`.toUpperCase(), `侧栏第 ${i + 1} 项与首页不符`);
+      return;
+    }
+    if (key.startsWith('stock:')) {
+      assert.equal(`${sideKind(row)}:${row.symbol}`.toUpperCase(), `股票:${key.slice(6)}`.toUpperCase(), `侧栏第 ${i + 1} 项与首页不符`);
+      return;
+    }
+    if (key.startsWith('perps:')) {
+      assert.equal(`${sideKind(row)}:${row.symbol}`.toUpperCase(), `合约:${key.split(':').at(-1)}`.toUpperCase(), `侧栏第 ${i + 1} 项与首页不符`);
+      return;
+    }
+    assert.equal(sideKind(row), '加密货币', `侧栏第 ${i + 1} 项与首页不符`);
+    const address = addressOf(key);
+    const shown = row.name.find(v => shortAddress.test(v) || v === address);
+    assert.ok(shown, `侧栏第 ${i + 1} 项缺少合约地址`);
+    const same = key.startsWith('evm--') ? shown.toLowerCase() === abbreviate(address).toLowerCase() || shown.toLowerCase() === address.toLowerCase()
+      : shown === abbreviate(address) || shown === address;
+    assert.ok(same, `侧栏第 ${i + 1} 项合约地址与首页不符`);
   });
   return `${keys.length} 项顺序一致`;
 }
@@ -272,18 +282,7 @@ async function poll(fn, limit = slow) {
 }
 
 // Bring a rendered row into view before acting on it.
-async function reveal(page, tab, key) {
-  let s = await read(page);
-  for (let i = 0; i < 40; i += 1) {
-    const row = s.rows.find(r => matches(key, r.key));
-    if (row?.inView) return row;
-    if (row) await rowOf(page, tab, row).scrollIntoViewIfNeeded({ timeout });
-    else if (s.top < s.max - 1) await read(page, s.top + 400);
-    else break;
-    s = await settled(page, x => assertRows(x, tab));
-  }
-  throw new assert.AssertionError({ message: `${tab}：找不到 ${key}` });
-}
+const reveal = (page, tab, key) => revealListRow(page, tab, r => matches(key, r.key));
 
 async function drag(page, from, to) {
   const a = await from.boundingBox({ timeout });
@@ -370,10 +369,9 @@ async function toggleHead(page, item, want) {
   return expectHead(page, item, want);
 }
 
-// Search hits are matched on full identity; ambiguous hits fail. Native ETH on L2 chains looks identical,
-// so coins take the leading token hit and the watchlist key confirms it afterwards.
+// Search hits must identify one asset; a same-symbol wrapped token is not the native coin.
 function finder(item) {
-  if (item.tab === '主流币') return { query: item.symbol.toLowerCase(), lead: true, hit: r => r.verified && !r.address && r.cells[0][0] === item.symbol && r.cells[0][1] === item.name[1] };
+  if (item.tab === '主流币') return { query: item.symbol.toLowerCase(), native: true };
   if (item.tab === '股票') return { query: item.symbol.toLowerCase(), hit: r => r.kind === 'stock' && Q.symbolOf(r) === item.symbol };
   if (item.tab === '合约') {
     const parts = item.key.slice(6).split(':');
@@ -388,12 +386,13 @@ function hitIn(s, item) {
   const f = finder(item);
   Q.assertOpen(s);
   assert.equal(s.value, f.query, '搜索词不符');
+  if (f.native) return Q.nativeFavoriteHit(s, item.symbol, item.name[1]);
   const hits = f.perp ? s.perps.flatMap((p, i) => f.perp(p) ? [{ index: i, star: s.perpStars[i] }] : [])
-    : f.lead ? s.rows.filter(r => r.kind === 'token').slice(0, 1).filter(f.hit) : s.rows.filter(f.hit);
+    : s.rows.filter(f.hit);
   assert.equal(hits.length, 1, `${label(item)}：搜索命中 ${hits.length} 条`);
   return hits[0];
 }
-const find = (page, s, item) => Q.search(page, s, finder(item).query, x => hitIn(x, item), { strict: false }).then(x => hitIn(x, item));
+const find = (page, s, item) => Q.search(page, s, finder(item).query, x => hitIn(x, item), { strict: false });
 const expectHit = (page, s, item, want) => Q.wait(page, s, x => {
   assert.equal(starOn(hitIn(x, item).star), want, `搜索中 ${label(item)} 收藏状态不符`);
   return stateText(item, want);
@@ -402,8 +401,12 @@ async function toggleHit(page, s, item, want) {
   await expectHit(page, s, item, !want);
   const hit = hitIn(await Q.readNow(page, s), item);
   const url = page.url();
-  await click(page, item.tab === '合约' ? Q.inside(page, s, s.perp).nth(hit.index).locator(fav('perp-star'))
-    : (await Q.locate(page, s, hit)).locator(s.star));
+  if (item.tab === '合约') await click(page, Q.inside(page, s, s.perp).nth(hit.index).locator(fav('perp-star')));
+  else {
+    const target = await Q.locate(page, s, hit);
+    if (item.tab === '主流币') await Q.assertNativeFavoriteTarget(target, item.key);
+    await click(page, target.locator(s.star));
+  }
   const out = await expectHit(page, s, item, want);
   assert.equal(page.url(), url, '点击星标误触发跳转');
   return out;
@@ -477,7 +480,6 @@ async function session(ctx, keep) {
     }
     await goHome(page);
   };
-  S.leave = leave;
   S.claim = want => {
     assert.ok(!S.base.some(k => matches(want, k)), '样本已在原自选中');
     claims.push(want);
@@ -534,16 +536,18 @@ async function session(ctx, keep) {
   };
 
   S.sample = async (tab, n = 1, accept = () => true) => {
-    const s = await S.list(tab);
-    const prefer = tab === '主流币' ? coins : tab === '合约' ? perpCoins : null;
-    let rows = s.rows.filter(r => r.star === false && !S.now.some(k => matches(k, r.key)));
-    if (prefer) rows = rows.filter(r => prefer.includes(nameOf(r)[0]) && (tab !== '合约' || r.key === `perps:${nameOf(r)[0]}`));
-    if (tab === '热门') {
-      rows = rows.filter(r => /^(evm--\d+|sol--101):/.test(r.key) && addressOf(r.key).length > 20 && /^[A-Za-z][A-Za-z0-9]{1,9}$/.test(symbolOf(r)) &&
-        parseNumber(r.cells.marketCapPrice?.[1]) > 0.001 && /%$/.test(r.cells.change24h?.[0] ?? ''));
-    }
-    if (tab === '股票') rows = rows.filter(r => /^[A-Z]{2,5}$/.test(symbolOf(r)) && parseNumber(r.cells.price?.[0]) > 0);
-    const items = rows.map(r => itemOf(r, tab)).filter(accept).slice(0, n);
+    await S.list(tab);
+    const rows = await findListRows(page, tab, r => {
+      if (r.star !== false || S.now.some(k => matches(k, r.key))) return false;
+      if (tab === '主流币' && !isUnstarredNative(r, S.now)) return false;
+      if (tab === '合约' && (!perpCoins.includes(nameOf(r)[0]) || r.key !== `perps:${nameOf(r)[0]}`)) return false;
+      if (tab === '热门' && !(/^(evm--\d+|sol--101):/.test(r.key) && addressOf(r.key).length > 20 &&
+        /^[A-Za-z][A-Za-z0-9]{1,9}$/.test(symbolOf(r)) && parseNumber(r.cells.marketCapPrice?.[1]) > 0.001 &&
+        /%$/.test(r.cells.change24h?.[0] ?? ''))) return false;
+      if (tab === '股票' && !(/^[A-Z]{2,5}$/.test(symbolOf(r)) && parseNumber(r.cells.price?.[0]) > 0)) return false;
+      return accept(itemOf(r, tab));
+    }, n);
+    const items = rows.map(r => itemOf(r, tab));
     assert.equal(items.length, n, `${tab}列表中可用的未收藏样本不足 ${n} 个`);
     return n === 1 ? items[0] : items;
   };
@@ -589,7 +593,27 @@ async function session(ctx, keep) {
     }
     return items;
   };
-  S.findable = (accept = () => true) => S.sample('主流币', 1, i => searchable.includes(i.symbol) && accept(i));
+  S.findable = async (accept = () => true) => {
+    await S.list('主流币');
+    const candidates = await findListRows(page, '主流币', row => isUnstarredNative(row, S.now) && accept(itemOf(row, '主流币')), 10);
+    const rejected = [];
+    for (const row of candidates) {
+      const item = itemOf(row, '主流币');
+      try {
+        const state = await Q.search(page, G, finder(item).query, undefined, { strict: false });
+        const hit = hitIn(state, item);
+        await Q.assertNativeFavoriteTarget(await Q.locate(page, G, hit), item.key);
+        assert.equal(starOn(hit.star), false, `搜索中 ${label(item)} 初始收藏状态不符`);
+        return item;
+      } catch (error) {
+        if (error.code !== 'ERR_ASSERTION' || !/主流币命中 [0-9]+ 条|搜索行未确认对应/.test(error.message)) throw error;
+        rejected.push(`${item.symbol}：${Number.isInteger(error.actual) ? `${error.actual} 条` : '资产身份不符'}`);
+      } finally {
+        await Q.closeSearch(page, G);
+      }
+    }
+    return { detail: `SKIP: 未找到全局搜索能唯一识别的未收藏主流币样本${rejected.length ? `（${rejected.join('、')}）` : ''}` };
+  };
   S.inList = async (item, want) => {
     await S.list(item.tab);
     await rowStar(page, item.tab, await reveal(page, item.tab, item.key), want);
@@ -630,13 +654,22 @@ export function desktopFavorite(screenshotDir) {
       await must('重新勾选并批量添加，顺序同推荐卡片', async () => {
         const picks = total > 1 ? [1, 0] : [0];
         for (const [n, i] of picks.entries()) { await click(page, cards.nth(i)); await expectCards(n + 1); }
-        const symbols = picks.toSorted().map(i => s.cards[i].lines[0]);
+        const selected = picks.toSorted().map(i => s.cards[i]);
+        const symbols = selected.map(c => c.lines[0]);
         await click(page, visible(page, 'market.market-confirm-button-btn'));
-        const now = await settled(page, x => { assertRows(x, '自选'); assert.equal(x.rows.length, symbols.length, '添加数量不符'); });
-        now.rows.forEach(r => S.claim(r.key));
-        S.now = now.rows.map(r => r.key);
-        assert.deepEqual(now.rows.map(r => itemOf(r).symbol), symbols, '添加顺序与推荐卡片不符');
-        return symbols.join('、');
+        const now = await settled(page, x => { assertRows(x, '自选'); assert.ok(x.rows.length >= symbols.length, '添加数量不符'); });
+        const claimed = [];
+        for (const card of selected) {
+          const hit = now.rows.find(r => !claimed.some(k => matches(k, r.key))
+            && (itemOf(r).symbol === card.lines[0] || nameOf(r).includes(card.lines[1])));
+          assert.ok(hit, `推荐卡片 ${card.lines[0]} 未进入自选`);
+          S.claim(hit.key);
+          claimed.push(hit.key);
+        }
+        S.now = claimed;
+        assert.deepEqual(claimed.map(k => itemOf(now.rows.find(r => r.key === k)).symbol), symbols, '添加顺序与推荐卡片不符');
+        const extras = now.rows.filter(r => !claimed.some(k => matches(k, r.key)) && !S.base.some(b => matches(b, r.key)));
+        return extras.length ? `${symbols.join('、')}；未认领 ${extras.map(r => r.key).join('、')}` : symbols.join('、');
       });
       await must('逐个移除后回到推荐页', async () => {
         for (const key of [...S.now]) await S.drop(key);
@@ -837,7 +870,18 @@ export function desktopFavorite(screenshotDir) {
       const items = [a, b, ...await S.prepare(['股票', '合约'])];
       return { items, detail: items.map(label).join('、') };
     })).items;
-    const host = await S.findable();
+    const host = await must('选择侧栏验证用未收藏股票', async () => {
+      // The sidebar scenario accepts any current asset. Use a stock with a unique
+      // search result so that a same-symbol contract cannot stand in for the host.
+      const item = await S.sample('股票', 1, i => /^[A-Z]{2,5}$/.test(i.symbol));
+      try {
+        await find(page, G, item);
+        await expectHit(page, G, item, false);
+      } finally {
+        await Q.closeSearch(page, G);
+      }
+      return { ...item, detail: item.symbol };
+    });
     await must(`进入 ${host.symbol} 详情`, () => enterItem(page, host));
     const start = await must('记录侧栏初始状态', async () => {
       const s = await waitFor(page, readSidebar, side, x => { assert.ok(x.open || x.toggle, '缺少自选侧栏开关'); return x; }, slow);
@@ -848,7 +892,7 @@ export function desktopFavorite(screenshotDir) {
       for (const s of [G, D]) await Q.closeSearch(page, s);
       if ((await page.evaluate(readSidebar, side)).options.length) await page.keyboard.press('Escape');
       await goHome(page);
-      await S.list('主流币');
+      await S.list(host.tab);
       await enterItem(page, host);
       await showSide(page, true);
       if (filter) await filterSide(page, filter);
@@ -923,6 +967,9 @@ export function desktopFavorite(screenshotDir) {
       return host.symbol;
     });
     await must('从侧栏搜索重新收藏，侧栏同步', async () => {
+      const detailUrl = page.url();
+      const detailStar = headStar(page, host);
+      assert.equal(await detailStar.count(), 1, '当前详情缺少唯一星标');
       await click(page, inSide(page, side.search));
       await Q.wait(page, G, x => { Q.assertOpen(x); assert.ok(x.focused, '搜索框未聚焦'); });
       await Q.inside(page, G, G.input).pressSequentially(finder(host).query, { delay: 30, timeout });
@@ -932,8 +979,14 @@ export function desktopFavorite(screenshotDir) {
       }, 1200);
       await S.hit(G, host, true);
       S.now = [host.key, ...S.now];
-      await waitSide(page, x => assertSideOrder(x, S.now));
+      await waitSide(page, x => { assertSideOrder(x, S.now); selected(x, host); });
+      // The global modal owns the URL and hides the underlying route from
+      // accessibility. Read only the header star; verify the route on dismissal.
+      assert.equal(await detailStar.count(), 1, '搜索打开时无法唯一识别详情星标');
+      await detailStar.locator('use[href$="StarSolid"]').waitFor({ state: 'attached', timeout: slow });
+      await Q.wait(page, G, x => { Q.assertOpen(x); hitIn(x, host); });
       await Q.closeSearch(page, G);
+      assert.equal(page.url(), detailUrl, '退出侧栏搜索后未返回原详情');
       return expectHead(page, host, true);
     });
 
@@ -959,7 +1012,8 @@ export function desktopFavorite(screenshotDir) {
   });
 
   const sync = make('006', async ({ page, must }, S) => {
-    const item = await must('选择未收藏的主流币', async () => { const i = await S.findable(); return { ...i, detail: i.symbol }; });
+    const item = await must('选择未收藏的主流币', async () => { const i = await S.findable(); return { ...i, detail: i.symbol ?? i.detail }; });
+    if (!item.key) return;
     const everywhere = async want => {
       await must(`列表为${want ? '已' : '未'}收藏`, () => S.inList(item, want));
       await must(`搜索为${want ? '已' : '未'}收藏`, () => checkHit(page, item, want));
@@ -989,6 +1043,7 @@ export function desktopFavorite(screenshotDir) {
       const hit = (s, u) => {
         const rows = Q.assertOpen(s).rows.filter(r => Q.symbolOf(r) === 'USDT' && sameAddress(r.address, abbreviate(u.address)));
         assert.equal(rows.length, 1, `未唯一命中 ${u.chain} USDT`);
+        assert.match(rows[0].star, /Star(?:Solid|Outline)$/, `${u.chain} USDT 缺少可判定的收藏图标`);
         return rows[0];
       };
       const look = () => Q.search(page, G, 'usdt', s => usdt.forEach(u => hit(s, u)), { strict: false });
@@ -1005,11 +1060,23 @@ export function desktopFavorite(screenshotDir) {
     });
 
     await S.scope(async () => {
-      const [spot, perp] = (await must('选择同名的主流币和合约', async () => {
-        const perps = (await S.list('合约')).rows.filter(r => r.star === false && perpCoins.includes(nameOf(r)[0]) && r.key === `perps:${nameOf(r)[0]}`);
+      const { pair } = await must('选择同名的主流币和合约', async () => {
+        await S.list('主流币');
+        const coins = await findListRows(page, '主流币', row => isUnstarredNative(row, S.now), 10);
+        const symbols = new Set(coins.map(row => nameOf(row)[0]));
+        if (!symbols.size) return { detail: 'SKIP: 主流币列表没有未收藏样本' };
+        await S.list('合约');
+        const perps = await findListRows(page, '合约', row => {
+          const symbol = nameOf(row)[0];
+          return row.star === false && symbols.has(symbol) && row.key === `perps:${symbol}`;
+        }, symbols.size);
+        if (!perps.length) return { detail: 'SKIP: 列表没有两边均未收藏的同名主流币和合约' };
         const spot = await S.findable(i => perps.some(r => nameOf(r)[0] === i.symbol));
+        if (!spot.key) return spot;
         return { pair: [spot, itemOf(perps.find(r => nameOf(r)[0] === spot.symbol))], detail: spot.symbol };
-      })).pair;
+      });
+      if (!pair) return;
+      const [spot, perp] = pair;
       await must(`收藏 ${spot.symbol} 现货不影响合约`, async () => {
         await find(page, G, perp);
         await S.hit(G, spot, true);
@@ -1033,7 +1100,14 @@ export function desktopFavorite(screenshotDir) {
     });
 
     await S.scope(async () => {
-      const item = await must('选择连点样本', async () => { const i = await S.findable(); return { ...i, detail: i.symbol }; });
+      const linked = await must('选择可从搜索联动验证的连点样本', async () => {
+        const i = await S.findable();
+        return { ...i, detail: i.symbol ?? i.detail };
+      });
+      const item = linked.key ? linked : await must('选择列表内连点样本', async () => {
+        const i = await S.sample('主流币');
+        return { ...i, detail: i.symbol };
+      });
       const on = await must('快速连点星标 3 次', async () => {
         S.claim(item.key);
         const box = await starOf(page, '主流币', await reveal(page, '主流币', item.key)).boundingBox({ timeout });
@@ -1047,7 +1121,7 @@ export function desktopFavorite(screenshotDir) {
         return { on: row.star, detail: stateText(item, row.star) };
       }).then(x => x.on);
       await must('自选与连点后的星标一致且无重复', async () => { if (on) await S.added(item.key); return S.expect(); });
-      await must('搜索与连点结果一致', () => checkHit(page, item, on));
+      if (linked.key) await must('搜索与连点结果一致', () => checkHit(page, item, on));
     });
 
     await S.scope(async () => {

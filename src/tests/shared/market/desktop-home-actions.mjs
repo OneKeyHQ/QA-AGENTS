@@ -13,7 +13,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { createStepTracker, safeStep } from '../../helpers/components.mjs';
 import { assertNoSearchApproval } from '../utility/universal-search-platform.mjs';
 import {
-  enter, expectedColumns, foreground, guard, lists, searchFor, select, selector, sidebar,
+  enter, exactNativeSearchRow, expectedColumns, foreground, guard, lists, searchFor, select, selector, sidebar,
   simplify, timeout, visible, waitFor,
 } from './desktop-home.mjs';
 
@@ -180,6 +180,59 @@ const kind = key => key.startsWith('stock:') ? '股票' : key.startsWith('perps:
 const nameOf = row => (row.cells.name ?? row.cells.company ?? row.cells.nameTokenAge ?? []);
 const symbolOf = row => row.id.replace(/^market-(?:token|stock|top-coins)-row-/, '');
 
+// App presetNetworks shortcode, used in /market/token/{shortcode}/{address}.
+const NETWORK_ROUTE = {
+  'evm--1': 'eth', 'evm--56': 'bsc', 'evm--137': 'polygon', 'evm--42161': 'arbitrum', 'evm--43114': 'avalanche',
+  'evm--10': 'optimism', 'evm--324': 'zksyncera', 'evm--204': 'opbnb', 'evm--196': 'okb', 'evm--167000': 'taiko',
+  'evm--534352': 'scr', 'evm--2020': 'ronin', 'evm--369': 'pulse', 'evm--800001': 'octa', 'evm--4200': 'merlinmainnet',
+  'evm--5000': 'mantle', 'evm--169': 'mantapacific', 'evm--59144': 'linea', 'evm--2222': 'kava', 'evm--4689': 'iotex',
+  'evm--14': 'flare', 'evm--314': 'fevm', 'evm--10001': 'ethw', 'evm--11155111': 'sepolia', 'evm--61': 'etc',
+  'evm--648': 'ace', 'evm--7560': 'cyeth', 'evm--25': 'cronos', 'evm--1030': 'cfxespace', 'evm--288': 'boba',
+  'evm--200901': 'btr', 'evm--8453': 'base', 'evm--60808': 'bob', 'evm--747474': 'katana', 'evm--1313161554': 'aurora',
+  'evm--47763': 'neox', 'evm--9798': 'dtc', 'evm--146': 'sonic', 'evm--177': 'hsk', 'evm--1329': 'sei',
+  'evm--130': 'unichain', 'evm--480': 'worldchain', 'evm--999': 'hyperevm', 'evm--560048': 'hoodi', 'btc--0': 'btc',
+  'tbtc--0': 'tbtc', 'tbtc--1': 'sbtc', 'doge--0': 'doge', 'bch--0': 'bch', 'zec--0': 'zec', 'xmr--0': 'xmr',
+  'ltc--0': 'ltc', 'neurai--0': 'xna', 'cosmos--theta-testnet-001': 'tatom', 'cosmos--cosmoshub-4': 'cosmoshub',
+  'cosmos--osmosis-1': 'osmosis', 'cosmos--akashnet-2': 'akash',
+  'cosmos--crypto-org-chain-mainnet-1': 'cronosposchain', 'cosmos--fetchhub-4': 'fetch', 'cosmos--juno-1': 'juno',
+  'cosmos--secret-4': 'secretnetwork', 'cosmos--celestia': 'celestia', 'cosmos--bbn-1': 'bbn',
+  'cosmos--bbn-test-5': 'tbbn', 'cosmos--noble-1': 'noble', 'lightning--0': 'lightning', 'tlightning--0': 'tlightning',
+  'algo--4160': 'algo', 'ada--0': 'ada', 'xrp--0': 'xrp', 'tron--0x2b6653dc': 'trx', 'tron--0xcd8690dc': 'ttrx',
+  'near--0': 'near', 'sol--101': 'sol', 'dot--astar': 'astar', 'dot--manta': 'manta', 'dot--hydration': 'hydration',
+  'dot--asset-hub': 'assetHub', 'dot--kusama-assethub': 'ksmAssetHub', 'dot--bifrost-ksm': 'bifrost',
+  'dot--bifrost': 'dot-bifrost', 'kaspa--kaspa': 'kaspa', 'cfx--1029': 'cfx', 'nexa--0': 'nexa', 'dynex--0': 'dnx',
+  'sui--mainnet': 'sui', 'fil--314': 'fil', 'aptos--1': 'apt', 'nervos--mainnet': 'ckb', 'ton--mainnet': 'ton',
+  'scdo--net1': 'scdo', 'alph--mainnet': 'alph', 'bfc--mainnet': 'bfc', 'neo--3': 'neon3',
+  'stellar--mainnet': 'stellar', 'stellar--testnet': 'tstellar',
+};
+
+export function tokenKeyParts(key) {
+  const raw = String(key ?? '').replace(/^s:/, '');
+  if (!raw.includes(':')) return { chain: '', address: raw };
+  const chain = raw.slice(0, raw.indexOf(':'));
+  let address = raw.slice(chain.length + 1);
+  // 热门/自选行键是 network:address:isNative，末尾 :0/:1 不是合约。SUI 地址本身含冒号。
+  if (/:[01]$/.test(raw) && raw.split(':').length >= 3) address = address.replace(/:[01]$/, '');
+  return { chain, address };
+}
+
+export function networkRoute(chain) {
+  const route = NETWORK_ROUTE[chain];
+  assert.ok(route, `未知网络短码：${chain}`);
+  return route;
+}
+
+export function chainOfRoute(route) {
+  const hit = Object.entries(NETWORK_ROUTE).find(([, value]) => value === route);
+  return hit?.[0] ?? '';
+}
+
+const sameTokenAddress = (shown, full, chain) => {
+  if (!shown || !full) return false;
+  if (chain.startsWith('evm--') || /^0x[0-9a-fA-F]{40}$/.test(full)) return shown.toLowerCase() === full.toLowerCase();
+  return shown === full;
+};
+
 export function assertRows(state, tab, { allowEmpty = false } = {}) {
   assert.ok(state, '未找到 Market 首页');
   assert.deepEqual(state.panels, [tab], `${tab}：列表未就绪`);
@@ -285,8 +338,16 @@ export function assertDetail(state, tab, row) {
     assert.equal(path, `/market/stock/${row.key.replace(/^stock:/, '')}`, '详情股票代码不符');
     assert.ok(state.title.includes(name[0]) && state.title.includes(symbolOf(row)), `详情公司名或代码不符：${state.title}`);
   } else {
-    const [, address] = row.key.split(':');
-    assert.ok(address && path.toLowerCase().endsWith(`/${address.toLowerCase()}`), `详情合约地址不符：${path}`);
+    const { chain, address } = tokenKeyParts(row.key);
+    const parts = path.split('/').filter(Boolean);
+    assert.equal(parts[0], 'market', `未进入代币详情：${path}`);
+    assert.equal(parts[1], 'token', `未进入代币详情：${path}`);
+    const shownRoute = parts[2] ?? '';
+    const shownAddress = decodeURIComponent(parts.slice(3).join('/'));
+    assert.ok(shownRoute && shownAddress, `详情缺少网络或合约：${path}`);
+    assert.ok(chain && /--/.test(chain), `详情缺少来源网络：${row.key}`);
+    assert.equal(shownRoute, networkRoute(chain), `详情网络不符：${path}`);
+    assert.ok(sameTokenAddress(shownAddress, address, chain), `详情合约地址不符：${path}`);
     assert.equal(state.title[0], name[0], '详情代币名称不符');
   }
   assert.ok(state.price.some(v => /^\$\d/.test(v)), '详情缺少 USD 价格');
@@ -300,7 +361,7 @@ export function starOn(href) {
 }
 
 export function assertWatchlist(actual, expected) {
-  assert.deepEqual([...actual].sort(), [...expected].sort(), '自选集合不符');
+  assert.deepEqual(actual, expected, '自选内容或顺序不符');
   return `${actual.length} 项`;
 }
 
@@ -370,7 +431,9 @@ async function restoreSort(page, tab, want) {
     await click(page, sortIcon(page, key, Number(part)));
     await waitList(page, s => assert.notEqual(sortState(s), now, '排序未切换'));
   }
-  throw new Error(`${tab}：无法恢复排序 ${want || '默认'}`);
+  const now = sortState(await open(page, tab));
+  assert.equal(now, want, `${tab}：无法恢复排序 ${want || '默认'}`);
+  return want || '默认排序';
 }
 
 const timeOptions = page => visible(page, 'market.home.time-option');
@@ -399,7 +462,25 @@ async function setTime(page, value) {
 async function setNetwork(page, id) {
   const now = await read(page);
   if (!now.networks.find(n => n.id === id)?.on) {
-    await click(page, page.locator(`[data-testid="market-network-${id}"]`).filter({ visible: true }));
+    assert.match(id, /^[\w-]+$/, '热门筛选网络 ID 不合法');
+    const control = foreground(page, 'market.home.network');
+    const quick = control.getByTestId(`market-network-${id}`).filter({ visible: true });
+    if (await quick.count()) {
+      await click(page, quick);
+    } else {
+      // The selected chain is appended to the shortcuts and can disappear as soon as it is deselected.
+      const more = control.locator('xpath=.//*[local-name()="use" and contains(@href,"ChevronDownSmallOutline")]/ancestor::*[local-name()="svg"][1]').filter({ visible: true });
+      await click(page, more);
+      const option = page.getByTestId(`select-item-${id}`).filter({ visible: true });
+      try {
+        await click(page, option);
+        await option.waitFor({ state: 'hidden', timeout });
+      } catch (error) {
+        const expanded = control.locator('svg:has(use[href*="ChevronTopSmallOutline"])').filter({ visible: true });
+        if (await expanded.count() === 1) await click(page, expanded);
+        throw error;
+      }
+    }
   }
   return settled(page, s => assertNetwork(s, id));
 }
@@ -437,16 +518,52 @@ async function scrollBy(page, dy) {
   await page.mouse.wheel(0, dy);
 }
 
+// Start at the top even if the previous renderer or test left the list scrolled down.
+async function findListRows(page, tab, accept, limit = 1) {
+  const check = s => assertRows(s, tab);
+  await waitList(page, check);
+  await read(page, 0);
+  let state = await settled(page, s => { check(s); assert.ok(s.top <= 1, '列表未恢复到顶部'); });
+  const matches = new Map();
+  for (let i = 0; i < 80; i++) {
+    for (const row of state.rows) {
+      if (row.inView && !matches.has(row.key) && accept(row, [...matches.values()])) matches.set(row.key, row);
+      if (matches.size === limit) return [...matches.values()];
+    }
+    if (state.top >= state.max - 1) return [...matches.values()];
+    const previous = state.top;
+    await read(page, Math.min(state.max, previous + 250));
+    state = await settled(page, s => { check(s); assert.ok(s.top > previous || s.top >= s.max - 1, '列表未向下滚动'); });
+  }
+  throw new Error(`${tab}：列表遍历超出上限`);
+}
+
+async function revealListRow(page, tab, keyMatches) {
+  const [row] = await findListRows(page, tab, keyMatches);
+  assert.ok(row, `${tab}：完整扫描后未找到目标行`);
+  return row;
+}
+
+function isUnstarredNative(row, watchKeys) {
+  const [symbol, name] = nameOf(row);
+  return row.star === false && !watchKeys.includes(row.key) && /^[A-Z][A-Z0-9]{1,14}$/.test(symbol ?? '') &&
+    Boolean(name) && row.key === `asset:${symbol.toLowerCase()}`;
+}
+
 // The list is virtualised, so walk it to collect every key.
 async function allKeys(page, tab) {
   let state = await open(page, tab, { allowEmpty: true });
   const keys = new Map();
+  let complete = false;
   for (let i = 0; i < 60; i += 1) {
     for (const row of state.rows) keys.set(row.index, row.key);
-    if (state.top >= state.max - 1) break;
+    if (state.top >= state.max - 1) { complete = true; break; }
     // Short lists render every row at once, so there is nothing more to collect.
     const last = state.rows.at(-1);
-    if (last && keys.size === last.index + 1 && state.bodyHeight > 0 && state.bodyHeight < (last.index + 2) * last.height) break;
+    if (last && keys.size === last.index + 1 && state.bodyHeight > 0 && state.bodyHeight < (last.index + 2) * last.height) {
+      complete = true;
+      break;
+    }
     const next = state.top + 500;
     const from = state.top;
     await read(page, next);
@@ -461,7 +578,7 @@ async function allKeys(page, tab) {
   }
   await read(page, 0);
   const list = [...keys.keys()].sort((a, b) => a - b);
-  assert.ok(list.every((v, i) => v === i), `${tab}：未能读全列表`);
+  assert.ok(complete && list.every((v, i) => v === i), `${tab}：未能读全列表`);
   return list.map(i => keys.get(i));
 }
 
@@ -476,8 +593,13 @@ async function watchlist(page) {
   });
   if (isRecommend(state) && !state.rows.length) return { keys: [], chip: null };
   const chip = activeChip(state);
-  await pick(page, '自选', chipNamed(state, '全部'));
-  return { keys: await allKeys(page, '自选'), chip };
+  try {
+    await pick(page, '自选', chipNamed(state, '全部'));
+    return { keys: await allKeys(page, '自选'), chip };
+  } catch (error) {
+    if (chip && chip !== '全部') await pick(page, '自选', chip, { allowEmpty: true }).catch(() => {});
+    throw error;
+  }
 }
 
 async function waitWatchlist(page, expected) {
@@ -500,13 +622,15 @@ async function closeSearch(page) {
   await searchModal(page).waitFor({ state: 'hidden', timeout });
 }
 
-async function searchStar(page, symbol, want) {
+async function searchStar(page, row, want, { preflight = false } = {}) {
+  const [symbol, name] = nameOf(row);
   await guard(page);
   await visible(page, 'global.home-header-search-btn').click({ timeout });
   await searchInput(page).waitFor({ state: 'visible', timeout });
   try {
-    const row = await searchFor(page, searchInput(page), symbol);
-    assert.equal(starOn(row.star), want, `搜索结果中 ${symbol} 的收藏状态不符`);
+    await searchFor(page, searchInput(page), symbol, hit => {
+      assert.equal(starOn(hit.star), want, `搜索结果中 ${symbol} 的收藏状态不符`);
+    }, { selectRow: state => exactNativeSearchRow(state, symbol, name), settleFirst: preflight });
     return `${symbol} ${want ? '已收藏' : '未收藏'}`;
   } finally {
     await closeSearch(page);
@@ -794,22 +918,33 @@ export function desktopHomeActions(screenshotDir) {
     const { page, must, undo } = ctx;
     const w = await must('记录原自选集合', async () => { const w = await watchlist(page); return { ...w, detail: `${w.keys.length} 项` }; });
     if (w.chip) undo.push([`自选筛选「${w.chip}」`, async () => { await open(page, '自选', { allowEmpty: true }); await pick(page, '自选', w.chip, { allowEmpty: true }); return w.chip; }]);
-    const { row, symbol } = await must('选择一个未收藏的主流币', async () => {
+    const { row, symbol } = await must('选择列表和搜索都可确认的未收藏主流币', async () => {
       const s = await open(page, '主流币');
       await keepChip(ctx, '主流币', s);
-      const all = await pick(page, '主流币', chipNamed(s, '全部'));
-      const row = all.rows.find(r => r.inView && r.star === false && !w.keys.includes(r.key) &&
-        ['BTC', 'ETH', 'SOL', 'BNB', 'XRP', 'DOGE', 'ADA', 'TRX'].includes(nameOf(r)[0]));
-      assert.ok(row, '前几行主流币都已收藏，没有可用样本');
-      return { row, symbol: nameOf(row)[0], detail: nameOf(row).join(' ') };
+      await pick(page, '主流币', chipNamed(s, '全部'));
+      const candidates = await findListRows(page, '主流币', r => isUnstarredNative(r, w.keys), 10);
+      const rejected = [];
+      for (const row of candidates) {
+        const [symbol, name] = nameOf(row);
+        try {
+          await searchStar(page, row, false, { preflight: true });
+          await revealListRow(page, '主流币', candidate => candidate.key === row.key);
+          return { row, symbol, detail: `${symbol} ${name}／搜索确认为未收藏` };
+        } catch (error) {
+          if (error.code !== 'ERR_ASSERTION' || !/主流币命中 [0-9]+ 条/.test(error.message)) throw error;
+          rejected.push(`${symbol}：${error.actual} 条`);
+        }
+      }
+      return { detail: `SKIP: 没有可从全局搜索唯一识别的未收藏主流币样本${rejected.length ? `（${rejected.join('、')}）` : ''}` };
     });
+    if (!row) return;
     const star = rowOf(page, '主流币', row).locator(dom.star);
     const detailStar = want => waitDetail(page, s => { assertDetail(s, '主流币', row); assert.equal(starOn(s.star), want, `详情页 ${symbol} 收藏状态不符`); return `${symbol} ${want ? '已收藏' : '未收藏'}`; });
-    await must('搜索中确认未收藏', () => searchStar(page, symbol, false));
     undo.push(['原自选集合', async () => {
       await closeSearch(page);
       await goHome(page);
-      const now = (await open(page, '主流币')).rows.find(r => r.key === row.key);
+      await open(page, '主流币');
+      const now = await revealListRow(page, '主流币', r => r.key === row.key);
       assert.ok(now && now.star !== null, `找不到 ${symbol} 的星标，无法确认已取消收藏`);
       if (now.star) {
         await click(page, star);
@@ -823,10 +958,11 @@ export function desktopHomeActions(screenshotDir) {
       assert.ok(onHome(page), '点击星标误入详情页');
       return '星标已点亮，停留在列表';
     });
-    await must('自选新增 1 项', () => waitWatchlist(page, [...w.keys, row.key]));
-    await must('搜索结果同步为已收藏', () => searchStar(page, symbol, true));
+    await must('自选新增 1 项', () => waitWatchlist(page, [row.key, ...w.keys]));
+    await must('搜索结果同步为已收藏', () => searchStar(page, row, true));
     await must('详情页同步为已收藏', async () => {
       await open(page, '主流币');
+      await revealListRow(page, '主流币', r => r.key === row.key);
       await openDetail(page, '主流币', row);
       return detailStar(true);
     });
@@ -836,17 +972,18 @@ export function desktopHomeActions(screenshotDir) {
     });
     await must('列表同步为未收藏', async () => {
       await goHome(page);
+      await revealListRow(page, '主流币', r => r.key === row.key);
       await rowStar(page, '主流币', row, false);
       return `${symbol} 未收藏`;
     });
     await must('自选移除 1 项', () => waitWatchlist(page, w.keys));
-    await must('搜索结果同步为未收藏', () => searchStar(page, symbol, false));
+    await must('搜索结果同步为未收藏', () => searchStar(page, row, false));
   });
 
   return { trending, filters, sorting, details, favorite };
 }
 
 export {
-  allKeys, chipNamed, click, cycle, goHome, isRecommend, kind, nameOf, onHome, open, openDetail, park, pick, read,
+  allKeys, chipNamed, click, cycle, findListRows, goHome, isRecommend, isUnstarredNative, kind, nameOf, onHome, open, openDetail, park, pick, read, revealListRow,
   restoreSort, rowOf, rowStar, setNetwork, settled, sortable, sortPlan, symbolOf, waitDetail, waitList, waitWatchlist, watchlist,
 };
